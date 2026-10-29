@@ -1276,7 +1276,9 @@ describe.skipIf(!socket)(
           | undefined;
         try {
           await entered.promise;
-          waiting = capture(updateVaultSourceStatus(sourceId, "approved", expected));
+          waiting = capture(
+            updateVaultSourceStatus(sourceId, "approved", { expectedResearch: expected }),
+          );
           await waitForBlockedWriter();
         } finally {
           release.resolve();

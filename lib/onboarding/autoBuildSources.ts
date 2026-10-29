@@ -65,7 +65,7 @@ export async function* autoBuildSources(
 
   for (const source of saved) {
     try {
-      await updateVaultSourceStatus(source.id, "approved", source);
+      await updateVaultSourceStatus(source.id, "approved", { expectedResearch: source });
     } catch (e) {
       console.error("[onboarding] auto-approve failed:", source.id, e);
     }

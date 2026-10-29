@@ -96,8 +96,8 @@ describe("autoBuildSources", () => {
     ).toEqual(["instagram", "bandcamp"]);
     expect(events[3]).toMatchObject({ kind: "choices", platform: "instagram", chosen: "real" });
     expect(m.status.mock.calls).toEqual([
-      ["p1", "approved", pending[0]],
-      ["p2", "approved", pending[1]],
+      ["p1", "approved", { expectedResearch: pending[0] }],
+      ["p2", "approved", { expectedResearch: pending[1] }],
     ]);
     expect(events[4]).toEqual({
       kind: "sources",
