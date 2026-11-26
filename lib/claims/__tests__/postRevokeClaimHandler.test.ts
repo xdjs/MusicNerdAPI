@@ -7,14 +7,12 @@ const m = vi.hoisted(() => ({
   auth: vi.fn(),
   get: vi.fn(),
   revoke: vi.fn(),
-  audit: vi.fn(),
   label: vi.fn(),
   discord: vi.fn(),
 }));
 vi.mock("@/lib/auth/authenticateAdmin", () => ({ authenticateAdmin: m.auth }));
 vi.mock("@/lib/claims/getClaimById", () => ({ getClaimById: m.get }));
 vi.mock("@/lib/claims/revokeApprovedClaim", () => ({ revokeApprovedClaim: m.revoke }));
-vi.mock("@/lib/mcp/logMcpAudit", () => ({ logMcpAudit: m.audit }));
 vi.mock("@/lib/claims/userLabel", () => ({ userLabel: m.label }));
 vi.mock("@/lib/discord/sendDiscordMessage", () => ({ sendDiscordMessage: m.discord }));
 
@@ -32,12 +30,11 @@ beforeEach(() => {
   m.auth.mockResolvedValue({ userId: "admin" });
   m.get.mockResolvedValue(claim);
   m.revoke.mockResolvedValue(claim);
-  m.audit.mockResolvedValue(undefined);
   m.label.mockResolvedValue("admin@example.test");
 });
 
 describe("postRevokeClaimHandler", () => {
-  it("revokes, records the audit, tells the team and says the files were kept", async () => {
+  it("revokes, tells the team and says the files were kept", async () => {
     const res = await postRevokeClaimHandler(req(), ID);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -45,24 +42,10 @@ describe("postRevokeClaimHandler", () => {
       warning:
         "Claim revoked. Uploaded files were retained; safe storage cleanup requires separate review.",
     });
-    expect(m.revoke).toHaveBeenCalledWith(ID, "admin");
-    expect(m.audit).toHaveBeenCalledWith({
-      artistId: "a1",
-      field: "claim",
-      action: "delete",
-      oldValue: "approved|MN-ABCD",
-      newValue: null,
-      apiKeyHash: "admin:admin",
-    });
+    expect(m.revoke).toHaveBeenCalledWith(ID);
     expect(m.discord).toHaveBeenCalledWith(
       "Claim REVOKED: MN-ABCD | Artist ID: a1 | Revoked by: admin@example.test",
     );
-  });
-
-  it("still succeeds when the audit write fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    m.audit.mockRejectedValueOnce(new Error("db down"));
-    expect((await postRevokeClaimHandler(req(), ID)).status).toBe(200);
   });
 
   it("is 404 for an unknown claim", async () => {
@@ -94,7 +77,6 @@ describe("postRevokeClaimHandler", () => {
       error:
         "Revocation needs source-retention review because some Lore provenance is unknown. No changes were made.",
     });
-    expect(m.audit).not.toHaveBeenCalled();
     expect(m.discord).not.toHaveBeenCalled();
   });
 

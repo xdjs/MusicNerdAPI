@@ -50,7 +50,6 @@ beforeAll(async () => {
     CREATE TABLE artist_bio_versions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), artist_id uuid, bio_text text, is_pinned boolean);
     CREATE TABLE mn_private.artist_bio_provenance (artist_id uuid PRIMARY KEY, provenance jsonb);
     CREATE TABLE mn_private.artist_bio_version_provenance (version_id uuid PRIMARY KEY, provenance jsonb);
-    CREATE TABLE mcp_audit_log (artist_id uuid, field text, action text, old_value text, new_value text, api_key_hash text);
     CREATE TABLE artist_activity_events (id uuid PRIMARY KEY, artist_id uuid, actor_user_id uuid, actor_kind text, action text, trigger text, source_id uuid);
     CREATE TABLE artist_vault_sources (id uuid PRIMARY KEY, artist_id uuid, activity_id uuid, origin text, file_path text);
     ${OWNED.map(t => `CREATE TABLE ${t} (artist_id uuid);`).join("\n")}
@@ -65,7 +64,6 @@ beforeEach(async () => {
       "artist_bio_versions",
       "mn_private.artist_bio_provenance",
       "mn_private.artist_bio_version_provenance",
-      "mcp_audit_log",
       "artist_activity_events",
       "artist_vault_sources",
       ...OWNED,
@@ -125,7 +123,7 @@ const ids = async (sql: string, params: unknown[] = []) =>
   (await client.query<{ id: string }>(sql, params)).rows.map(r => r.id).sort();
 
 it("deletes the claim and what the claimant added, for that artist only", async () => {
-  expect(await revokeApprovedClaim(CLAIM, "admin1")).toMatchObject({
+  expect(await revokeApprovedClaim(CLAIM)).toMatchObject({
     id: CLAIM,
     artistId: A,
     status: "approved",
@@ -139,45 +137,17 @@ it("deletes the claim and what the claimant added, for that artist only", async 
 });
 
 it("keeps a verified trusted submission and deletes research and the claimant's own upload", async () => {
-  await revokeApprovedClaim(CLAIM, "admin1");
+  await revokeApprovedClaim(CLAIM);
   expect(await ids("SELECT id FROM artist_vault_sources")).toEqual([S.trusted, S.other].sort());
 });
 
-it("clears a managed profile image link, keeps the file and records both deferrals", async () => {
-  await revokeApprovedClaim(CLAIM, "admin1");
+it("clears a managed profile image link, and keeps the file", async () => {
+  await revokeApprovedClaim(CLAIM);
   const { rows } = await client.query<{ id: string; custom_image: string | null }>(
     "SELECT id, custom_image FROM artists ORDER BY id",
   );
   expect(rows[0]).toEqual({ id: A, custom_image: null });
   expect(rows[1].custom_image).not.toBeNull();
-  const audit = await client.query<Record<string, string | null>>(
-    "SELECT artist_id, field, action, old_value, new_value, api_key_hash FROM mcp_audit_log ORDER BY field DESC",
-  );
-  expect(audit.rows).toEqual([
-    {
-      artist_id: A,
-      field: "claim_profile_cleanup_deferred",
-      action: "delete",
-      old_value: IMAGE,
-      new_value: "Object retained; generation verification required before cleanup",
-      api_key_hash: "admin:admin1",
-    },
-    {
-      artist_id: A,
-      field: "claim_cleanup_deferred",
-      action: "delete",
-      old_value: JSON.stringify({
-        claimId: CLAIM,
-        sources: [
-          { id: S.research, filePath: null },
-          { id: S.own, filePath: `${A}/own.pdf` },
-        ],
-      }),
-      new_value:
-        "Storage cleanup deferred: object generation cannot be verified; no prefix deletion authorized.",
-      api_key_hash: "admin:admin1",
-    },
-  ]);
 });
 
 it("leaves a profile image hosted elsewhere alone", async () => {
@@ -185,24 +155,17 @@ it("leaves a profile image hosted elsewhere alone", async () => {
     "UPDATE artists SET custom_image='https://cdn.example.test/a.png' WHERE id=$1",
     [A],
   );
-  await revokeApprovedClaim(CLAIM, "admin1");
+  await revokeApprovedClaim(CLAIM);
   expect((await client.query("SELECT custom_image FROM artists WHERE id=$1", [A])).rows).toEqual([
     { custom_image: "https://cdn.example.test/a.png" },
   ]);
-  expect(
-    (await client.query("SELECT 1 FROM mcp_audit_log WHERE field='claim_profile_cleanup_deferred'"))
-      .rows,
-  ).toHaveLength(0);
 });
 
 it("changes nothing when a source's provenance is unknown", async () => {
   await client.query("UPDATE artist_vault_sources SET activity_id=null WHERE id=$1", [S.own]);
-  await expect(revokeApprovedClaim(CLAIM, "admin1")).rejects.toBeInstanceOf(
-    RevocationReviewRequiredError,
-  );
+  await expect(revokeApprovedClaim(CLAIM)).rejects.toBeInstanceOf(RevocationReviewRequiredError);
   expect((await client.query("SELECT 1 FROM artist_claims")).rows).toHaveLength(1);
   expect((await client.query("SELECT 1 FROM artist_vault_sources")).rows).toHaveLength(4);
-  expect((await client.query("SELECT 1 FROM mcp_audit_log")).rows).toHaveLength(0);
 });
 
 it("unpins the bio, keeps it and its lineage in history and clears it from the page", async () => {
@@ -210,7 +173,7 @@ it("unpins the bio, keeps it and its lineage in history and clears it from the p
     `INSERT INTO mn_private.artist_bio_provenance (artist_id,provenance) VALUES ($1,'{"version":1,"kind":"manual"}')`,
     [A],
   );
-  await revokeApprovedClaim(CLAIM, "admin1");
+  await revokeApprovedClaim(CLAIM);
   const { rows } = await client.query<{
     bio_text: string;
     is_pinned: boolean;
@@ -233,7 +196,7 @@ it("unpins the bio, keeps it and its lineage in history and clears it from the p
 
 it("leaves the bio alone when there was no Lore and no pin", async () => {
   await client.exec("DELETE FROM artist_docs; DELETE FROM artist_bio_versions;");
-  await revokeApprovedClaim(CLAIM, "admin1");
+  await revokeApprovedClaim(CLAIM);
   expect((await client.query("SELECT bio FROM artists WHERE id=$1", [A])).rows).toEqual([
     { bio: "Written bio" },
   ]);
@@ -242,13 +205,13 @@ it("leaves the bio alone when there was no Lore and no pin", async () => {
 
 it("doesn't save the empty-state placeholder as a bio version", async () => {
   await client.query("UPDATE artists SET bio=$1 WHERE id=$2", [ABOUT_EMPTY_STATE, A]);
-  await revokeApprovedClaim(CLAIM, "admin1");
+  await revokeApprovedClaim(CLAIM);
   expect((await client.query("SELECT 1 FROM artist_bio_versions")).rows).toHaveLength(1);
 });
 
 it("does nothing for a claim that isn't approved", async () => {
   await client.query("UPDATE artist_claims SET status='rejected'");
-  expect(await revokeApprovedClaim(CLAIM, "admin1")).toBeUndefined();
+  expect(await revokeApprovedClaim(CLAIM)).toBeUndefined();
   expect((await client.query("SELECT 1 FROM artist_docs")).rows).toHaveLength(2);
   expect((await client.query("SELECT 1 FROM artist_vault_sources")).rows).toHaveLength(4);
 });

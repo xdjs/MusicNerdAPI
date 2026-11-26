@@ -6,7 +6,6 @@ import { RevocationReviewRequiredError } from "@/lib/claims/RevocationReviewRequ
 import { userLabel } from "@/lib/claims/userLabel";
 import { validateClaimId } from "@/lib/claims/validateClaimId";
 import { sendDiscordMessage } from "@/lib/discord/sendDiscordMessage";
-import { logMcpAudit } from "@/lib/mcp/logMcpAudit";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 
 /** What the admin is told on success, as MusicNerdWeb tells them: stored files are kept. */
@@ -16,7 +15,7 @@ const REVOKED_WARNING =
 /**
  * Handles POST /api/admin/claims/{id}/revoke: deletes an approved claim and
  * what its claimant added while keeping verified trusted sources and stored
- * files, records the audit entry and tells the team, as MusicNerdWeb does.
+ * files, and tells the team, as MusicNerdWeb does.
  * The profile can then be claimed again.
  *
  * @param request - The request; an admin's Privy token.
@@ -37,21 +36,12 @@ export async function postRevokeClaimHandler(request: Request, id: string): Prom
     if (existing.status !== "approved") return error(409, "Can only revoke approved claims");
     let claim;
     try {
-      claim = await revokeApprovedClaim(claimId, auth.userId);
+      claim = await revokeApprovedClaim(claimId);
     } catch (e) {
       if (e instanceof RevocationReviewRequiredError) return error(409, e.message);
       throw e;
     }
     if (!claim) return error(409, "Claim is no longer approved");
-    // `admin:<userId>` marks an admin action in the audit log, apart from MCP key hashes.
-    await logMcpAudit({
-      artistId: claim.artistId,
-      field: "claim",
-      action: "delete",
-      oldValue: `${claim.status}|${claim.referenceCode}`,
-      newValue: null,
-      apiKeyHash: `admin:${auth.userId}`,
-    }).catch(e => console.error("[claims] Audit log failed:", e));
     await sendDiscordMessage(
       `Claim REVOKED: ${claim.referenceCode} | Artist ID: ${claim.artistId} | Revoked by: ${await userLabel(auth.userId)}`,
     );

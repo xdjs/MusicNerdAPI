@@ -4,7 +4,6 @@ export type RevokedSource = {
   artistId: string;
   activityId: string | null;
   origin: string;
-  filePath: string | null;
 };
 
 /** The activity event a source was recorded with. */
@@ -31,7 +30,7 @@ export type RevokedSourceActivity = {
  * @returns `retain`, `delete` or `review`.
  */
 export function classifyRevokedSource(
-  source: Omit<RevokedSource, "filePath">,
+  source: RevokedSource,
   activity: RevokedSourceActivity | null,
   claimantId: string,
 ): "retain" | "delete" | "review" {
