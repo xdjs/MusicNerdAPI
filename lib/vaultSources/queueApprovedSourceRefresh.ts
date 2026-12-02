@@ -1,8 +1,9 @@
 import { queueLoreRefresh } from "@/lib/research/queueLoreRefresh";
 import type { VaultSource } from "@/lib/vault/types";
+import { queueSourceUnitSync } from "@/lib/vaultSources/queueSourceUnitSync";
 
 /**
- * Starts a Lore refresh for a newly added source that was approved at once.
+ * Indexes and starts a Lore refresh for a newly added source that was approved at once.
  * The source is already saved, so a failed enqueue becomes a warning, not an error.
  *
  * @param source - The saved source.
@@ -16,6 +17,7 @@ export async function queueApprovedSourceRefresh(
   userId: string,
 ): Promise<string | undefined> {
   if (source.status !== "approved") return undefined;
+  await queueSourceUnitSync(source.artistId);
   try {
     await queueLoreRefresh(source.artistId, claimId, { userId, trigger: "source_submission" });
     return undefined;

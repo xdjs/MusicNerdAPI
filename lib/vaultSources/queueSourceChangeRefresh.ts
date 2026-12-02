@@ -1,8 +1,10 @@
 import { queueLoreRefresh } from "@/lib/research/queueLoreRefresh";
+import { queueSourceUnitSync } from "@/lib/vaultSources/queueSourceUnitSync";
 
 /**
- * Queues the Lore refresh a source change calls for. The change is already
- * saved, so a failed enqueue is logged, not reported: Look again retries it.
+ * Queues the work a source change calls for: re-indexing the artist's text and a
+ * Lore refresh. The change is already saved, so a failed enqueue is logged, not
+ * reported: Look again retries the refresh.
  *
  * @param artistId - The artist.
  * @param expectedClaimId - The claim the change was made under.
@@ -14,6 +16,7 @@ export async function queueSourceChangeRefresh(
   expectedClaimId: string | null,
   userId: string,
 ): Promise<void> {
+  await queueSourceUnitSync(artistId);
   try {
     await queueLoreRefresh(artistId, expectedClaimId, { userId, trigger: "source_change" });
   } catch (error) {
