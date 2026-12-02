@@ -1254,7 +1254,7 @@ describe.skipIf(!socket)(
       "research auto-approval does not overwrite a concurrent %s source",
       async change => {
         await client!`update artist_vault_sources set status='pending',origin='research' where id=${sourceId}`;
-        const [expected] = await driver!
+        const [expectedResearch] = await driver!
           .select()
           .from(schema.artistVaultSources)
           .where(eq(schema.artistVaultSources.id, sourceId));
@@ -1276,9 +1276,7 @@ describe.skipIf(!socket)(
           | undefined;
         try {
           await entered.promise;
-          waiting = capture(
-            updateVaultSourceStatus(sourceId, "approved", { expectedResearch: expected }),
-          );
+          waiting = capture(updateVaultSourceStatus(sourceId, "approved", { expectedResearch }));
           await waitForBlockedWriter();
         } finally {
           release.resolve();

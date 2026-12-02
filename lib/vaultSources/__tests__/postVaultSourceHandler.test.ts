@@ -6,20 +6,22 @@ const mock = vi.hoisted(() => ({
   edit: vi.fn(),
   claim: vi.fn(),
   urls: vi.fn(),
-  preview: vi.fn(),
   insert: vi.fn(),
   enrich: vi.fn(),
-  queue: vi.fn(),
+  refresh: vi.fn(),
 }));
 vi.mock("@/lib/auth/validateArtistEditRequest", () => ({ validateArtistEditRequest: mock.edit }));
 vi.mock("@/lib/ownership/getLoreClaimGeneration", () => ({ getLoreClaimGeneration: mock.claim }));
 vi.mock("@/lib/vault/getVaultSourceUrlsByArtistId", () => ({
   getVaultSourceUrlsByArtistId: mock.urls,
 }));
-vi.mock("@/lib/pages/fetchLinkPreview", () => ({ fetchLinkPreview: mock.preview }));
-vi.mock("@/lib/vault/insertVaultSource", () => ({ insertVaultSource: mock.insert }));
+vi.mock("@/lib/vaultSources/insertEditorVaultSource", () => ({
+  insertEditorVaultSource: mock.insert,
+}));
 vi.mock("@/lib/onboarding/enrichVaultSource", () => ({ enrichVaultSource: mock.enrich }));
-vi.mock("@/lib/research/queueLoreRefresh", () => ({ queueLoreRefresh: mock.queue }));
+vi.mock("@/lib/vaultSources/queueApprovedSourceRefresh", () => ({
+  queueApprovedSourceRefresh: mock.refresh,
+}));
 const { postVaultSourceHandler } = await import("@/lib/vaultSources/postVaultSourceHandler");
 
 const artistId = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
@@ -34,62 +36,34 @@ beforeEach(() => {
   mock.edit.mockResolvedValue({ artistId, userId: "u1" });
   mock.claim.mockResolvedValue("c1");
   mock.urls.mockResolvedValue([]);
-  mock.preview.mockResolvedValue({ title: null, imageUrl: null });
-  mock.insert.mockImplementation(async (data: object) => ({ id: "s1", ...data }));
-  mock.queue.mockResolvedValue(true);
+  mock.insert.mockResolvedValue({ id: "s1", status: "pending" });
+  mock.refresh.mockResolvedValue(undefined);
 });
 
 describe("postVaultSourceHandler", () => {
-  it("saves a pending source attributed to the editor, under the claim read first", async () => {
+  it("saves the source under the claim read first and fills in its details", async () => {
     const res = await call({ url: "pitchfork.com/reviews/x" });
     expect(res.status).toBe(201);
     const json = await res.json();
     expect(json).toMatchObject({ status: "ok", source: { id: "s1", status: "pending" } });
     expect(json.warning).toBeUndefined();
     expect(mock.insert).toHaveBeenCalledWith(
-      {
-        artistId,
-        url: "https://pitchfork.com/reviews/x",
-        title: "Source from pitchfork.com",
-        ogImage: null,
-        type: "review",
-        status: "pending",
-      },
-      { userId: "u1", trigger: "editor_source", approveIfTrusted: true },
-      { userId: "u1", expectedClaimId: "c1" },
+      artistId,
+      "https://pitchfork.com/reviews/x",
+      "u1",
+      "c1",
     );
     expect(mock.enrich).toHaveBeenCalledWith("s1", "https://pitchfork.com/reviews/x", {
       keepTitle: false,
     });
-    expect(mock.queue).not.toHaveBeenCalled();
   });
 
-  it("uses the page's preview title and image", async () => {
-    mock.preview.mockResolvedValueOnce({ title: "A review", imageUrl: "https://img.test/a.jpg" });
-    await call({ url: "https://example.com/a" });
-    expect(mock.insert.mock.calls[0][0]).toMatchObject({
-      title: "A review",
-      ogImage: "https://img.test/a.jpg",
-    });
-  });
-
-  it("queues a Lore refresh for an approved source, and warns when it can't", async () => {
-    mock.insert.mockImplementation(async (data: object) => ({
-      id: "s1",
-      ...data,
-      status: "approved",
-    }));
-    expect((await call({ url: "https://example.com/a" })).status).toBe(201);
-    expect(mock.queue).toHaveBeenCalledWith(artistId, "c1", {
-      userId: "u1",
-      trigger: "source_submission",
-    });
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    mock.queue.mockRejectedValueOnce(new Error("pool"));
-    expect((await (await call({ url: "https://example.com/b" })).json()).warning).toMatch(
-      /Look again/,
-    );
-    error.mockRestore();
+  it("returns the refresh warning for an approved source", async () => {
+    mock.refresh.mockResolvedValueOnce("Use Look again");
+    const res = await call({ url: "https://example.com/a" });
+    expect(res.status).toBe(201);
+    expect((await res.json()).warning).toBe("Use Look again");
+    expect(mock.refresh).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }), "c1", "u1");
   });
 
   it("is a 409 for a source the artist already has, by canonical URL", async () => {

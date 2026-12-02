@@ -23,29 +23,23 @@ beforeEach(() => {
   set.mockClear();
   where.mockClear();
 });
-
-it("declines changed research snapshots before updating moderation", async () => {
-  const source = {
-    id: "s1",
-    artistId: "a1",
-    origin: "research",
-    activityId: "e",
-    status: "pending",
-    publication: "inherit",
-    url: "https://a.test",
-    extractedText: "x".repeat(500),
-    updatedAt: "old",
-  };
+const source = {
+  id: "s1",
+  artistId: "a1",
+  origin: "research",
+  activityId: "e",
+  status: "pending",
+  publication: "inherit",
+  url: "https://a.test",
+  extractedText: "x".repeat(500),
+  updatedAt: "old",
+};
+const lockedRow = (row: object) =>
   Object.assign(tx, {
-    select: () => ({
-      from: () => ({ where: () => ({ for: async () => [{ ...source, status: "rejected" }] }) }),
-    }),
+    select: () => ({ from: () => ({ where: () => ({ for: async () => [row] }) }) }),
   });
-  expect(
-    await updateVaultSourceStatus("s1", "approved", { expectedResearch: source as never }),
-  ).toBeUndefined();
-  expect(set).not.toHaveBeenCalled();
-});
+const approve = () =>
+  updateVaultSourceStatus("s1", "approved", { expectedResearch: source as never });
 
 it.each([
   { status: "rejected" },
@@ -57,45 +51,14 @@ it.each([
   { updatedAt: "later" },
   { status: "approved" },
 ])("preserves concurrent source changes %j", async change => {
-  const source = {
-    id: "s1",
-    artistId: "a1",
-    origin: "research",
-    activityId: "e",
-    status: "pending",
-    publication: "inherit",
-    url: "https://a.test",
-    extractedText: "x".repeat(500),
-    updatedAt: "old",
-  };
-  Object.assign(tx, {
-    select: () => ({
-      from: () => ({ where: () => ({ for: async () => [{ ...source, ...change }] }) }),
-    }),
-  });
-  expect(
-    await updateVaultSourceStatus("s1", "approved", { expectedResearch: source as never }),
-  ).toBeUndefined();
+  lockedRow({ ...source, ...change });
+  expect(await approve()).toBeUndefined();
   expect(set).not.toHaveBeenCalled();
   expect(record).not.toHaveBeenCalled();
 });
+
 it("approves unchanged readable research with activity on the same transaction", async () => {
-  const source = {
-    id: "s1",
-    artistId: "a1",
-    origin: "research",
-    activityId: "e",
-    status: "pending",
-    publication: "inherit",
-    url: "https://a.test",
-    extractedText: "x".repeat(500),
-    updatedAt: "old",
-  };
-  Object.assign(tx, {
-    select: () => ({ from: () => ({ where: () => ({ for: async () => [source] }) }) }),
-  });
-  expect(
-    await updateVaultSourceStatus("s1", "approved", { expectedResearch: source as never }),
-  ).toBeDefined();
+  lockedRow(source);
+  expect(await approve()).toBeDefined();
   expect(record).toHaveBeenCalled();
 });

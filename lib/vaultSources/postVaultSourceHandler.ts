@@ -4,13 +4,11 @@ import { validateLoreSuggestionBody } from "@/lib/loreSuggestions/validateLoreSu
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { enrichVaultSource } from "@/lib/onboarding/enrichVaultSource";
 import { getLoreClaimGeneration } from "@/lib/ownership/getLoreClaimGeneration";
-import { fetchLinkPreview } from "@/lib/pages/fetchLinkPreview";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
-import { queueLoreRefresh } from "@/lib/research/queueLoreRefresh";
 import { canonicalizeLoreUrl } from "@/lib/sources/canonicalizeLoreUrl";
-import { inferTypeFromUrl } from "@/lib/sources/inferTypeFromUrl";
 import { getVaultSourceUrlsByArtistId } from "@/lib/vault/getVaultSourceUrlsByArtistId";
-import { insertVaultSource } from "@/lib/vault/insertVaultSource";
+import { insertEditorVaultSource } from "@/lib/vaultSources/insertEditorVaultSource";
+import { queueApprovedSourceRefresh } from "@/lib/vaultSources/queueApprovedSourceRefresh";
 
 /**
  * Handles POST /api/artist/{id}/knowledge/sources: the artist's claimant or an
@@ -38,34 +36,13 @@ export async function postVaultSourceHandler(request: Request, id: string): Prom
     if (existing.some(sourceUrl => canonicalizeLoreUrl(sourceUrl) === url))
       return fail(409, "This source has already been added");
 
-    const preview = await fetchLinkPreview(url);
-    const source = await insertVaultSource(
-      {
-        artistId,
-        url,
-        title: preview.title ?? `Source from ${new URL(url).hostname.replace(/^www\./, "")}`,
-        ogImage: preview.imageUrl,
-        type: inferTypeFromUrl(url),
-        status: "pending",
-      },
-      { userId, trigger: "editor_source", approveIfTrusted: true },
-      { userId, expectedClaimId: claimId },
-    );
+    const source = await insertEditorVaultSource(artistId, url, userId, claimId);
     if (!source) return fail(409, "This source has already been added");
 
     // Podcast episodes need their identity for grouping; nothing else waits.
     await enrichVaultSource(source.id, url, { keepTitle: false });
 
-    let warning: string | undefined;
-    if (source.status === "approved") {
-      try {
-        await queueLoreRefresh(artistId, claimId, { userId, trigger: "source_submission" });
-      } catch (error) {
-        console.error("[knowledge/sources] Source saved; Lore enqueue failed", error);
-        warning =
-          "Source saved and approved, but the Lore refresh could not start. Use Look again to retry; do not add the source again.";
-      }
-    }
+    const warning = await queueApprovedSourceRefresh(source, claimId, userId);
     return NextResponse.json({ status: "ok", source, warning }, { status: 201, headers });
   } catch (error) {
     console.error("[knowledge/sources] Could not add source", error);
