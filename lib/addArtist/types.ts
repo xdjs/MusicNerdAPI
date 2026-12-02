@@ -1,3 +1,4 @@
+import type { ReciprocalArtistIdentity } from "@/lib/catalogIdentity/types";
 import type { MusicPlatform } from "@/lib/musicPlatform/types";
 
 /** An artist already in the directory, offered instead of adding another. */
@@ -46,3 +47,15 @@ export type AddArtistOutcome = {
 
 /** A refused add, with the HTTP status to answer. */
 export type RefusedAddArtist = { status: 404 | 409; error: string };
+
+/** What one add knows once the platform confirmed the id: shared by the add's transaction steps. */
+export type AddArtistContext = {
+  userId: string;
+  platform: MusicPlatform;
+  platformId: string;
+  artistName: string;
+  lcname: string;
+  forceCreate: boolean;
+  submittedIdentity: ArtistPlatformIdentity;
+  reciprocalIdentity: ReciprocalArtistIdentity | null;
+};

@@ -1,11 +1,9 @@
-import { artistRelationIds } from "@/lib/musicbrainz/artistRelationIds";
-import { activeRelations } from "@/lib/musicbrainz/activeRelations";
-import { COUNTERPART_BUDGET_MS, COUNTERPART_REQUEST_TIMEOUT_MS } from "@/lib/musicbrainz/const";
+import { COUNTERPART_BUDGET_MS } from "@/lib/musicbrainz/const";
+import { fetchArtistRelationUrls } from "@/lib/musicbrainz/fetchArtistRelationUrls";
+import { fetchUrlOwners } from "@/lib/musicbrainz/fetchUrlOwners";
 import { isMusicBrainzPlatformId } from "@/lib/musicbrainz/isMusicBrainzPlatformId";
-import { matchPlatformArtistUrl } from "@/lib/musicbrainz/matchPlatformArtistUrl";
+import { pickCounterpartUrl } from "@/lib/musicbrainz/pickCounterpartUrl";
 import { platformArtistUrl } from "@/lib/musicbrainz/platformArtistUrl";
-import { requestMusicBrainz } from "@/lib/musicbrainz/requestMusicBrainz";
-import { sinceLastCall } from "@/lib/musicbrainz/sinceLastCall";
 import type { MusicBrainzCounterpart } from "@/lib/musicbrainz/types";
 import type { MusicPlatform } from "@/lib/musicPlatform/types";
 
@@ -34,72 +32,22 @@ export async function findMusicBrainzCounterpart(
   )
     return null;
   const deadline = Date.now() + COUNTERPART_BUDGET_MS;
-  const timeout = () =>
-    Math.max(1, Math.min(COUNTERPART_REQUEST_TIMEOUT_MS, deadline - Date.now()));
-  const owners = async (resource: string) => {
-    if (!(await sinceLastCall(deadline))) return null;
-    const params = new URLSearchParams({ resource, inc: "artist-rels", fmt: "json" });
-    const result = await requestMusicBrainz(`/url?${params.toString()}`, timeout());
-    if (result.status !== "ok") return null;
-    const ids = artistRelationIds(result.data);
-    return ids.status === "ok" ? ids.ids : null;
-  };
 
   const sourceUrl = platformArtistUrl(sourcePlatform, sourcePlatformId);
-  const sourceOwners = await owners(sourceUrl);
+  const sourceOwners = await fetchUrlOwners(sourceUrl, deadline);
   if (sourceOwners?.size !== 1) return null;
   const musicbrainzId = [...sourceOwners][0];
 
-  if (!(await sinceLastCall(deadline))) return null;
-  const detailResult = await requestMusicBrainz(
-    `/artist/${musicbrainzId}?${new URLSearchParams({ inc: "url-rels", fmt: "json" }).toString()}`,
-    timeout(),
+  const urls = await fetchArtistRelationUrls(musicbrainzId, deadline);
+  if (!urls) return null;
+  const target = pickCounterpartUrl(
+    urls,
+    { platform: sourcePlatform, platformId: sourcePlatformId, url: sourceUrl },
+    targetPlatform,
   );
-  const detail = detailResult.status === "ok" ? detailResult.data : null;
-  if (detail?.id !== musicbrainzId) return null;
-  const relations = activeRelations(detail);
-  if (relations.status === "invalid") return null;
+  if (!target) return null;
 
-  const relationUrls: string[] = [];
-  for (const relation of relations.relations) {
-    const url = relation.url;
-    const resource =
-      url && typeof url === "object" && !Array.isArray(url)
-        ? (url as Record<string, unknown>).resource
-        : undefined;
-    if (relation["target-type"] !== "url" || typeof resource !== "string") return null;
-    try {
-      new URL(resource);
-    } catch {
-      return null;
-    }
-    relationUrls.push(resource);
-  }
-  const platformRelations = relationUrls.map(url => ({
-    url,
-    source: matchPlatformArtistUrl(url, sourcePlatform),
-    target: matchPlatformArtistUrl(url, targetPlatform),
-  }));
-  if (platformRelations.some(r => r.source.status === "invalid" || r.target.status === "invalid"))
-    return null;
-
-  // The entry must hold exactly the URL just verified for the source platform.
-  const sourceUrls = new Set(
-    platformRelations
-      .filter(r => r.source.status === "valid")
-      .map(r => (r.source.status === "valid" ? `${r.source.platformId} ${r.url}` : "")),
-  );
-  if (sourceUrls.size !== 1 || !sourceUrls.has(`${sourcePlatformId} ${sourceUrl}`)) return null;
-
-  const targets = new Map<string, Set<string>>();
-  for (const r of platformRelations)
-    if (r.target.status === "valid")
-      targets.set(r.target.platformId, (targets.get(r.target.platformId) ?? new Set()).add(r.url));
-  if (targets.size !== 1) return null;
-  const [[platformId, targetUrls]] = [...targets];
-  if (targetUrls.size !== 1) return null;
-
-  const targetOwners = await owners([...targetUrls][0]);
+  const targetOwners = await fetchUrlOwners(target.url, deadline);
   if (targetOwners?.size !== 1 || !targetOwners.has(musicbrainzId)) return null;
-  return { platformId, musicbrainzId };
+  return { platformId: target.platformId, musicbrainzId };
 }
