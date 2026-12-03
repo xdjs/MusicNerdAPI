@@ -70,6 +70,7 @@ describe("lookupArtists", () => {
       "subvert",
       "bluesky",
       "inprocess",
+      "kickstarter",
     ]);
   });
 });

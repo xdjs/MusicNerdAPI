@@ -76,6 +76,7 @@ export const lookupArtists = pgTable("artists", {
   subvert: text("subvert"),
   bluesky: text("bluesky"),
   inprocess: text("inprocess"),
+  kickstarter: text("kickstarter"),
 });
 
 /** A whole artist row, in MusicNerdWeb's shape. */

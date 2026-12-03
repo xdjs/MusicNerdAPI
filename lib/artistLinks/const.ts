@@ -48,6 +48,7 @@ export const WRITABLE_LINK_COLUMNS = new Set([
   "subvert",
   "bluesky",
   "inprocess",
+  "kickstarter",
 ]);
 
 /**

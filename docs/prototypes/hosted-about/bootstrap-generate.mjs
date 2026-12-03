@@ -18,6 +18,13 @@ for (const [before, after] of [
   if (sql.split(before).length !== 2) throw new Error(`Expected exactly one ${before}`);
   sql = sql.replace(before, after);
 }
+// Artist link columns added to Web's schema after the pinned candidate (nullable, no data):
+// kickstarter (MusicNerdWeb drizzle/0069_kickstarter_link.sql, xdjs/MusicNerdWeb#1718).
+{
+  const before = '\t"inprocess" text\n);';
+  if (sql.split(before).length !== 2) throw new Error(`Expected exactly one ${before}`);
+  sql = sql.replace(before, '\t"inprocess" text,\n\t"kickstarter" text\n);');
+}
 // PG17 built-in v4 UUID replaces uuid-ossp-only default spelling, not data.
 sql = sql.replaceAll("uuid_generate_v4()", "gen_random_uuid()");
 sql =

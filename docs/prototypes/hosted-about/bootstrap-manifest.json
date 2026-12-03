@@ -58,6 +58,6 @@
     "consume_legacy_bio_claim",
     "consume_legacy_bio_source"
   ],
-  "baselineSha256": "29ff7b5756097b883250ea4d51d685ef638c9de44bc026631815edb7a9948850",
+  "baselineSha256": "69deb3672aa892ac4511cf07b76cd5f8d4a09e8db64b542ccc5a19afe2ec5f01",
   "functionsSha256": "a65ffb28c92df1f31a66045f4900fe60ae0c4d94f707ba6916c50c9eed72b245"
 }

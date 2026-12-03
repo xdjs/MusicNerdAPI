@@ -647,7 +647,8 @@ CREATE TABLE "artists" (
 	"deezer" text,
 	"subvert" text,
 	"bluesky" text,
-	"inprocess" text
+	"inprocess" text,
+	"kickstarter" text
 );
 
 ALTER TABLE "artists" ENABLE ROW LEVEL SECURITY;
