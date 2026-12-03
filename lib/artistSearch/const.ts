@@ -28,6 +28,7 @@ export const LINK_FIELDS = [
   "wikipedia",
   "subvert",
   "bluesky",
+  "kickstarter",
 ] as const;
 /** How many Deezer artists a search asks for. */
 export const EXTERNAL_SEARCH_LIMIT = 10;

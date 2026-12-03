@@ -47,3 +47,18 @@ it("leads Links with Spotify and Deezer and splits Support by platform", () => {
     ["patreon", ""],
   ]);
 });
+
+it("puts a Kickstarter profile under Support with the local icon, even before urlmap marks it monetized", () => {
+  const kickstarter = link("kickstarter", "https://www.kickstarter.com/profile/iman", {
+    cardPlatformName: "Kickstarter",
+  });
+  expect(getProfileLinks({ spotify: null, deezer: null }, [kickstarter], "links")).toEqual([]);
+  expect(getProfileLinks({ spotify: null, deezer: null }, [kickstarter], "support")).toEqual([
+    {
+      siteName: "kickstarter",
+      href: "https://www.kickstarter.com/profile/iman",
+      label: "Kickstarter",
+      iconSrc: "/siteIcons/kickstarter_icon.svg",
+    },
+  ]);
+});

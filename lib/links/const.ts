@@ -15,7 +15,13 @@ export const PROFILE_DISPLAY_COLUMNS = [
 ] as const;
 
 /** Platforms shown under Support whatever the urlmap says. */
-export const SUPPORT_SITES = new Set(["bandcamp", "inprocess", "supercollector", "subvert"]);
+export const SUPPORT_SITES = new Set([
+  "bandcamp",
+  "inprocess",
+  "supercollector",
+  "subvert",
+  "kickstarter",
+]);
 
 /** Icons the website serves itself, preferred over the urlmap's. */
 export const LOCAL_LINK_ICONS: Record<string, string> = {
@@ -26,6 +32,7 @@ export const LOCAL_LINK_ICONS: Record<string, string> = {
   youtubechannel: "/siteIcons/youtube_icon.svg",
   subvert: "/siteIcons/subvert_icon.jpg",
   inprocess: "/siteIcons/inprocess_icon.svg",
+  kickstarter: "/siteIcons/kickstarter_icon.svg",
 };
 
 /** Icons for source-backed catalog links, by music platform. */

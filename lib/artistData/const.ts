@@ -25,6 +25,7 @@ export const TRACKED_COLUMNS = [
   { column: "farcaster", category: "social" },
   { column: "twitch", category: "social" },
   { column: "patreon", category: "social" },
+  { column: "kickstarter", category: "social" },
 ] as const;
 
 /** How long one server instance reuses an Artist data summary. */

@@ -151,6 +151,7 @@ export const artists = pgTable(
     subvert: text(),
     bluesky: text(),
     inprocess: text(),
+    kickstarter: text(),
   },
   table => [
     index("artists_added_by_created_at_idx").using(
