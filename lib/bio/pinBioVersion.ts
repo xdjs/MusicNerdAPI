@@ -1,5 +1,9 @@
 import { and, eq } from "drizzle-orm";
+import { markAboutWriter } from "@/lib/bio/markAboutWriter";
+import { readBioProvenance } from "@/lib/bio/readBioProvenance";
+import { readBioVersionProvenance } from "@/lib/bio/readBioVersionProvenance";
 import { saveBioVersions } from "@/lib/bio/saveBioVersions";
+import { writeBioProvenance } from "@/lib/bio/writeBioProvenance";
 import { db } from "@/lib/db/db";
 import { lockArtistRow } from "@/lib/db/lockArtistRow";
 import { artistBioVersions, artists } from "@/lib/db/schema";
@@ -8,7 +12,8 @@ import type { ArtistWriteAuth } from "@/lib/ownership/types";
 
 /**
  * Pins one saved bio and makes it the artist's bio, in one transaction under
- * the artist row lock. The bio it replaces is kept in the history first.
+ * the artist row lock. The bio it replaces is kept in the history first, and
+ * each bio keeps its private lineage (where its facts came from).
  *
  * @param versionId - The saved bio to pin.
  * @param artistId - The artist; the version must be theirs.
@@ -26,7 +31,9 @@ export async function pinBioVersion(versionId: string, artistId: string, auth: A
     const selected = await tx.query.artistBioVersions.findFirst({ where: ofArtist });
     if (!selected) return undefined;
     const current = await tx.query.artists.findFirst({ where: eq(artists.id, artistId) });
-    await saveBioVersions(tx, artistId, [current?.bio]);
+    const currentProvenance = await readBioProvenance(tx, artistId);
+    const selectedProvenance = await readBioVersionProvenance(tx, selected.id);
+    await saveBioVersions(tx, artistId, [current?.bio], [currentProvenance]);
     await tx
       .update(artistBioVersions)
       .set({ isPinned: false })
@@ -36,8 +43,11 @@ export async function pinBioVersion(versionId: string, artistId: string, auth: A
       .set({ isPinned: true })
       .where(ofArtist)
       .returning();
-    if (pinned)
+    if (pinned) {
+      await writeBioProvenance(tx, artistId, selectedProvenance);
+      await markAboutWriter(tx);
       await tx.update(artists).set({ bio: pinned.bioText }).where(eq(artists.id, artistId));
+    }
     return pinned;
   });
 }

@@ -4,6 +4,10 @@ const mock = vi.hoisted(() => ({
   lock: vi.fn(),
   authorize: vi.fn(),
   saveVersions: vi.fn(),
+  readCurrent: vi.fn(),
+  readVersion: vi.fn(),
+  writeProvenance: vi.fn(),
+  markWriter: vi.fn(),
   tx: {} as Record<string, unknown>,
 }));
 vi.mock("@/lib/db/db", () => ({
@@ -14,6 +18,12 @@ vi.mock("@/lib/ownership/authorizeLockedArtistWrite", () => ({
   authorizeLockedArtistWrite: mock.authorize,
 }));
 vi.mock("@/lib/bio/saveBioVersions", () => ({ saveBioVersions: mock.saveVersions }));
+vi.mock("@/lib/bio/readBioProvenance", () => ({ readBioProvenance: mock.readCurrent }));
+vi.mock("@/lib/bio/readBioVersionProvenance", () => ({
+  readBioVersionProvenance: mock.readVersion,
+}));
+vi.mock("@/lib/bio/writeBioProvenance", () => ({ writeBioProvenance: mock.writeProvenance }));
+vi.mock("@/lib/bio/markAboutWriter", () => ({ markAboutWriter: mock.markWriter }));
 const { pinBioVersion } = await import("@/lib/bio/pinBioVersion");
 
 const auth = { userId: "u1", expectedClaimId: "c1" };
@@ -22,6 +32,8 @@ let updates: { set: ReturnType<typeof vi.fn>; returning: ReturnType<typeof vi.fn
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mock.readCurrent.mockResolvedValue({ from: "current" });
+  mock.readVersion.mockResolvedValue({ from: "pinned" });
   selected = { id: "v2", bioText: "Pinned text" };
   updates = [];
   mock.tx = {
@@ -44,7 +56,15 @@ describe("pinBioVersion", () => {
     expect(await pinBioVersion("v2", "a1", auth)).toEqual({ id: "v2", bioText: "Pinned text" });
     expect(mock.lock).toHaveBeenCalledWith(mock.tx, "a1");
     expect(mock.authorize).toHaveBeenCalledWith(mock.tx, "a1", auth);
-    expect(mock.saveVersions).toHaveBeenCalledWith(mock.tx, "a1", ["Current text"]);
+    expect(mock.saveVersions).toHaveBeenCalledWith(
+      mock.tx,
+      "a1",
+      ["Current text"],
+      [{ from: "current" }],
+    );
+    expect(mock.readVersion).toHaveBeenCalledWith(mock.tx, "v2");
+    expect(mock.writeProvenance).toHaveBeenCalledWith(mock.tx, "a1", { from: "pinned" });
+    expect(mock.markWriter).toHaveBeenCalledWith(mock.tx);
     expect(updates.map(u => u.set.mock.calls[0][0])).toEqual([
       { isPinned: false },
       { isPinned: true },
@@ -57,6 +77,7 @@ describe("pinBioVersion", () => {
     expect(await pinBioVersion("v9", "a1", auth)).toBeUndefined();
     expect(updates).toHaveLength(0);
     expect(mock.saveVersions).not.toHaveBeenCalled();
+    expect(mock.writeProvenance).not.toHaveBeenCalled();
   });
 
   it("refuses before reading when authorization fails", async () => {
