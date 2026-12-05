@@ -1,5 +1,6 @@
 import { asc, ilike, or } from "drizzle-orm";
 import { db } from "@/lib/db/db";
+import { likePattern } from "@/lib/db/likePattern";
 import { users } from "@/lib/db/schema";
 
 /**
@@ -11,7 +12,6 @@ import { users } from "@/lib/db/schema";
  * @returns Each user's id, names, email, role flags and last update, by username then wallet.
  */
 export async function searchUsers(search?: string) {
-  const pattern = `%${search}%`;
   return db
     .select({
       id: users.id,
@@ -24,6 +24,10 @@ export async function searchUsers(search?: string) {
       updatedAt: users.updatedAt,
     })
     .from(users)
-    .where(search ? or(ilike(users.wallet, pattern), ilike(users.username, pattern)) : undefined)
+    .where(
+      search
+        ? or(ilike(users.wallet, likePattern(search)), ilike(users.username, likePattern(search)))
+        : undefined,
+    )
     .orderBy(asc(users.username), asc(users.wallet));
 }

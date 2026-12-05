@@ -34,6 +34,11 @@ describe("searchUsers", () => {
     expect((await searchUsers("0xab")).map(u => u.id)).toEqual([ids.otherUser]);
   });
 
+  it("takes LIKE wildcards literally", async () => {
+    expect(await searchUsers("%%%")).toEqual([]);
+    expect(await searchUsers("___")).toEqual([]);
+  });
+
   it("is empty when nobody matches", async () => {
     expect(await searchUsers("zzz")).toEqual([]);
   });
