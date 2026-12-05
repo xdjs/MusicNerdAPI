@@ -53,10 +53,13 @@ describe("postKnowledgeDocCorrectionHandler", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(await res.json()).toEqual({ status: "ok" });
     expect(mock.order).toEqual(["claim", "auth"]);
-    expect(mock.upsert).toHaveBeenCalledWith(id, "A.", "fix", "B.", {
-      userId: "u1",
-      expectedClaimId: "c1",
-    });
+    expect(mock.upsert).toHaveBeenCalledWith(
+      id,
+      "A.",
+      "fix",
+      "B.",
+      expect.objectContaining({ userId: "u1", expectedClaimId: "c1" }),
+    );
     expect(mock.refresh).toHaveBeenCalledWith(id, "c1", "u1");
   });
 

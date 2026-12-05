@@ -43,10 +43,11 @@ describe("deleteKnowledgeDocCorrectionHandler", () => {
     const res = await del();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
-    expect(mock.remove).toHaveBeenCalledWith(id, correctionId, {
-      userId: "u1",
-      expectedClaimId: null,
-    });
+    expect(mock.remove).toHaveBeenCalledWith(
+      id,
+      correctionId,
+      expect.objectContaining({ userId: "u1", expectedClaimId: null }),
+    );
     expect(mock.refresh).toHaveBeenCalledWith(id, null, "u1");
   });
 

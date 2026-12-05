@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
+import { validateArtistWriteRequest } from "@/lib/auth/validateArtistWriteRequest";
 import { deleteBioVersion } from "@/lib/bio/deleteBioVersion";
-import { db } from "@/lib/db/db";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { findApprovedClaim } from "@/lib/ownership/findApprovedClaim";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
 
 /**
@@ -25,15 +23,10 @@ export async function deleteArtistBioVersionHandler(
   const error = (message: string, status: number) =>
     NextResponse.json({ status: "error", error: message }, { status, headers });
   try {
-    if (!z.uuid().safeParse(id).success) return error("artistId must be a UUID", 400);
     if (!z.uuid().safeParse(versionId).success) return error("versionId must be a UUID", 400);
-    const expectedClaimId = (await findApprovedClaim(db, id))?.id ?? null;
-    const auth = await validateArtistEditRequest(request, id);
+    const auth = await validateArtistWriteRequest(request, id);
     if (auth instanceof NextResponse) return auth;
-    const result = await deleteBioVersion(versionId, auth.artistId, {
-      userId: auth.userId,
-      expectedClaimId,
-    });
+    const result = await deleteBioVersion(versionId, auth.artistId, auth);
     if (result === "not_found") return error("Bio version not found", 404);
     if (result === "pinned") return error("Cannot delete a pinned bio version", 409);
     return NextResponse.json({ status: "ok" }, { headers });

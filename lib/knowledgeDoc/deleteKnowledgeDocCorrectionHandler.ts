@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
-import { db } from "@/lib/db/db";
+import { validateArtistWriteRequest } from "@/lib/auth/validateArtistWriteRequest";
 import { deleteDocCorrection } from "@/lib/knowledgeDoc/deleteDocCorrection";
 import { refreshLoreAfterCorrection } from "@/lib/knowledgeDoc/refreshLoreAfterCorrection";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { findApprovedClaim } from "@/lib/ownership/findApprovedClaim";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
 
 /**
@@ -27,16 +25,11 @@ export async function deleteKnowledgeDocCorrectionHandler(
   const error = (message: string, status: number) =>
     NextResponse.json({ status: "error", error: message }, { status, headers });
   try {
-    if (!z.uuid().safeParse(id).success) return error("artistId must be a UUID", 400);
     if (!z.uuid().safeParse(correctionId).success) return error("correctionId must be a UUID", 400);
-    const expectedClaimId = (await findApprovedClaim(db, id))?.id ?? null;
-    const auth = await validateArtistEditRequest(request, id);
+    const auth = await validateArtistWriteRequest(request, id);
     if (auth instanceof NextResponse) return auth;
-    await deleteDocCorrection(auth.artistId, correctionId, {
-      userId: auth.userId,
-      expectedClaimId,
-    });
-    await refreshLoreAfterCorrection(auth.artistId, expectedClaimId, auth.userId);
+    await deleteDocCorrection(auth.artistId, correctionId, auth);
+    await refreshLoreAfterCorrection(auth.artistId, auth.expectedClaimId, auth.userId);
     return NextResponse.json({ status: "ok" }, { headers });
   } catch (e) {
     if (e instanceof OwnershipChangedError) return error(e.message, 403);

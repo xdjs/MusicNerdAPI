@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
+import { validateArtistWriteRequest } from "@/lib/auth/validateArtistWriteRequest";
 import { unpinArtistBio } from "@/lib/bio/unpinArtistBio";
-import { db } from "@/lib/db/db";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { findApprovedClaim } from "@/lib/ownership/findApprovedClaim";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
 
 /**
@@ -20,11 +17,9 @@ export async function deleteArtistBioPinHandler(request: Request, id: string) {
   const error = (message: string, status: number) =>
     NextResponse.json({ status: "error", error: message }, { status, headers });
   try {
-    if (!z.uuid().safeParse(id).success) return error("artistId must be a UUID", 400);
-    const expectedClaimId = (await findApprovedClaim(db, id))?.id ?? null;
-    const auth = await validateArtistEditRequest(request, id);
+    const auth = await validateArtistWriteRequest(request, id);
     if (auth instanceof NextResponse) return auth;
-    await unpinArtistBio(auth.artistId, { userId: auth.userId, expectedClaimId });
+    await unpinArtistBio(auth.artistId, auth);
     return NextResponse.json({ status: "ok" }, { headers });
   } catch (e) {
     if (e instanceof OwnershipChangedError) return error(e.message, 403);

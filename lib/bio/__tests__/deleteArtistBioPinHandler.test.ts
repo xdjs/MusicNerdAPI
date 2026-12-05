@@ -30,7 +30,10 @@ describe("deleteArtistBioPinHandler", () => {
     const res = await del();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
-    expect(mock.unpin).toHaveBeenCalledWith(id, { userId: "u1", expectedClaimId: "c1" });
+    expect(mock.unpin).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ userId: "u1", expectedClaimId: "c1" }),
+    );
   });
 
   it("passes the auth response through", async () => {

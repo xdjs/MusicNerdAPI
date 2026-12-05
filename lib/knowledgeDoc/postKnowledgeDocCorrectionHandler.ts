@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
-import { db } from "@/lib/db/db";
+import { validateArtistWriteRequest } from "@/lib/auth/validateArtistWriteRequest";
 import { refreshLoreAfterCorrection } from "@/lib/knowledgeDoc/refreshLoreAfterCorrection";
 import { upsertDocCorrection } from "@/lib/knowledgeDoc/upsertDocCorrection";
 import { validateKnowledgeDocCorrectionBody } from "@/lib/knowledgeDoc/validateKnowledgeDocCorrectionBody";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { findApprovedClaim } from "@/lib/ownership/findApprovedClaim";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
 
 /**
@@ -24,18 +21,12 @@ export async function postKnowledgeDocCorrectionHandler(request: Request, id: st
   const error = (message: string, status: number) =>
     NextResponse.json({ status: "error", error: message }, { status, headers });
   try {
-    if (!z.uuid().safeParse(id).success) return error("artistId must be a UUID", 400);
-    // The claim is read before authorization, so a claim change meanwhile is caught.
-    const expectedClaimId = (await findApprovedClaim(db, id))?.id ?? null;
-    const auth = await validateArtistEditRequest(request, id);
+    const auth = await validateArtistWriteRequest(request, id);
     if (auth instanceof NextResponse) return auth;
     const body = validateKnowledgeDocCorrectionBody(await request.json().catch(() => null));
     if (body instanceof NextResponse) return body;
-    await upsertDocCorrection(auth.artistId, body.claim, body.kind, body.correction, {
-      userId: auth.userId,
-      expectedClaimId,
-    });
-    await refreshLoreAfterCorrection(auth.artistId, expectedClaimId, auth.userId);
+    await upsertDocCorrection(auth.artistId, body.claim, body.kind, body.correction, auth);
+    await refreshLoreAfterCorrection(auth.artistId, auth.expectedClaimId, auth.userId);
     return NextResponse.json({ status: "ok" }, { headers });
   } catch (e) {
     if (e instanceof OwnershipChangedError) return error(e.message, 403);

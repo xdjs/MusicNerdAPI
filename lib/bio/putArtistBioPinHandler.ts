@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
+import { validateArtistWriteRequest } from "@/lib/auth/validateArtistWriteRequest";
 import { pinBioVersion } from "@/lib/bio/pinBioVersion";
 import { validateArtistBioPinBody } from "@/lib/bio/validateArtistBioPinBody";
-import { db } from "@/lib/db/db";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { findApprovedClaim } from "@/lib/ownership/findApprovedClaim";
 import { OwnershipChangedError } from "@/lib/research/OwnershipChangedError";
 
 /**
@@ -22,16 +19,11 @@ export async function putArtistBioPinHandler(request: Request, id: string) {
   const error = (message: string, status: number) =>
     NextResponse.json({ status: "error", error: message }, { status, headers });
   try {
-    if (!z.uuid().safeParse(id).success) return error("artistId must be a UUID", 400);
-    const expectedClaimId = (await findApprovedClaim(db, id))?.id ?? null;
-    const auth = await validateArtistEditRequest(request, id);
+    const auth = await validateArtistWriteRequest(request, id);
     if (auth instanceof NextResponse) return auth;
     const body = validateArtistBioPinBody(await request.json().catch(() => null));
     if (body instanceof NextResponse) return body;
-    const pinned = await pinBioVersion(body.versionId, auth.artistId, {
-      userId: auth.userId,
-      expectedClaimId,
-    });
+    const pinned = await pinBioVersion(body.versionId, auth.artistId, auth);
     if (!pinned) return error("Bio version not found", 404);
     return NextResponse.json({ status: "ok" }, { headers });
   } catch (e) {

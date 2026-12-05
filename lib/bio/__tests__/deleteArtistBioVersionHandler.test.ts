@@ -32,7 +32,11 @@ describe("deleteArtistBioVersionHandler", () => {
     const res = await del();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
-    expect(mock.remove).toHaveBeenCalledWith(vid, id, { userId: "u1", expectedClaimId: null });
+    expect(mock.remove).toHaveBeenCalledWith(
+      vid,
+      id,
+      expect.objectContaining({ userId: "u1", expectedClaimId: null }),
+    );
   });
 
   it("returns 404 for a missing version and 409 for the pinned one", async () => {

@@ -48,7 +48,11 @@ describe("putArtistBioPinHandler", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(await res.json()).toEqual({ status: "ok" });
     expect(mock.order).toEqual(["claim", "auth"]);
-    expect(mock.pin).toHaveBeenCalledWith(vid, id, { userId: "u1", expectedClaimId: "c1" });
+    expect(mock.pin).toHaveBeenCalledWith(
+      vid,
+      id,
+      expect.objectContaining({ userId: "u1", expectedClaimId: "c1" }),
+    );
   });
 
   it("returns 404 for a version the artist doesn't have", async () => {
