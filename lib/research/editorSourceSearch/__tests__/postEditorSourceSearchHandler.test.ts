@@ -7,7 +7,9 @@ const m = vi.hoisted(() => ({
   read: vi.fn(),
   queue: vi.fn(),
   operation: vi.fn(),
+  artist: vi.fn(),
 }));
+vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
 vi.mock("@/lib/auth/validateArtistEditRequest", () => ({ validateArtistEditRequest: m.validate }));
 vi.mock("@/lib/ownership/findApprovedClaim", () => ({ findApprovedClaim: m.claim }));
 vi.mock("@/lib/db/db", () => ({ db: {} }));
@@ -43,6 +45,7 @@ beforeEach(() => {
   m.read.mockResolvedValue(null);
   m.queue.mockResolvedValue({ kind: "queued", jobId: JOB });
   m.operation.mockImplementation(async (_a, _o, fn) => fn());
+  m.artist.mockResolvedValue({ id: ARTIST });
 });
 
 describe("postEditorSourceSearchHandler", () => {
@@ -61,6 +64,16 @@ describe("postEditorSourceSearchHandler", () => {
       expect(m.queue).not.toHaveBeenCalled();
     },
   );
+
+  it("returns 404 for an artist that doesn't exist, without queueing", async () => {
+    m.artist.mockResolvedValueOnce(undefined);
+    const res = await postEditorSourceSearchHandler(req({ requestId: RID }), ARTIST);
+    expect(await body(res)).toEqual({
+      code: 404,
+      json: { status: "error", error: "Artist not found" },
+    });
+    expect(m.queue).not.toHaveBeenCalled();
+  });
 
   it("queues a new search as the caller under the artist's claim", async () => {
     const res = await postEditorSourceSearchHandler(req({ requestId: RID }), ARTIST);

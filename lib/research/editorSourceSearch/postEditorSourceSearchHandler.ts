@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getArtistById } from "@/lib/artists/getArtistById";
 import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
 import { db } from "@/lib/db/db";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
@@ -16,7 +17,7 @@ import { pluralize } from "@/lib/text/pluralize";
  *
  * @param request - The request, with `{ requestId }`.
  * @param id - The artist in the path.
- * @returns 200 with the state, or a typed validation, access, conflict or cooldown error.
+ * @returns 200 with the state, or a typed validation, access, not-found, conflict or cooldown error.
  */
 export async function postEditorSourceSearchHandler(request: Request, id: string) {
   const headers = getCorsHeaders();
@@ -28,6 +29,11 @@ export async function postEditorSourceSearchHandler(request: Request, id: string
     const existing = await readEditorSourceSearch(requestId);
     if (existing) return editorSourceSearchResponse(existing, validated, requestId);
     const { artistId, userId } = validated;
+    if (!(await getArtistById(artistId)))
+      return NextResponse.json(
+        { status: "error", error: "Artist not found" },
+        { status: 404, headers },
+      );
     const claimId = (await findApprovedClaim(db, artistId))?.id ?? null;
     const result = await withArtistOperation(
       artistId,
