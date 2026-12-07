@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { getArtistById } from "@/lib/artists/getArtistById";
+import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
+import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
+import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
+
+/**
+ * `POST /api/artist/{id}/stories`: the claimant (or an admin) queues a new set.
+ * Signed in with a Privy access token.
+ *
+ * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
+ * @param id - The artist id from the path.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 403 / 404 / 500.
+ */
+export async function postArtistStoriesHandler(
+  request: Request,
+  id: string,
+): Promise<NextResponse> {
+  const headers = getCorsHeaders();
+  try {
+    const validated = await validateArtistEditRequest(request, id);
+    if (validated instanceof NextResponse) return validated;
+    if (!(await getArtistById(validated.artistId)))
+      return NextResponse.json(
+        { status: "error", error: "Artist not found" },
+        { status: 404, headers },
+      );
+    const job = await queueStoriesGenerate(validated.artistId);
+    return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
+  } catch (e) {
+    console.error("[stories] regenerate error:", e);
+    return NextResponse.json(
+      { status: "error", error: "Couldn't start that" },
+      { status: 500, headers },
+    );
+  }
+}

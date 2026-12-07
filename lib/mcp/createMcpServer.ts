@@ -10,6 +10,7 @@ import { registerGetArtistTool } from "@/lib/mcp/registerGetArtistTool";
 import { registerGetMappingExclusionsTool } from "@/lib/mcp/registerGetMappingExclusionsTool";
 import { registerGetMappingStatsTool } from "@/lib/mcp/registerGetMappingStatsTool";
 import { registerGetUnmappedArtistsTool } from "@/lib/mcp/registerGetUnmappedArtistsTool";
+import { registerRegenerateStoriesTool } from "@/lib/mcp/registerRegenerateStoriesTool";
 import { registerResolveArtistIdTool } from "@/lib/mcp/registerResolveArtistIdTool";
 import { registerSearchArtistsTool } from "@/lib/mcp/registerSearchArtistsTool";
 import { registerSetArtistLinkTool } from "@/lib/mcp/registerSetArtistLinkTool";
@@ -17,7 +18,7 @@ import type { McpContext } from "@/lib/mcp/types";
 
 /**
  * The Music Nerd MCP server with the tools this connection may use: the read
- * tools for everyone signed in, the link and ID-mapping writes for admins,
+ * tools for everyone signed in (story regeneration checks the claimant or an admin per call), the link and ID-mapping writes for admins,
  * which act as that admin, and the board tools for team members, which read
  * and post as `<agent>-<member>`. Built once per request: a server holds one
  * transport, and the stateless transport is one per request.
@@ -34,6 +35,7 @@ export function createMcpServer(context: McpContext, origin: string): McpServer 
   registerGetMappingStatsTool(server);
   registerGetArtistMappingsTool(server);
   registerGetMappingExclusionsTool(server);
+  registerRegenerateStoriesTool(server, context.userId);
   if (context.isAdmin) {
     registerSetArtistLinkTool(server, context.userId);
     registerDeleteArtistLinkTool(server, context.userId);

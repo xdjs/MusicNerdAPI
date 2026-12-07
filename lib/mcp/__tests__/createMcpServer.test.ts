@@ -12,6 +12,7 @@ const READ_TOOLS = [
   "get_mapping_stats",
   "get_artist_mappings",
   "get_mapping_exclusions",
+  "regenerate_stories",
 ];
 const WRITE_TOOLS = [
   "set_artist_link",
