@@ -3,6 +3,7 @@ import {
   STORY_IMAGE_MAX_BYTES,
   STORY_IMAGE_MIN_BYTES,
   STORY_IMAGE_PREFIX,
+  STORY_IMAGE_TIMEOUT_MS,
 } from "@/lib/stories/generate/const";
 import { isJunkImageUrl } from "@/lib/stories/generate/isJunkImageUrl";
 import { VAULT_BUCKET } from "@/lib/storage/const";
@@ -28,7 +29,10 @@ const TYPES: Record<string, string> = {
 export async function copyStoryImage(url: string, artistId: string): Promise<string | null> {
   if (isJunkImageUrl(url)) return null;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(5_000), redirect: "follow" });
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(STORY_IMAGE_TIMEOUT_MS),
+      redirect: "follow",
+    });
     const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
     if (!res.ok || !TYPES[type]) return null;
     const body = Buffer.from(await res.arrayBuffer());

@@ -26,8 +26,10 @@ export async function checkStoriesPhase(
     await saveStorySet(artist.id, job.id, null);
     return { done: true, progress: "No story passed its source check; kept the current set" };
   }
-  const stories = [];
-  for (const { draft, page } of checked) stories.push(await toNewStory(draft, page, artist));
+  // In parallel: each may read its page and copy a photo, and a slow image host shouldn't cost the slice.
+  const stories = await Promise.all(
+    checked.map(({ draft, page }) => toNewStory(draft, page, artist)),
+  );
   const support = await buildSupportStory(artist);
   if (support) stories.push(support);
   await saveStorySet(artist.id, job.id, stories);
