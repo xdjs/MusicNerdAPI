@@ -41,4 +41,9 @@ describe("copyStoryImage", () => {
     expect(await copyStoryImage("https://p.com/a.png", "a1")).toBeNull();
     expect(uploadStorageObject).not.toHaveBeenCalled();
   });
+
+  it("skips a site's logo without fetching it", async () => {
+    expect(await copyStoryImage("https://p.com/peace-and-rhythm-logo-meta.png", "a1")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

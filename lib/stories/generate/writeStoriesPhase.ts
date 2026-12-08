@@ -20,11 +20,15 @@ export async function writeStoriesPhase(
 ): Promise<SliceOutcome> {
   const name = artist.name?.trim() ?? "";
   const research = await gatherStoryResearch(artist.id, name);
-  const drafts = (await writeStoryDrafts(research)).flatMap(d => {
+  const written = await writeStoryDrafts(research);
+  const drafts = written.flatMap(d => {
     const kept = acceptDraft(d, research.citations, name);
     return kept ? [kept] : [];
   });
   const state: StoriesJobState = { phase: "check", research, drafts };
   await saveJobProgress(job.id, 1, { state: state as Record<string, unknown> });
-  return { done: false, progress: `Wrote ${drafts.length} stories; checking sources` };
+  return {
+    done: false,
+    progress: `Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,
+  };
 }

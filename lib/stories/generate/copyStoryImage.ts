@@ -4,6 +4,7 @@ import {
   STORY_IMAGE_MIN_BYTES,
   STORY_IMAGE_PREFIX,
 } from "@/lib/stories/generate/const";
+import { isJunkImageUrl } from "@/lib/stories/generate/isJunkImageUrl";
 import { VAULT_BUCKET } from "@/lib/storage/const";
 import { getPublicUrl } from "@/lib/storage/getPublicUrl";
 import { uploadStorageObject } from "@/lib/storage/uploadStorageObject";
@@ -17,13 +18,15 @@ const TYPES: Record<string, string> = {
 
 /**
  * Copies a page's photo into our storage, so a story never hotlinks someone else's server
- * (Sweetman, 2026-12-07). Anything that isn't a real photo, or fails, is no photo.
+ * (Sweetman, 2026-12-07). A logo or icon, anything that isn't a real photo, or a failure is no
+ * photo.
  *
  * @param url - The page's image.
  * @param artistId - The artist the story is about.
  * @returns Our public URL for the copy, or null.
  */
 export async function copyStoryImage(url: string, artistId: string): Promise<string | null> {
+  if (isJunkImageUrl(url)) return null;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5_000), redirect: "follow" });
     const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
