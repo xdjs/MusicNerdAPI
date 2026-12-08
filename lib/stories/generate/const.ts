@@ -25,3 +25,6 @@ export const STORY_IMAGE_PREFIX = "stories";
 /** Smallest and largest photo copied; smaller is an icon, larger is not a page photo. */
 export const STORY_IMAGE_MIN_BYTES = 5_000;
 export const STORY_IMAGE_MAX_BYTES = 5_000_000;
+
+/** How long to wait for a photo: an image CDN resizing on first request can take several seconds. */
+export const STORY_IMAGE_TIMEOUT_MS = 12_000;
