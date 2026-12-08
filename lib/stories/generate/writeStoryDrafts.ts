@@ -2,19 +2,10 @@ import { z } from "zod";
 import { generateObject } from "@/lib/ai/generateObject";
 import { MODEL_STORIES, STORIES_MODEL_TIMEOUT_MS } from "@/lib/stories/generate/const";
 import { buildStoriesPrompt } from "@/lib/stories/generate/buildStoriesPrompt";
+import { storyDraftSchema } from "@/lib/stories/generate/schemas";
 import type { StoryDraft, StoryResearch } from "@/lib/stories/generate/types";
 
-const draftsSchema = z.object({
-  stories: z.array(
-    z.object({
-      kind: z.enum(["artist", "discovery"]),
-      headline: z.string(),
-      text: z.string(),
-      citIndex: z.number().int(),
-      recommendedArtist: z.string().nullable(),
-    }),
-  ),
-});
+const draftsSchema = z.object({ stories: z.array(storyDraftSchema) });
 
 /**
  * One writer call for the whole set, with a typed reply (MNTV parsed free text and never asked

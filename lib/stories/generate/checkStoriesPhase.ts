@@ -21,9 +21,7 @@ export async function checkStoriesPhase(
   artist: ArtistRow,
   state: StoriesJobState,
 ): Promise<SliceOutcome> {
-  const checked = orderStories(
-    await verifyStoryDrafts(state.drafts ?? [], state.research?.citations ?? []),
-  );
+  const checked = orderStories(await verifyStoryDrafts(state.drafts, state.research.citations));
   if (!checked.length) {
     await saveStorySet(artist.id, job.id, null);
     return { done: true, progress: "No story passed its source check; kept the current set" };

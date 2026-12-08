@@ -20,6 +20,11 @@ const { runStoriesGenerate } = await import("@/lib/stories/generate/runStoriesGe
 
 const job = (state = {}) => ({ id: "j1", artistId: "a1", cursor: 0, state }) as never;
 const later = () => Date.now() + 55_000;
+const saved = {
+  phase: "check",
+  research: { artistName: "Bio Ritmo", lore: "", citations: [] },
+  drafts: [],
+};
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -31,10 +36,13 @@ beforeEach(() => {
 describe("runStoriesGenerate", () => {
   it("writes on the first slice and checks on the second", async () => {
     expect(await runStoriesGenerate(job(), later())).toEqual({ done: false, progress: "w" });
-    expect(await runStoriesGenerate(job({ phase: "check" }), later())).toEqual({
-      done: true,
-      progress: "c",
-    });
+    expect(await runStoriesGenerate(job(saved), later())).toEqual({ done: true, progress: "c" });
+  });
+
+  it("starts over at writing when the saved state doesn't parse", async () => {
+    await runStoriesGenerate(job({ phase: "check", drafts: "bad" }), later());
+    expect(m.writeStoriesPhase).toHaveBeenCalled();
+    expect(m.checkStoriesPhase).not.toHaveBeenCalled();
   });
 
   it("hands a short slice back without a model call", async () => {

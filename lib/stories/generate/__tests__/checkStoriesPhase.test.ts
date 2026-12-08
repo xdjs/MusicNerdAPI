@@ -19,6 +19,11 @@ const { checkStoriesPhase } = await import("@/lib/stories/generate/checkStoriesP
 const artist = { id: "a1", name: "Bio Ritmo" } as never;
 const job = { id: "j1" } as never;
 const checked = (kind: string, url: string) => ({ draft: { kind }, page: { url } });
+const state = {
+  phase: "check" as const,
+  research: { artistName: "Bio Ritmo", lore: "", citations: [] },
+  drafts: [],
+};
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -29,11 +34,7 @@ describe("checkStoriesPhase", () => {
   it("saves the checked stories, artist first, then the support story", async () => {
     m.verifyStoryDrafts.mockResolvedValue([checked("discovery", "d"), checked("artist", "a")]);
     m.buildSupportStory.mockResolvedValue({ kind: "support" });
-    const out = await checkStoriesPhase(job, artist, {
-      phase: "check",
-      drafts: [],
-      research: undefined,
-    });
+    const out = await checkStoriesPhase(job, artist, state);
     expect(out).toEqual({ done: true, progress: "Saved 3 stories" });
     expect(m.saveStorySet.mock.calls[0][2].map((s: { kind: string }) => s.kind)).toEqual([
       "artist",
@@ -44,7 +45,7 @@ describe("checkStoriesPhase", () => {
 
   it("keeps the current set when nothing passes", async () => {
     m.verifyStoryDrafts.mockResolvedValue([]);
-    expect((await checkStoriesPhase(job, artist, {})).done).toBe(true);
+    expect((await checkStoriesPhase(job, artist, state)).done).toBe(true);
     expect(m.saveStorySet).toHaveBeenCalledWith("a1", "j1", null);
     expect(m.buildSupportStory).not.toHaveBeenCalled();
   });
