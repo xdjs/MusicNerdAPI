@@ -4,6 +4,9 @@ const getArtistDoc = vi.hoisted(() => vi.fn());
 const searchExa = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/lore/getArtistDoc", () => ({ getArtistDoc }));
 vi.mock("@/lib/exa/searchExa", () => ({ searchExa }));
+vi.mock("@/lib/stories/generate/fillFromVault", () => ({
+  fillFromVault: async (_: string, c: unknown) => c,
+}));
 const { gatherStoryResearch } = await import("@/lib/stories/generate/gatherStoryResearch");
 
 const page = (url: string, text: string) => ({ url, title: "T", text, image: null });

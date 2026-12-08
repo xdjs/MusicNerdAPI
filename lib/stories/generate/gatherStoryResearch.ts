@@ -2,6 +2,7 @@ import { searchExa } from "@/lib/exa/searchExa";
 import type { ExaPage } from "@/lib/exa/types";
 import { getArtistDoc } from "@/lib/lore/getArtistDoc";
 import { STORIES_SEARCH_RESULTS } from "@/lib/stories/generate/const";
+import { fillFromVault } from "@/lib/stories/generate/fillFromVault";
 import { loreCitations } from "@/lib/stories/generate/loreCitations";
 import { namesArtist } from "@/lib/stories/generate/namesArtist";
 import type { StoryCitation, StoryResearch } from "@/lib/stories/generate/types";
@@ -21,7 +22,7 @@ export async function gatherStoryResearch(
 ): Promise<StoryResearch> {
   const doc = await getArtistDoc(artistId);
   const lore = doc?.content ?? "";
-  const citations = lore.trim() ? loreCitations(doc?.sources) : [];
+  const citations = lore.trim() ? await fillFromVault(artistId, loreCitations(doc?.sources)) : [];
   const quoted = `"${artistName}"`;
   const searches = [
     lore.trim()
