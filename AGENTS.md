@@ -28,6 +28,7 @@ The docs don't live in this repo. Document only what the code will actually do; 
 - **TDD:** write the test, run it and **see it fail**, then write the minimum code to pass, then refactor.
 - **Flat responses:** `{ "status": "ok", ... }`, never a `data` wrapper. Errors: `{ "status": "error", "error": "<message>" }`.
 - **Validate input** with a `validate<Name>Body` / `validate<Name>Query` function that returns the parsed value or a 400 `NextResponse`.
+- **Zod for any data you didn't write in this request:** external API responses, model output, JSON columns and a job's saved `state`. Parse it with `safeParse`, never cast it (`as T`). Keep the schemas in a domain's `schemas.ts` and infer the types from them (`z.infer`), so the model's output schema and the saved shape stay one definition. Parse a list item by item, so one bad entry drops only itself. A saved state that doesn't parse starts the job over (example: `lib/stories/generate/`). Logic that isn't about data shape (an image check, a rule between fields) stays plain code (Sweetman, 2026-12-08).
 - **JSDoc on every route**, enforced by ESLint for `app/api/**`.
 - **Terminology:** "artist", "account". Never take an account ID from a request body; derive it from authentication.
 - **No proactive code:** don't add config, env vars, dependencies or abstractions until an endpoint needs them. Name the case first.
