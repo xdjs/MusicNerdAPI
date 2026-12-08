@@ -31,7 +31,9 @@ export async function fillFromVault(
     const source = saved.get(c.url);
     const text = source?.extractedText?.trim() ?? "";
     if (!text) return unreadable(c.url) ? [] : [c];
-    const image = source?.ogImage?.startsWith("https://") ? source.ogImage : null;
+    const image = /^https?:\/\//.test(source?.ogImage ?? "")
+      ? source!.ogImage!.replace(/^http:/, "https:")
+      : null;
     return [
       { ...c, text: text.slice(0, EXA_TEXT_CHARS), image, title: c.title || source?.title || "" },
     ];

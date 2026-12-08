@@ -6,7 +6,12 @@ const resultSchema = z.object({
   url: z.string(),
   title: z.string().catch(""),
   text: z.string().refine(text => text.trim().length > 0),
-  image: z.string().startsWith("https://").nullable().catch(null),
+  image: z
+    .string()
+    .regex(/^https?:\/\//)
+    .transform(url => url.replace(/^http:/, "https:"))
+    .nullable()
+    .catch(null),
 });
 
 /**

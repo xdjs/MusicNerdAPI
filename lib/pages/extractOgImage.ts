@@ -23,6 +23,8 @@ export function extractOgImage(html: string): string | null {
   for (const candidate of [...candidates["og:image"], ...candidates["twitter:image"]]) {
     try {
       const url = new URL(candidate);
+      // A page on http still usually serves its images over https; never load one over http.
+      if (url.protocol === "http:") url.protocol = "https:";
       const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
       if (
         url.protocol === "https:" &&
