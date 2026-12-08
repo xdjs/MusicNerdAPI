@@ -1,0 +1,27 @@
+/** MNTV's writer and checker model (`MODELS.fast`). */
+export const MODEL_STORIES = "google/gemini-3.5-flash-lite";
+/** Up to two of each kind, as MNTV writes at the Curious tier. */
+export const STORIES_PER_KIND = 2;
+/** The writer's and the checker's call limit. */
+export const STORIES_MODEL_TIMEOUT_MS = 30_000;
+/** A slice shorter than this cannot fit a model call and the writes after it. */
+export const STORIES_MIN_SLICE_MS = 35_000;
+/** Pages asked of each Exa search. */
+export const STORIES_SEARCH_RESULTS = 6;
+/** Characters of each searched page the writer reads. */
+export const STORIES_PAGE_PROMPT_CHARS = 3_000;
+/** A checker excerpt shorter than this proves nothing (MNTV's floor). */
+export const MIN_EXCERPT_CHARS = 40;
+/** Hosts that are never evidence on their own (MNTV's verifier list). */
+export const NON_EVIDENCE_HOSTS = [
+  "spotify.com",
+  "apple.com",
+  "google.com",
+  "bing.com",
+  "duckduckgo.com",
+];
+/** Where copied story photos live, inside the public vault bucket. */
+export const STORY_IMAGE_PREFIX = "stories";
+/** Smallest and largest photo copied; smaller is an icon, larger is not a page photo. */
+export const STORY_IMAGE_MIN_BYTES = 5_000;
+export const STORY_IMAGE_MAX_BYTES = 5_000_000;

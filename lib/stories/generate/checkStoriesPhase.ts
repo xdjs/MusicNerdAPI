@@ -1,0 +1,37 @@
+import type { ArtistRow } from "@/lib/artists/types";
+import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
+import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
+import { orderStories } from "@/lib/stories/generate/orderStories";
+import { saveStorySet } from "@/lib/stories/generate/saveStorySet";
+import { toNewStory } from "@/lib/stories/generate/toNewStory";
+import type { StoriesJobState } from "@/lib/stories/generate/types";
+import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
+
+/**
+ * Slice two: check every draft against its page, copy photos, add the support story and swap
+ * the set in. When nothing passes, the current set stays: a failed run never blanks a profile.
+ *
+ * @param job - The claimed job.
+ * @param artist - The artist.
+ * @param state - What slice one saved.
+ * @returns The slice's outcome.
+ */
+export async function checkStoriesPhase(
+  job: ResearchJob,
+  artist: ArtistRow,
+  state: StoriesJobState,
+): Promise<SliceOutcome> {
+  const checked = orderStories(
+    await verifyStoryDrafts(state.drafts ?? [], state.research?.citations ?? []),
+  );
+  if (!checked.length) {
+    await saveStorySet(artist.id, job.id, null);
+    return { done: true, progress: "No story passed its source check; kept the current set" };
+  }
+  const stories = [];
+  for (const { draft, page } of checked) stories.push(await toNewStory(draft, page, artist));
+  const support = await buildSupportStory(artist);
+  if (support) stories.push(support);
+  await saveStorySet(artist.id, job.id, stories);
+  return { done: true, progress: `Saved ${stories.length} stories` };
+}
