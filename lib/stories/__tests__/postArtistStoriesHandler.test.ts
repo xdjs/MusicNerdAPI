@@ -1,0 +1,59 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextResponse } from "next/server";
+
+const m = vi.hoisted(() => ({ validate: vi.fn(), artist: vi.fn(), queue: vi.fn() }));
+vi.mock("@/lib/auth/validateArtistEditRequest", () => ({ validateArtistEditRequest: m.validate }));
+vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
+vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.queue }));
+const { postArtistStoriesHandler } = await import("@/lib/stories/postArtistStoriesHandler");
+
+const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
+const req = () => new Request("https://api/x", { method: "POST" });
+
+beforeEach(() => {
+  Object.values(m).forEach(f => f.mockReset());
+  m.validate.mockResolvedValue({ artistId: ARTIST, userId: "u1" });
+  m.artist.mockResolvedValue({ id: ARTIST });
+  m.queue.mockResolvedValue({ jobId: "j1", alreadyRunning: false });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("postArtistStoriesHandler", () => {
+  it("returns the validation error without queueing", async () => {
+    const forbidden = NextResponse.json(
+      { status: "error", error: "Not your artist" },
+      { status: 403 },
+    );
+    m.validate.mockResolvedValueOnce(forbidden);
+    expect(await postArtistStoriesHandler(req(), ARTIST)).toBe(forbidden);
+    expect(m.queue).not.toHaveBeenCalled();
+  });
+
+  it("queues a job and returns 202 with CORS", async () => {
+    const res = await postArtistStoriesHandler(req(), ARTIST);
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
+    expect(m.queue).toHaveBeenCalledWith(ARTIST);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
+  it("returns the running job with 202", async () => {
+    m.queue.mockResolvedValueOnce({ jobId: "j0", alreadyRunning: true });
+    const res = await postArtistStoriesHandler(req(), ARTIST);
+    expect(res.status).toBe(202);
+    expect((await res.json()).alreadyRunning).toBe(true);
+  });
+
+  it("404s on an unknown artist (an admin can pass the edit check)", async () => {
+    m.artist.mockResolvedValueOnce(undefined);
+    expect((await postArtistStoriesHandler(req(), ARTIST)).status).toBe(404);
+    expect(m.queue).not.toHaveBeenCalled();
+  });
+
+  it("500s when the job can't be queued", async () => {
+    m.queue.mockRejectedValueOnce(new Error("db"));
+    const res = await postArtistStoriesHandler(req(), ARTIST);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ status: "error", error: "Couldn't start that" });
+  });
+});
