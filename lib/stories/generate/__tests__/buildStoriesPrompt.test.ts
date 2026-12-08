@@ -20,7 +20,7 @@ describe("buildStoriesPrompt", () => {
     expect(p).toContain("WRITING RULES — NON-NEGOTIABLE:");
     expect(p).toContain("Do NOT recommend artists who share ANY part of Bio Ritmo's name.");
     expect(p).toContain("'Similar vibe' is forbidden");
-    expect(p).toContain('up to 2 "artist" stories');
+    expect(p).toContain('Write 2 "artist" stories and 2 "discovery" stories.');
   });
 
   it("leaves the Lore block out when there is no Lore", () => {

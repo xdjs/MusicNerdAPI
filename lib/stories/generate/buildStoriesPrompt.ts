@@ -37,7 +37,7 @@ ${CURIOUS_ASSUMED_KNOWLEDGE}
 
 ${buildWriterRules(a)}
 
-TASK: Write up to ${STORIES_PER_KIND} "artist" stories and up to ${STORIES_PER_KIND} "discovery" stories.
+TASK: Write ${STORIES_PER_KIND} "artist" stories and ${STORIES_PER_KIND} "discovery" stories. Write fewer of a kind only when the research cannot support another; every story you write must be supported by its own [CIT N], in full.
 "artist" focus: ${CURIOUS_ARTIST_FOCUS}
 "discovery" focus: ${CURIOUS_DISCOVERY_FOCUS}
 No two stories may share a subject, a citation or a framing. If the research only supports one strong angle of a kind, write one.
