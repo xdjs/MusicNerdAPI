@@ -20,7 +20,7 @@ export function registerRegenerateStoriesTool(server: McpServer, userId: string)
     {
       title: "Regenerate Stories",
       description:
-        "Queue a new set of an artist's stories. Only the artist's approved claimant or an admin. The new set replaces the old one when the job finishes; read it with GET /api/artist/{id}/stories.",
+        "Queue a new set of an artist's stories. Only the artist's approved claimant or an admin. The new set replaces the old one when the job finishes; read it with get_artist_stories.",
       inputSchema: { artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd") },
     },
     async ({ artistId }) => {

@@ -6,6 +6,7 @@ import { getMcpServerInfo } from "@/lib/mcp/getMcpServerInfo";
 import { registerDeleteArtistLinkTool } from "@/lib/mcp/registerDeleteArtistLinkTool";
 import { registerExcludeArtistMappingTool } from "@/lib/mcp/registerExcludeArtistMappingTool";
 import { registerGetArtistMappingsTool } from "@/lib/mcp/registerGetArtistMappingsTool";
+import { registerGetArtistStoriesTool } from "@/lib/mcp/registerGetArtistStoriesTool";
 import { registerGetArtistTool } from "@/lib/mcp/registerGetArtistTool";
 import { registerGetMappingExclusionsTool } from "@/lib/mcp/registerGetMappingExclusionsTool";
 import { registerGetMappingStatsTool } from "@/lib/mcp/registerGetMappingStatsTool";
@@ -35,6 +36,7 @@ export function createMcpServer(context: McpContext, origin: string): McpServer 
   registerGetMappingStatsTool(server);
   registerGetArtistMappingsTool(server);
   registerGetMappingExclusionsTool(server);
+  registerGetArtistStoriesTool(server);
   registerRegenerateStoriesTool(server, context.userId);
   if (context.isAdmin) {
     registerSetArtistLinkTool(server, context.userId);
