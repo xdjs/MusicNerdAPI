@@ -20,7 +20,7 @@ export const CONSTITUTION_WRITER_RULES: WriterRule[] = [
    BAD: "HUMBLE. was never meant for Kendrick" (teases without delivering) / "the bedroom demo that almost got deleted" (no fact, pure curiosity gap) / "${artist}'s Early Digital Footprint Takes Shape" (title case, vague, no fact) / "${artist}'s Creative Evolution" (abstract-noun pattern)
    The test: if you remove the body, does the headline still teach the reader something concrete? If it just intrigues without delivering, rewrite it as a complete fact.
    Use "${artist}" by name in headlines — never say "this artist" or "he"/"she" without naming them.
-   Use sentence case, not Title Case. Never use "[Name]'s [Abstract Noun]".`,
+   Use sentence case, not Title Case: capitalise the first word and every proper noun (people, bands, albums, songs, films, places, labels), lowercase the rest. Never use "[Name]'s [Abstract Noun]".`,
   (artist: string) =>
     `SWAP TEST: if you can replace "${artist}" with any other artist and the sentence still works, DELETE IT. Every sentence must contain a detail that ONLY applies to THIS artist.`,
   `Every nugget connects two things: artist↔person, song↔moment, track↔place. An isolated fact is not a nugget.`,
