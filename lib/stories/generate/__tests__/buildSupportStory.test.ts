@@ -13,17 +13,25 @@ describe("buildSupportStory", () => {
     getProfileLinks.mockReturnValue([
       { siteName: "bandcamp", href: "https://bio.bandcamp.com", label: "Bandcamp" },
     ]);
-    expect(await buildSupportStory(artist)).toMatchObject({
+    expect(await buildSupportStory(artist, "stored:a.jpg")).toMatchObject({
       kind: "support",
       headline: "Support Bio Ritmo directly",
       ctaLabel: "Buy on Bandcamp",
       ctaUrl: "https://bio.bandcamp.com",
+      imageUrl: "stored:a.jpg",
     });
     expect(getProfileLinks.mock.calls[0][2]).toBe("support");
   });
 
   it("is null with no support link", async () => {
     getProfileLinks.mockReturnValue([]);
-    expect(await buildSupportStory(artist)).toBeNull();
+    expect(await buildSupportStory(artist, "stored:a.jpg")).toBeNull();
+  });
+
+  it("is null with no photo: every story shows one", async () => {
+    getProfileLinks.mockReturnValue([
+      { siteName: "bandcamp", href: "https://bio.bandcamp.com", label: "Bandcamp" },
+    ]);
+    expect(await buildSupportStory(artist, null)).toBeNull();
   });
 });

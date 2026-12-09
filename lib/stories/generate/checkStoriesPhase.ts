@@ -3,13 +3,14 @@ import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
 import { orderStories } from "@/lib/stories/generate/orderStories";
 import { saveStorySet } from "@/lib/stories/generate/saveStorySet";
+import { storyPhotoOf } from "@/lib/stories/generate/storyPhotoOf";
 import { toNewStory } from "@/lib/stories/generate/toNewStory";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
 import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
 
 /**
- * Slice two: check every draft against its page, copy photos, add the support story and swap
- * the set in. When nothing passes, the current set stays: a failed run never blanks a profile.
+ * Slice two: check every draft against its page, copy photos (a story without one is dropped),
+ * add the support story and swap the set in. When nothing passes, the current set stays: a failed run never blanks a profile.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -26,11 +27,17 @@ export async function checkStoriesPhase(
     await saveStorySet(artist.id, job.id, null);
     return { done: true, progress: "No story passed its source check; kept the current set" };
   }
+  const photo = await storyPhotoOf(artist, artist.id);
   // In parallel: each may read its page and copy a photo, and a slow image host shouldn't cost the slice.
-  const stories = await Promise.all(
-    checked.map(({ draft, page }) => toNewStory(draft, page, artist)),
+  const drafted = await Promise.all(
+    checked.map(({ draft, page }) => toNewStory(draft, page, artist, photo)),
   );
-  const support = await buildSupportStory(artist);
+  const stories = drafted.filter(story => story !== null);
+  if (!stories.length) {
+    await saveStorySet(artist.id, job.id, null);
+    return { done: true, progress: "No checked story had a photo; kept the current set" };
+  }
+  const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
   await saveStorySet(artist.id, job.id, stories);
   return { done: true, progress: `Saved ${stories.length} stories` };

@@ -5,7 +5,9 @@ const m = vi.hoisted(() => ({
   toNewStory: vi.fn(),
   buildSupportStory: vi.fn(),
   saveStorySet: vi.fn(),
+  storyPhotoOf: vi.fn(),
 }));
+vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: m.storyPhotoOf }));
 vi.mock("@/lib/stories/generate/verifyStoryDrafts", () => ({
   verifyStoryDrafts: m.verifyStoryDrafts,
 }));
@@ -28,6 +30,7 @@ const state = {
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
   m.toNewStory.mockImplementation(async d => ({ kind: d.kind }));
+  m.storyPhotoOf.mockResolvedValue("stored:artist.jpg");
 });
 
 describe("checkStoriesPhase", () => {
@@ -48,5 +51,17 @@ describe("checkStoriesPhase", () => {
     expect((await checkStoriesPhase(job, artist, state)).done).toBe(true);
     expect(m.saveStorySet).toHaveBeenCalledWith("a1", "j1", null);
     expect(m.buildSupportStory).not.toHaveBeenCalled();
+  });
+
+  it("drops a story with no photo, and keeps the current set when none has one", async () => {
+    m.verifyStoryDrafts.mockResolvedValue([checked("artist", "a"), checked("discovery", "d")]);
+    m.toNewStory.mockImplementation(async d => (d.kind === "artist" ? { kind: "artist" } : null));
+    m.buildSupportStory.mockResolvedValue(null);
+    expect((await checkStoriesPhase(job, artist, state)).progress).toBe("Saved 1 stories");
+    expect(m.toNewStory.mock.calls[0][3]).toBe("stored:artist.jpg");
+    m.toNewStory.mockResolvedValue(null);
+    const out = await checkStoriesPhase(job, artist, state);
+    expect(out.progress).toBe("No checked story had a photo; kept the current set");
+    expect(m.saveStorySet).toHaveBeenLastCalledWith("a1", "j1", null);
   });
 });
