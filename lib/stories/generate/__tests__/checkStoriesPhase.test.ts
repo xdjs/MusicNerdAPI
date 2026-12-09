@@ -38,7 +38,10 @@ describe("checkStoriesPhase", () => {
     m.verifyStoryDrafts.mockResolvedValue([checked("discovery", "d"), checked("artist", "a")]);
     m.buildSupportStory.mockResolvedValue({ kind: "support" });
     const out = await checkStoriesPhase(job, artist, state);
-    expect(out).toEqual({ done: true, progress: "Saved 3 stories" });
+    expect(out).toEqual({
+      done: true,
+      progress: "Saved 3 stories (2 checked, 0 without a photo)",
+    });
     expect(m.saveStorySet.mock.calls[0][2].map((s: { kind: string }) => s.kind)).toEqual([
       "artist",
       "discovery",
@@ -57,7 +60,9 @@ describe("checkStoriesPhase", () => {
     m.verifyStoryDrafts.mockResolvedValue([checked("artist", "a"), checked("discovery", "d")]);
     m.toNewStory.mockImplementation(async d => (d.kind === "artist" ? { kind: "artist" } : null));
     m.buildSupportStory.mockResolvedValue(null);
-    expect((await checkStoriesPhase(job, artist, state)).progress).toBe("Saved 1 stories");
+    expect((await checkStoriesPhase(job, artist, state)).progress).toBe(
+      "Saved 1 stories (2 checked, 1 without a photo)",
+    );
     expect(m.toNewStory.mock.calls[0][3]).toBe("stored:artist.jpg");
     m.toNewStory.mockResolvedValue(null);
     const out = await checkStoriesPhase(job, artist, state);

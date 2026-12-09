@@ -40,5 +40,9 @@ export async function checkStoriesPhase(
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
   await saveStorySet(artist.id, job.id, stories);
-  return { done: true, progress: `Saved ${stories.length} stories` };
+  const dropped = drafted.length - (stories.length - (support ? 1 : 0));
+  return {
+    done: true,
+    progress: `Saved ${stories.length} stories (${checked.length} checked, ${dropped} without a photo)`,
+  };
 }
