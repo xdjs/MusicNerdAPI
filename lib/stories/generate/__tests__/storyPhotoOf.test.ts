@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const m = vi.hoisted(() => ({ copy: vi.fn(), spotify: vi.fn() }));
+const m = vi.hoisted(() => ({ copy: vi.fn(), spotify: vi.fn(), headers: vi.fn() }));
+vi.mock("@/lib/spotify/getSpotifyHeaders", () => ({ getSpotifyHeaders: m.headers }));
 vi.mock("@/lib/stories/generate/copyStoryImage", () => ({ copyStoryImage: m.copy }));
 vi.mock("@/lib/musicPlatform/getSpotifyArtistImage", () => ({ getSpotifyArtistImage: m.spotify }));
 const { storyPhotoOf } = await import("@/lib/stories/generate/storyPhotoOf");
@@ -9,6 +10,7 @@ beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
   m.copy.mockImplementation(async (url: string) => `stored:${url}`);
   m.spotify.mockResolvedValue("https://i.scdn.co/image/x");
+  m.headers.mockResolvedValue({ headers: { Authorization: "Bearer t" } });
 });
 
 describe("storyPhotoOf", () => {
@@ -23,7 +25,13 @@ describe("storyPhotoOf", () => {
     expect(await storyPhotoOf({ customImage: null, spotify: "s1" }, "a1")).toBe(
       "stored:https://i.scdn.co/image/x",
     );
-    expect(m.spotify).toHaveBeenCalledWith("s1", null);
+    expect(m.spotify).toHaveBeenCalledWith("s1", { headers: { Authorization: "Bearer t" } });
+    m.headers.mockRejectedValue(new Error("no credentials"));
+    expect(await storyPhotoOf({ customImage: null, spotify: "s1" }, "a1")).toBe(
+      "stored:https://i.scdn.co/image/x",
+    );
+    expect(m.spotify).toHaveBeenLastCalledWith("s1", null);
+    m.headers.mockResolvedValue({ headers: { Authorization: "Bearer t" } });
     m.copy.mockImplementation(async (url: string) =>
       url.includes("scdn") ? `stored:${url}` : null,
     );
