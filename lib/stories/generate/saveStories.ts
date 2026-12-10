@@ -5,16 +5,16 @@ import type { KnownStory, NewStory } from "@/lib/stories/generate/types";
 import { withoutKnownStories } from "@/lib/stories/generate/withoutKnownStories";
 
 /**
- * Adds the new set after the artist's existing stories and finishes the job in one transaction,
+ * Adds new stories to the artist's list and finishes the job in one transaction,
  * so `generating` turns false as the new stories appear. Nothing is deleted (Pete and Sweetman,
  * 2026-12-10); a story the artist already has (same page, or same support link) is skipped.
  *
  * @param artistId - The artist.
  * @param jobId - The `stories_generate` job.
- * @param stories - The new set, in order; null adds nothing.
+ * @param stories - The new stories, in order; null adds nothing.
  * @returns How many stories were added; throws on a database error, so the job retries.
  */
-export async function saveStorySet(
+export async function saveStories(
   artistId: string,
   jobId: string,
   stories: NewStory[] | null,

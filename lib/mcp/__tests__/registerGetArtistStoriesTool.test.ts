@@ -7,7 +7,7 @@ vi.mock("@/lib/stories/readArtistStories", () => ({ readArtistStories: m.read })
 const { registerGetArtistStoriesTool } = await import("@/lib/mcp/registerGetArtistStoriesTool");
 
 const artistId = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
-const view = { generatedAt: "2026-12-08T15:04:05.000Z", generating: false, stories: [] };
+const view = { generating: false, stories: [] };
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());

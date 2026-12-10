@@ -6,20 +6,19 @@ import { toStory } from "@/lib/stories/toStory";
 import type { StoriesView, StoryRow } from "@/lib/stories/types";
 
 /**
- * Every story an artist has, in display order: newest first (the newest set first, each set in its own order),
- * and whether a stories job is pending or running. A set's rows share one `created_at` (one
- * transaction). Reads only: no research, model call or write.
+ * The artist's one list of stories, newest first (stories added by one generation in their written
+ * order), and whether a stories job is pending or running. Reads only: no research, model call or write.
  *
  * @param artistId - The artist.
- * @returns The stories, when the newest set was made, and whether a new one is coming.
+ * @returns The stories and whether more are being generated.
  */
 export async function readArtistStories(artistId: string): Promise<StoriesView> {
   const rows = rowsOf(
     await db.execute(sql`
       select id, position, kind, headline, text, source_url, source_title, image_url,
-        cta_label, cta_url, created_at
+        cta_label, cta_url
       from artist_stories where artist_id = ${artistId}::uuid order by created_at desc, position`),
-  ) as (StoryRow & { created_at: string })[];
+  ) as StoryRow[];
   const live = rowsOf(
     await db.execute(sql`
       select id from artist_research_jobs
@@ -28,7 +27,6 @@ export async function readArtistStories(artistId: string): Promise<StoriesView> 
       limit 1`),
   );
   return {
-    generatedAt: rows[0] ? new Date(rows[0].created_at).toISOString().replace(".000Z", "Z") : null,
     generating: live.length > 0,
     stories: rows.map(toStory),
   };

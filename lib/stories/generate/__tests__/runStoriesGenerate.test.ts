@@ -3,13 +3,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const m = vi.hoisted(() => ({
   getArtistById: vi.fn(),
   saveJobProgress: vi.fn(),
-  saveStorySet: vi.fn(),
+  saveStories: vi.fn(),
   writeStoriesPhase: vi.fn(),
   checkStoriesPhase: vi.fn(),
 }));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.getArtistById }));
 vi.mock("@/lib/research/saveJobProgress", () => ({ saveJobProgress: m.saveJobProgress }));
-vi.mock("@/lib/stories/generate/saveStorySet", () => ({ saveStorySet: m.saveStorySet }));
+vi.mock("@/lib/stories/generate/saveStories", () => ({ saveStories: m.saveStories }));
 vi.mock("@/lib/stories/generate/writeStoriesPhase", () => ({
   writeStoriesPhase: m.writeStoriesPhase,
 }));
@@ -55,6 +55,6 @@ describe("runStoriesGenerate", () => {
   it("finishes without stories for an artist with no name", async () => {
     m.getArtistById.mockResolvedValue({ id: "a1", name: " " });
     expect((await runStoriesGenerate(job(), later())).done).toBe(true);
-    expect(m.saveStorySet).toHaveBeenCalledWith("a1", "j1", null);
+    expect(m.saveStories).toHaveBeenCalledWith("a1", "j1", null);
   });
 });

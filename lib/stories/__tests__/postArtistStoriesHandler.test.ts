@@ -40,7 +40,7 @@ describe("postArtistStoriesHandler", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
-  it("logs who asked for the set", async () => {
+  it("logs who asked for stories", async () => {
     await postArtistStoriesHandler(req(), ARTIST);
     expect(console.info).toHaveBeenCalledWith("[stories] generate", {
       artistId: ARTIST,

@@ -11,7 +11,7 @@ import { formatCitations } from "@/lib/stories/generate/formatCitations";
 import type { StoryResearch } from "@/lib/stories/generate/types";
 
 /**
- * The writer prompt: MNTV's streaming prompt, asked once for the whole set instead of once per
+ * The writer prompt: MNTV's streaming prompt, asked once for the whole generation instead of once per
  * nugget, so the stories can't repeat each other. The headline asks for the fact, as the rules
  * do (MNTV's streaming template asked for a tease, contradicting its own rule 6).
  *

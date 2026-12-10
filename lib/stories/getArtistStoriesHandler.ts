@@ -8,7 +8,7 @@ import { readArtistStories } from "@/lib/stories/readArtistStories";
  * `GET /api/artist/{id}/stories`: public. Every story the artist has, newest first.
  *
  * @param id - The artist id from the path.
- * @returns `{ status: "ok", artistId, generatedAt, generating, stories }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, generating, stories }`, or 400 / 404 / 500.
  */
 export async function getArtistStoriesHandler(id: string): Promise<NextResponse> {
   const headers = { ...getCorsHeaders(), "Cache-Control": "no-store" };
