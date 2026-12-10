@@ -15,16 +15,16 @@ export async function OPTIONS() {
 }
 
 /**
- * An artist's stories (xdjs/MusicNerdWeb#1724): public, in order, with whether a
- * new set is being made.
+ * An artist's stories (xdjs/MusicNerdWeb#1724): public, newest first, with whether a
+ * new set is being made; `track` and `album` in the query ask for that track's or album's.
  *
- * @param _request - The request.
+ * @param request - The request.
  * @param context - The route context.
  * @param context.params - Holds the artist `id`.
- * @returns `{ status: "ok", artistId, generatedAt, regenerating, stories }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, level, generatedAt, regenerating, stories }`, or 400 / 404 / 500.
  */
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  return getArtistStoriesHandler((await context.params).id);
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  return getArtistStoriesHandler(request, (await context.params).id);
 }
 
 /**

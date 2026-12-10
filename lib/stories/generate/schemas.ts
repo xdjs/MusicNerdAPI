@@ -18,9 +18,17 @@ export const storyDraftSchema = z.object({
   recommendedArtist: z.string().nullable(),
 });
 
+/** A track and/or album the stories are about; neither is the artist. */
+export const storyTargetStateSchema = z.object({
+  track: z.string().nullable(),
+  album: z.string().nullable(),
+});
+
 /** What the writer works from. */
 export const storyResearchSchema = z.object({
   artistName: z.string(),
+  /** The track or album the stories are about; absent for the artist's stories. */
+  target: storyTargetStateSchema.optional(),
   /** The artist's Lore, with its [n] citation markers; empty when there is none. */
   lore: z.string(),
   citations: z.array(storyCitationSchema),

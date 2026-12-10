@@ -7,6 +7,7 @@ vi.mock("@/lib/stories/readArtistStories", () => ({ readArtistStories: m.read })
 const { registerGetArtistStoriesTool } = await import("@/lib/mcp/registerGetArtistStoriesTool");
 
 const artistId = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
+const NONE = { track: null, album: null };
 const view = { generatedAt: "2026-12-08T15:04:05.000Z", regenerating: false, stories: [] };
 
 beforeEach(() => {
@@ -29,7 +30,12 @@ describe("get_artist_stories", () => {
     });
     expect(result.isError).toBeFalsy();
     expect(parsed).toEqual({ artistId, ...view });
-    expect(m.read).toHaveBeenCalledWith(artistId);
+    expect(m.read).toHaveBeenCalledWith(artistId, NONE);
+  });
+
+  it("reads a track's stories", async () => {
+    await callTool(registerGetArtistStoriesTool(testServer()), { artistId, track: "Bilongo" });
+    expect(m.read).toHaveBeenCalledWith(artistId, { track: "Bilongo", album: null });
   });
 
   it("reports an unknown artist", async () => {

@@ -71,4 +71,13 @@ describe("checkStoriesPhase", () => {
     expect(out.progress).toBe("No checked story had a photo; kept the existing stories");
     expect(m.saveStorySet).toHaveBeenLastCalledWith("a1", "j1", null);
   });
+
+  it("adds the set to the track's stories when the research was about a track", async () => {
+    const target = { track: "Bilongo", album: null };
+    m.verifyStoryDrafts.mockResolvedValue([checked("artist", "https://a.com")]);
+    m.buildSupportStory.mockResolvedValue(null);
+    m.saveStorySet.mockResolvedValue(1);
+    await checkStoriesPhase(job, artist, { ...state, research: { ...state.research, target } });
+    expect(m.saveStorySet.mock.calls[0][3]).toEqual(target);
+  });
 });

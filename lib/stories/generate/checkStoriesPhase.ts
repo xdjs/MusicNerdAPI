@@ -10,7 +10,8 @@ import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
 
 /**
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
- * add the support story and add the set to the artist's stories. Nothing is ever deleted: a failed run never blanks a profile.
+ * add the support story and add the set to the stories of the artist, or of the track or album
+ * the research was about. Nothing is ever deleted: a failed run never blanks a profile.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -39,7 +40,8 @@ export async function checkStoriesPhase(
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
-  const added = await saveStorySet(artist.id, job.id, stories);
+  const target = state.research.target ?? { track: null, album: null };
+  const added = await saveStorySet(artist.id, job.id, stories, target);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,

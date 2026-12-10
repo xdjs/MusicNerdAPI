@@ -2,7 +2,7 @@
 export interface Story {
   id: string;
   order: number;
-  kind: "artist" | "discovery" | "support";
+  kind: "artist" | "album" | "track" | "discovery" | "support";
   headline: string;
   text: string;
   source: { url: string; title: string } | null;
@@ -24,8 +24,18 @@ export interface StoryRow {
   cta_url: string | null;
 }
 
-/** An artist's stories, newest first, and whether a new set is being made. */
+/** Whose stories: the artist's, or one of their albums' or tracks'. */
+export type StoryLevel = "artist" | "album" | "track";
+
+/** What a read or regenerate is about: a track and/or album title, or neither for the artist. */
+export interface StoryTarget {
+  track: string | null;
+  album: string | null;
+}
+
+/** An artist's stories at one level, newest first, and whether a new set is being made. */
 export interface StoriesView {
+  level: StoryLevel;
   generatedAt: string | null;
   regenerating: boolean;
   stories: Story[];

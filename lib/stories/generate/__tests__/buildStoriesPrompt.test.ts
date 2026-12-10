@@ -26,4 +26,16 @@ describe("buildStoriesPrompt", () => {
   it("leaves the Lore block out when there is no Lore", () => {
     expect(buildStoriesPrompt({ artistName: "X", lore: " ", citations })).not.toContain("LORE");
   });
+
+  it("asks for stories about the track when the research has one", () => {
+    const p = buildStoriesPrompt({
+      artistName: "Bio Ritmo",
+      lore: "",
+      citations,
+      target: { track: "Bilongo", album: null },
+    });
+    expect(p).toContain('short stories about the track "Bilongo" by Bio Ritmo');
+    expect(p).toContain('"artist" stories here are about the track "Bilongo" by Bio Ritmo');
+    expect(p).toContain("The origin story of this track");
+  });
 });

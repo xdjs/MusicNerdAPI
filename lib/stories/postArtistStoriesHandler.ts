@@ -3,11 +3,13 @@ import { getArtistById } from "@/lib/artists/getArtistById";
 import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtistRequest";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
+import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 
 /**
  * `POST /api/artist/{id}/stories`: any signed-in user queues a new set, so
  * partners like Sleeve Note can refresh stories (Sweetman, 2026-12-10). The
- * caller is logged with the job.
+ * caller is logged with the job. An optional `{ track, album }` body makes that track's or
+ * album's stories instead of the artist's.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
@@ -21,12 +23,18 @@ export async function postArtistStoriesHandler(
   try {
     const validated = await validateSignedInArtistRequest(request, id);
     if (validated instanceof NextResponse) return validated;
+    const target = await readStoryTargetBody(request);
+    if (!target)
+      return NextResponse.json(
+        { status: "error", error: "track and album must be strings of at most 200 characters" },
+        { status: 400, headers },
+      );
     if (!(await getArtistById(validated.artistId)))
       return NextResponse.json(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    const job = await queueStoriesGenerate(validated.artistId);
+    const job = await queueStoriesGenerate(validated.artistId, target);
     console.info("[stories] regenerate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {

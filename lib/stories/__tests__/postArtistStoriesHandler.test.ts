@@ -10,7 +10,8 @@ vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.q
 const { postArtistStoriesHandler } = await import("@/lib/stories/postArtistStoriesHandler");
 
 const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
-const req = () => new Request("https://api/x", { method: "POST" });
+const req = (body?: string) => new Request("https://api/x", { method: "POST", body });
+const NONE = { track: null, album: null };
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -36,7 +37,7 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
-    expect(m.queue).toHaveBeenCalledWith(ARTIST);
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
@@ -68,5 +69,19 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ status: "error", error: "Couldn't start that" });
+  });
+
+  it("queues stories about the track and album in the body", async () => {
+    await postArtistStoriesHandler(
+      req(JSON.stringify({ track: "Bilongo", album: "Puerta del Sur" })),
+      ARTIST,
+    );
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" });
+  });
+
+  it("400s on a body that isn't JSON or has a bad field, without queueing", async () => {
+    expect((await postArtistStoriesHandler(req("{"), ARTIST)).status).toBe(400);
+    expect((await postArtistStoriesHandler(req('{"track":5}'), ARTIST)).status).toBe(400);
+    expect(m.queue).not.toHaveBeenCalled();
   });
 });

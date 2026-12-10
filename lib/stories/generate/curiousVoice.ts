@@ -9,6 +9,12 @@ export const CURIOUS_ASSUMED_KNOWLEDGE = `The listener has some music knowledge.
 
 export const CURIOUS_ARTIST_FOCUS = `Pick the angle this artist's research actually supports best: a career turning point, a creative evolution, an artistic philosophy that shaped their sound, a defining tension or collaboration, a named decision that changed their trajectory. Name specific people and moments when they exist in the research. When specific people aren't in the research, pivot to scene, label, regional movement, or release-history context — also backed by citations. Never paraphrase a guess as fact. If no angle has concrete support, REDUCE THE COUNT — never philosophize about the artist being 'mysterious' or 'a blank slate'.`;
 
+/** MNTV's Curious `trackFocus`, verbatim. */
+export const CURIOUS_TRACK_FOCUS = `The origin story of this track — who made it, where, what almost went differently. Name key collaborators, the studio or setup, the decision or accident that shaped the final version. Prioritize 'almost didn't happen' moments over general career context. If track-level specifics aren't in the research, pivot to the artist's broader creative moment around the song — but don't invent session details, and don't write ABOUT the absence of track info. Skip the slot if nothing specific exists.`;
+
+/** MNTV has no album tier; its track focus, said of the album. */
+export const CURIOUS_ALBUM_FOCUS = `The story of this album — who made it, where, what almost went differently. Name key collaborators, the studio or setup, the decision or accident that shaped the record. Prioritize 'almost didn't happen' moments over general career context. If album-level specifics aren't in the research, pivot to the artist's broader creative moment around the record — but don't invent session details, and don't write ABOUT the absence of album info. Skip the slot if nothing specific exists.`;
+
 export const CURIOUS_DISCOVERY_FOCUS = `Recommend an artist with a genuine thread connecting them. Palette of real links: shared producer, confirmed influence, sample source, label family, session-player overlap, same scene, same city, same micro-genre movement. Pick the most surprising one the research supports. 'Similar vibe' is forbidden. Be specific about the connection and opinionated about where to start. If NO concrete link can be named, SKIP this slot rather than explaining why no recommendation is possible.`;
 
 export const CITATION_RULES = `CITATION RULES — HARD constraints:
