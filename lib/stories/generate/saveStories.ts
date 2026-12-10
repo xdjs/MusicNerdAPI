@@ -1,0 +1,45 @@
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db/db";
+import { rowsOf } from "@/lib/db/rowsOf";
+import type { KnownStory, NewStory } from "@/lib/stories/generate/types";
+import { withoutKnownStories } from "@/lib/stories/generate/withoutKnownStories";
+
+/**
+ * Adds new stories to the artist's list and finishes the job in one transaction,
+ * so `generating` turns false as the new stories appear. Nothing is deleted (Pete and Sweetman,
+ * 2026-12-10); a story the artist already has (same page, or same support link) is skipped.
+ *
+ * @param artistId - The artist.
+ * @param jobId - The `stories_generate` job.
+ * @param stories - The new stories, in order; null adds nothing.
+ * @returns How many stories were added; throws on a database error, so the job retries.
+ */
+export async function saveStories(
+  artistId: string,
+  jobId: string,
+  stories: NewStory[] | null,
+): Promise<number> {
+  return db.transaction(async tx => {
+    let added = 0;
+    if (stories) {
+      const known = rowsOf(
+        await tx.execute(sql`
+          select source_url, cta_url from artist_stories
+          where artist_id = ${artistId}::uuid`),
+      ) as KnownStory[];
+      for (const s of withoutKnownStories(stories, known)) {
+        await tx.execute(sql`
+          insert into artist_stories
+            (artist_id, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
+          values (${artistId}::uuid, ${s.kind}, ${s.headline}, ${s.text}, ${s.sourceUrl},
+                  ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl})`);
+        added++;
+      }
+    }
+    await tx.execute(sql`
+      update artist_research_jobs
+         set status = 'done', claimed_at = null, last_error = null, updated_at = now()
+       where id = ${jobId}::uuid`);
+    return added;
+  });
+}

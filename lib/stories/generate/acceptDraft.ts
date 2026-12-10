@@ -8,7 +8,7 @@ import type { StoryCitation, StoryDraft } from "@/lib/stories/generate/types";
  *
  * @param draft - One draft.
  * @param citations - The citations it may point to.
- * @param artistName - The artist the set is about.
+ * @param artistName - The artist the stories are about.
  * @returns The draft, cleaned, or null to drop it.
  */
 export function acceptDraft(

@@ -10,7 +10,6 @@ import type { Story, StoryRow } from "@/lib/stories/types";
 export function toStory(row: StoryRow): Story {
   return {
     id: row.id,
-    order: row.position,
     kind: row.kind as Story["kind"],
     headline: row.headline,
     text: row.text,

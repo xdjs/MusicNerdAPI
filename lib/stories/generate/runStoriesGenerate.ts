@@ -3,7 +3,7 @@ import { saveJobProgress } from "@/lib/research/saveJobProgress";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { STORIES_MIN_SLICE_MS } from "@/lib/stories/generate/const";
 import { checkStoriesPhase } from "@/lib/stories/generate/checkStoriesPhase";
-import { saveStorySet } from "@/lib/stories/generate/saveStorySet";
+import { saveStories } from "@/lib/stories/generate/saveStories";
 import { storiesJobStateSchema } from "@/lib/stories/generate/schemas";
 import { writeStoriesPhase } from "@/lib/stories/generate/writeStoriesPhase";
 
@@ -25,7 +25,7 @@ export async function runStoriesGenerate(
   }
   const artist = await getArtistById(job.artistId);
   if (!artist?.name?.trim()) {
-    await saveStorySet(job.artistId, job.id, null);
+    await saveStories(job.artistId, job.id, null);
     return { done: true, progress: "Artist has no name; no stories" };
   }
   // A state that doesn't parse (a new job, or one saved by older code) starts over at writing.

@@ -18,7 +18,7 @@ export function registerGetArtistStoriesTool(server: McpServer) {
     {
       title: "Get Artist Stories",
       description:
-        "Get an artist's current stories, in order, and whether a new set is being made (`regenerating`). Use it to check on regenerate_stories.",
+        "Get an artist's stories, newest first, and whether more are being generated (`generating`). Use it to check on generate_stories.",
       inputSchema: { artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd") },
     },
     async ({ artistId }) => {

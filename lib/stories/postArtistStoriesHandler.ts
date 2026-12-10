@@ -5,8 +5,8 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 
 /**
- * `POST /api/artist/{id}/stories`: any signed-in user queues a new set, so
- * partners like Sleeve Note can refresh stories (Sweetman, 2026-12-10). The
+ * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
+ * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
  * caller is logged with the job.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
@@ -27,10 +27,10 @@ export async function postArtistStoriesHandler(
         { status: 404, headers },
       );
     const job = await queueStoriesGenerate(validated.artistId);
-    console.info("[stories] regenerate", { ...validated, ...job });
+    console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {
-    console.error("[stories] regenerate error:", e);
+    console.error("[stories] generate error:", e);
     return NextResponse.json(
       { status: "error", error: "Couldn't start that" },
       { status: 500, headers },

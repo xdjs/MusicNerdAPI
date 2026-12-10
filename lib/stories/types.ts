@@ -1,7 +1,6 @@
 /** One story, as `GET /api/artist/{id}/stories` returns it. */
 export interface Story {
   id: string;
-  order: number;
   kind: "artist" | "discovery" | "support";
   headline: string;
   text: string;
@@ -13,7 +12,6 @@ export interface Story {
 /** An `artist_stories` row, as the read query selects it. */
 export interface StoryRow {
   id: string;
-  position: number;
   kind: string;
   headline: string;
   text: string;
@@ -24,9 +22,8 @@ export interface StoryRow {
   cta_url: string | null;
 }
 
-/** An artist's current set, and whether a new one is being made. */
+/** An artist's stories, newest first, and whether more are being generated. */
 export interface StoriesView {
-  generatedAt: string | null;
-  regenerating: boolean;
+  generating: boolean;
   stories: Story[];
 }

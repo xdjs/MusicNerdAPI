@@ -8,7 +8,7 @@ import type { StoryDraft, StoryResearch } from "@/lib/stories/generate/types";
 const draftsSchema = z.object({ stories: z.array(storyDraftSchema) });
 
 /**
- * One writer call for the whole set, with a typed reply (MNTV parsed free text and never asked
+ * One writer call for the whole generation, with a typed reply (MNTV parsed free text and never asked
  * for the recommended artist, so its "Open artist" button depended on luck). MNTV's 0.9.
  *
  * @param research - What the writer works from.

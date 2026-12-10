@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({
   verifyStoryDrafts: vi.fn(),
   toNewStory: vi.fn(),
   buildSupportStory: vi.fn(),
-  saveStorySet: vi.fn(),
+  saveStories: vi.fn(),
   storyPhotoOf: vi.fn(),
 }));
 vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: m.storyPhotoOf }));
@@ -15,7 +15,7 @@ vi.mock("@/lib/stories/generate/toNewStory", () => ({ toNewStory: m.toNewStory }
 vi.mock("@/lib/stories/generate/buildSupportStory", () => ({
   buildSupportStory: m.buildSupportStory,
 }));
-vi.mock("@/lib/stories/generate/saveStorySet", () => ({ saveStorySet: m.saveStorySet }));
+vi.mock("@/lib/stories/generate/saveStories", () => ({ saveStories: m.saveStories }));
 const { checkStoriesPhase } = await import("@/lib/stories/generate/checkStoriesPhase");
 
 const artist = { id: "a1", name: "Bio Ritmo" } as never;
@@ -34,39 +34,41 @@ beforeEach(() => {
 });
 
 describe("checkStoriesPhase", () => {
-  it("saves the checked stories, artist first, then the support story", async () => {
+  it("adds the checked stories, artist first, then the support story", async () => {
     m.verifyStoryDrafts.mockResolvedValue([checked("discovery", "d"), checked("artist", "a")]);
     m.buildSupportStory.mockResolvedValue({ kind: "support" });
+    m.saveStories.mockResolvedValue(2);
     const out = await checkStoriesPhase(job, artist, state);
     expect(out).toEqual({
       done: true,
-      progress: "Saved 3 stories (2 checked, 0 without a photo)",
+      progress: "Added 2 new stories of 3 (2 checked, 0 without a photo)",
     });
-    expect(m.saveStorySet.mock.calls[0][2].map((s: { kind: string }) => s.kind)).toEqual([
+    expect(m.saveStories.mock.calls[0][2].map((s: { kind: string }) => s.kind)).toEqual([
       "artist",
       "discovery",
       "support",
     ]);
   });
 
-  it("keeps the current set when nothing passes", async () => {
+  it("keeps the existing stories when nothing passes", async () => {
     m.verifyStoryDrafts.mockResolvedValue([]);
     expect((await checkStoriesPhase(job, artist, state)).done).toBe(true);
-    expect(m.saveStorySet).toHaveBeenCalledWith("a1", "j1", null);
+    expect(m.saveStories).toHaveBeenCalledWith("a1", "j1", null);
     expect(m.buildSupportStory).not.toHaveBeenCalled();
   });
 
-  it("drops a story with no photo, and keeps the current set when none has one", async () => {
+  it("drops a story with no photo, and keeps the existing stories when none has one", async () => {
     m.verifyStoryDrafts.mockResolvedValue([checked("artist", "a"), checked("discovery", "d")]);
     m.toNewStory.mockImplementation(async d => (d.kind === "artist" ? { kind: "artist" } : null));
     m.buildSupportStory.mockResolvedValue(null);
+    m.saveStories.mockResolvedValue(1);
     expect((await checkStoriesPhase(job, artist, state)).progress).toBe(
-      "Saved 1 stories (2 checked, 1 without a photo)",
+      "Added 1 new stories of 1 (2 checked, 1 without a photo)",
     );
     expect(m.toNewStory.mock.calls[0][3]).toBe("stored:artist.jpg");
     m.toNewStory.mockResolvedValue(null);
     const out = await checkStoriesPhase(job, artist, state);
-    expect(out.progress).toBe("No checked story had a photo; kept the current set");
-    expect(m.saveStorySet).toHaveBeenLastCalledWith("a1", "j1", null);
+    expect(out.progress).toBe("No checked story had a photo; kept the existing stories");
+    expect(m.saveStories).toHaveBeenLastCalledWith("a1", "j1", null);
   });
 });

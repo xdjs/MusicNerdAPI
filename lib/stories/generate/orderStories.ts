@@ -4,7 +4,7 @@ import type { StoryCitation, StoryDraft } from "@/lib/stories/generate/types";
 type Checked = { draft: StoryDraft; page: StoryCitation };
 
 /**
- * The set's order: artist stories, then discovery, at most two of each, and never two stories
+ * One generation's order: artist stories, then discovery, at most two of each, and never two stories
  * on the same page (MNTV's "no two nuggets share a citation").
  *
  * @param checked - The supported drafts, in the writer's order.

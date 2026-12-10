@@ -14,7 +14,7 @@ import type { NewStory, StoryCitation, StoryDraft } from "@/lib/stories/generate
  *
  * @param draft - The supported draft.
  * @param page - Its cited page.
- * @param artist - The artist the set is about.
+ * @param artist - The artist the stories are about.
  * @param artistPhoto - The artist's own photo, already copied (`storyPhotoOf`), or null.
  * @returns The story, or null.
  */
