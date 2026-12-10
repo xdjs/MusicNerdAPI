@@ -10,7 +10,7 @@ import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
 
 /**
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
- * add the support story and swap the set in. When nothing passes, the current set stays: a failed run never blanks a profile.
+ * add the support story and add the set to the artist's stories. Nothing is ever deleted: a failed run never blanks a profile.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -25,7 +25,7 @@ export async function checkStoriesPhase(
   const checked = orderStories(await verifyStoryDrafts(state.drafts, state.research.citations));
   if (!checked.length) {
     await saveStorySet(artist.id, job.id, null);
-    return { done: true, progress: "No story passed its source check; kept the current set" };
+    return { done: true, progress: "No story passed its source check; kept the existing stories" };
   }
   const photo = await storyPhotoOf(artist, artist.id);
   // In parallel: each may read its page and copy a photo, and a slow image host shouldn't cost the slice.
@@ -35,14 +35,14 @@ export async function checkStoriesPhase(
   const stories = drafted.filter(story => story !== null);
   if (!stories.length) {
     await saveStorySet(artist.id, job.id, null);
-    return { done: true, progress: "No checked story had a photo; kept the current set" };
+    return { done: true, progress: "No checked story had a photo; kept the existing stories" };
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
-  await saveStorySet(artist.id, job.id, stories);
+  const added = await saveStorySet(artist.id, job.id, stories);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,
-    progress: `Saved ${stories.length} stories (${checked.length} checked, ${dropped} without a photo)`,
+    progress: `Added ${added} new stories of ${stories.length} (${checked.length} checked, ${dropped} without a photo)`,
   };
 }

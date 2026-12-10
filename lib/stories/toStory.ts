@@ -5,12 +5,13 @@ import type { Story, StoryRow } from "@/lib/stories/types";
  * source on artist and discovery stories and a button on support stories.
  *
  * @param row - The row.
+ * @param order - Its place in the returned list, newest first.
  * @returns The story.
  */
-export function toStory(row: StoryRow): Story {
+export function toStory(row: StoryRow, order: number): Story {
   return {
     id: row.id,
-    order: row.position,
+    order,
     kind: row.kind as Story["kind"],
     headline: row.headline,
     text: row.text,

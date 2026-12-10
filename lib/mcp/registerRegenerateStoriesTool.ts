@@ -19,7 +19,7 @@ export function registerRegenerateStoriesTool(server: McpServer, userId: string)
     {
       title: "Regenerate Stories",
       description:
-        "Queue a new set of an artist's stories. The new set replaces the old one when the job finishes; read it with get_artist_stories.",
+        "Queue a new set of an artist's stories. The new set is added when the job finishes and earlier stories are kept; read them, newest first, with get_artist_stories.",
       inputSchema: { artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd") },
     },
     async ({ artistId }) => {

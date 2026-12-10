@@ -24,7 +24,7 @@ export interface StoryRow {
   cta_url: string | null;
 }
 
-/** An artist's current set, and whether a new one is being made. */
+/** An artist's stories, newest first, and whether a new set is being made. */
 export interface StoriesView {
   generatedAt: string | null;
   regenerating: boolean;

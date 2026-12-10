@@ -5,7 +5,7 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { readArtistStories } from "@/lib/stories/readArtistStories";
 
 /**
- * `GET /api/artist/{id}/stories`: public. The artist's current set, in order.
+ * `GET /api/artist/{id}/stories`: public. Every story the artist has, newest first.
  *
  * @param id - The artist id from the path.
  * @returns `{ status: "ok", artistId, generatedAt, regenerating, stories }`, or 400 / 404 / 500.
