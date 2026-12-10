@@ -7,10 +7,9 @@ vi.mock("@/lib/db/db", () => ({ db: { execute } }));
 const NONE = { track: null, album: null };
 const { readArtistStories } = await import("@/lib/stories/readArtistStories");
 
-const row = (position: number, created_at = "2026-12-08T15:04:05Z") => ({
-  id: `s${position}`,
-  position,
-  kind: "artist",
+const row = (n: number, created_at = "2026-12-08T15:04:05Z", kind = "artist") => ({
+  id: `s${n}`,
+  kind,
   headline: "H",
   text: "T",
   source_url: "https://example.com",
@@ -27,8 +26,8 @@ describe("readArtistStories", () => {
   it("returns every story newest first, numbered in that order, with when the newest set was made", async () => {
     execute
       .mockResolvedValueOnce([
+        row(6, "2026-12-10T15:04:05Z", "support"),
         row(5, "2026-12-10T15:04:05Z"),
-        row(6, "2026-12-10T15:04:05Z"),
         row(0),
       ])
       .mockResolvedValueOnce([]);
@@ -40,9 +39,7 @@ describe("readArtistStories", () => {
     ]);
     expect(view.generatedAt).toBe("2026-12-10T15:04:05Z");
     expect(view.regenerating).toBe(false);
-    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(
-      /order by created_at desc, position$/,
-    );
+    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(/order by created_at desc$/);
   });
 
   it("has no generatedAt and an empty list when there are no stories", async () => {

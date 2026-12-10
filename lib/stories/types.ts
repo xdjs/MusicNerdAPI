@@ -13,7 +13,6 @@ export interface Story {
 /** An `artist_stories` row, as the read query selects it. */
 export interface StoryRow {
   id: string;
-  position: number;
   kind: string;
   headline: string;
   text: string;
