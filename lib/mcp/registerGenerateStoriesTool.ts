@@ -21,7 +21,7 @@ export function registerGenerateStoriesTool(server: McpServer, userId: string) {
     {
       title: "Generate Stories",
       description:
-        "Add new stories to an artist's list. They are added when the job finishes and earlier stories are kept; read them, newest first, with get_artist_stories. Pass `track` and/or `album` for stories about that track or album.",
+        "Add new stories to an artist's list. They are added when the job finishes and earlier stories are kept; read them, newest first, with get_stories. Pass `track` and/or `album` for stories about that track or album.",
       inputSchema: {
         artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd"),
         ...storyTargetInput,

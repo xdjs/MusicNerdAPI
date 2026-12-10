@@ -8,19 +8,19 @@ import { readArtistStories } from "@/lib/stories/readArtistStories";
 import { storyTargetSchema } from "@/lib/stories/storyTargetSchema";
 
 /**
- * Registers `get_artist_stories`: an artist's current stories, like
- * `GET /api/artist/{id}/stories`, for anyone signed in; optionally a track's or album's.
+ * Registers `get_stories`: stories for an artist, album or track, like
+ * `GET /api/artist/{id}/stories`, for anyone signed in.
  *
  * @param server - The server to register on.
  * @returns The registered tool.
  */
-export function registerGetArtistStoriesTool(server: McpServer) {
+export function registerGetStoriesTool(server: McpServer) {
   return server.registerTool(
-    "get_artist_stories",
+    "get_stories",
     {
-      title: "Get Artist Stories",
+      title: "Get Stories",
       description:
-        "Get an artist's stories, newest first, and whether more are being generated (`generating`). With `track` and/or `album`, that track's or album's stories, falling back to the album's, then the artist's. Use it to check on generate_stories.",
+        "Get stories for an artist, album or track, newest first, and whether more are being generated (`generating`). Use it to check on generate_stories.",
       inputSchema: {
         artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd"),
         ...storyTargetInput,
@@ -34,7 +34,7 @@ export function registerGetArtistStoriesTool(server: McpServer) {
           ...(await readArtistStories(artistId, storyTargetSchema.parse({ track, album }))),
         });
       } catch (error) {
-        console.error("[MCP] get_artist_stories error:", error);
+        console.error("[MCP] get_stories error:", error);
         return toolError("Failed to get stories", "INTERNAL_ERROR");
       }
     },
