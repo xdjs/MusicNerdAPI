@@ -29,7 +29,7 @@ export async function readArtistStories(artistId: string): Promise<StoriesView> 
   );
   return {
     generatedAt: rows[0] ? new Date(rows[0].created_at).toISOString().replace(".000Z", "Z") : null,
-    regenerating: live.length > 0,
+    generating: live.length > 0,
     stories: rows.map((row, i) => toStory(row, i)),
   };
 }

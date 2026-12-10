@@ -6,7 +6,7 @@ import { withoutKnownStories } from "@/lib/stories/generate/withoutKnownStories"
 
 /**
  * Adds the new set after the artist's existing stories and finishes the job in one transaction,
- * so `regenerating` turns false as the new stories appear. Nothing is deleted (Pete and Sweetman,
+ * so `generating` turns false as the new stories appear. Nothing is deleted (Pete and Sweetman,
  * 2026-12-10); a story the artist already has (same page, or same support link) is skipped.
  *
  * @param artistId - The artist.

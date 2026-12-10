@@ -27,6 +27,6 @@ export interface StoryRow {
 /** An artist's stories, newest first, and whether a new set is being made. */
 export interface StoriesView {
   generatedAt: string | null;
-  regenerating: boolean;
+  generating: boolean;
   stories: Story[];
 }

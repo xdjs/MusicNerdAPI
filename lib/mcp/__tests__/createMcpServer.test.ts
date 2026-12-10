@@ -13,7 +13,7 @@ const READ_TOOLS = [
   "get_artist_mappings",
   "get_mapping_exclusions",
   "get_artist_stories",
-  "regenerate_stories",
+  "generate_stories",
 ];
 const WRITE_TOOLS = [
   "set_artist_link",

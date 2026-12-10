@@ -27,10 +27,10 @@ export async function postArtistStoriesHandler(
         { status: 404, headers },
       );
     const job = await queueStoriesGenerate(validated.artistId);
-    console.info("[stories] regenerate", { ...validated, ...job });
+    console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {
-    console.error("[stories] regenerate error:", e);
+    console.error("[stories] generate error:", e);
     return NextResponse.json(
       { status: "error", error: "Couldn't start that" },
       { status: 500, headers },

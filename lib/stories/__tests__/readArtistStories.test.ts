@@ -38,7 +38,7 @@ describe("readArtistStories", () => {
       ["s0", 2],
     ]);
     expect(view.generatedAt).toBe("2026-12-10T15:04:05Z");
-    expect(view.regenerating).toBe(false);
+    expect(view.generating).toBe(false);
     expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(
       /order by created_at desc, position$/,
     );
@@ -48,13 +48,13 @@ describe("readArtistStories", () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     expect(await readArtistStories("a1")).toEqual({
       generatedAt: null,
-      regenerating: false,
+      generating: false,
       stories: [],
     });
   });
 
-  it("reports regenerating while a stories job is live", async () => {
+  it("reports generating while a stories job is live", async () => {
     execute.mockResolvedValueOnce([row(0)]).mockResolvedValueOnce([{ id: "j1" }]);
-    expect((await readArtistStories("a1")).regenerating).toBe(true);
+    expect((await readArtistStories("a1")).generating).toBe(true);
   });
 });
