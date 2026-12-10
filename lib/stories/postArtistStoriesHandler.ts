@@ -6,8 +6,8 @@ import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 
 /**
- * `POST /api/artist/{id}/stories`: any signed-in user queues a new set, so
- * partners like Sleeve Note can refresh stories (Sweetman, 2026-12-10). The
+ * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
+ * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
  * caller is logged with the job. An optional `{ track, album }` body makes that track's or
  * album's stories instead of the artist's.
  *

@@ -15,8 +15,8 @@ export async function OPTIONS() {
 }
 
 /**
- * An artist's stories (xdjs/MusicNerdWeb#1724): public, newest first, with whether a
- * new set is being made; `track` and `album` in the query ask for that track's or album's.
+ * An artist's stories (xdjs/MusicNerdWeb#1724): public, newest first, with whether more
+ * are being generated; `track` and `album` in the query ask for that track's or album's.
  *
  * @param request - The request.
  * @param context - The route context.
