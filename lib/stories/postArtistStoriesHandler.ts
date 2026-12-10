@@ -5,8 +5,8 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 
 /**
- * `POST /api/artist/{id}/stories`: any signed-in user queues a new set, so
- * partners like Sleeve Note can refresh stories (Sweetman, 2026-12-10). The
+ * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
+ * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
  * caller is logged with the job.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
