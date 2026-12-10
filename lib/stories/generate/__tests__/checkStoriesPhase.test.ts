@@ -72,7 +72,7 @@ describe("checkStoriesPhase", () => {
     expect(m.saveStories).toHaveBeenLastCalledWith("a1", "j1", null);
   });
 
-  it("adds the set to the track's stories when the research was about a track", async () => {
+  it("adds the stories to the track's when the research was about a track", async () => {
     const target = { track: "Bilongo", album: null };
     m.verifyStoryDrafts.mockResolvedValue([checked("artist", "https://a.com")]);
     m.buildSupportStory.mockResolvedValue(null);

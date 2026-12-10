@@ -14,7 +14,7 @@ beforeEach(() =>
 );
 
 describe("readLevelStories", () => {
-  it("reads one level's stories, newest set first, each set ordered by kind", async () => {
+  it("reads one level's stories, newest first, stories added together ordered by kind", async () => {
     const rows = await readLevelStories("a1", { track: "Bilongo", album: null });
     expect(rows.map(r => r.id)).toEqual(["s2", "s1"]);
     const { text, params } = renderSql(execute.mock.calls[0][0] as SQL);
