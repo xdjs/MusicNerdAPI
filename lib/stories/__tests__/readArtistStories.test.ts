@@ -42,7 +42,6 @@ describe("readArtistStories", () => {
   it("returns an empty list when there are no stories", async () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     expect(await readArtistStories("a1", NONE)).toEqual({
-      level: "artist",
       generating: false,
       stories: [],
     });
@@ -56,18 +55,17 @@ describe("readArtistStories", () => {
   it("returns the track's stories when the track has some", async () => {
     execute.mockResolvedValueOnce([row(0)]).mockResolvedValueOnce([]);
     const view = await readArtistStories("a1", { track: "Bilongo", album: "Puerta del Sur" });
-    expect(view.level).toBe("track");
+    expect(view).not.toHaveProperty("level");
     expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(/from track_stories/);
   });
 
-  it("falls back to the album, then the artist, when a level has no stories", async () => {
+  it("falls back to the album, then the artist, when the track or album has no stories", async () => {
     execute
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([row(0)]);
     execute.mockResolvedValueOnce([]);
     const view = await readArtistStories("a1", { track: "Obscure B-side", album: "Rare LP" });
-    expect(view.level).toBe("artist");
     expect(view.stories).toHaveLength(1);
     const tables = execute.mock.calls.slice(0, 3).map(([q]) => renderSql(q as SQL).text);
     expect(tables[0]).toMatch(/from track_stories/);
@@ -81,7 +79,7 @@ describe("readArtistStories", () => {
       .mockResolvedValueOnce([row(0)])
       .mockResolvedValueOnce([]);
     const view = await readArtistStories("a1", { track: "Bilongo", album: null });
-    expect(view.level).toBe("artist");
+    expect(view.stories).toHaveLength(1);
     expect(renderSql(execute.mock.calls[1][0] as SQL).text).toMatch(/from artist_stories/);
   });
 });

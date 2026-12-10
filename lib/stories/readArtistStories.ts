@@ -3,7 +3,6 @@ import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
 import { STORIES_JOB_KIND } from "@/lib/stories/const";
 import { readLevelStories } from "@/lib/stories/readLevelStories";
-import { storyLevelOf } from "@/lib/stories/storyLevelOf";
 import { toStory } from "@/lib/stories/toStory";
 import type { StoriesView, StoryTarget } from "@/lib/stories/types";
 
@@ -14,7 +13,7 @@ import type { StoriesView, StoryTarget } from "@/lib/stories/types";
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null for the artist's stories.
- * @returns The level returned, its stories, and whether more are being generated.
+ * @returns The stories, and whether more are being generated.
  */
 export async function readArtistStories(
   artistId: string,
@@ -23,11 +22,9 @@ export async function readArtistStories(
   const levels: StoryTarget[] = [target];
   if (target.track && target.album) levels.push({ track: null, album: target.album });
   if (target.track || target.album) levels.push({ track: null, album: null });
-  let level = levels[0];
-  let rows = await readLevelStories(artistId, level);
+  let rows = await readLevelStories(artistId, levels[0]);
   for (const next of levels.slice(1)) {
     if (rows.length) break;
-    level = next;
     rows = await readLevelStories(artistId, next);
   }
   const live = rowsOf(
@@ -38,7 +35,6 @@ export async function readArtistStories(
       limit 1`),
   );
   return {
-    level: storyLevelOf(level),
     generating: live.length > 0,
     stories: rows.map(toStory),
   };

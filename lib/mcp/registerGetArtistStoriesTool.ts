@@ -20,7 +20,7 @@ export function registerGetArtistStoriesTool(server: McpServer) {
     {
       title: "Get Artist Stories",
       description:
-        "Get an artist's stories, newest first, and whether more are being generated (`generating`). With `track` and/or `album`, that track's or album's stories, falling back to the album's, then the artist's; `level` says which. Use it to check on generate_stories.",
+        "Get an artist's stories, newest first, and whether more are being generated (`generating`). With `track` and/or `album`, that track's or album's stories, falling back to the album's, then the artist's. Use it to check on generate_stories.",
       inputSchema: {
         artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd"),
         ...storyTargetInput,
