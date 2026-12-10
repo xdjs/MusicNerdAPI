@@ -1,0 +1,45 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const m = vi.hoisted(() => ({ verify: vi.fn(), user: vi.fn(), grant: vi.fn() }));
+vi.mock("@/lib/auth/verifyPrivyAccessToken", () => ({ verifyPrivyAccessToken: m.verify }));
+vi.mock("@/lib/auth/getUserByPrivyId", () => ({ getUserByPrivyId: m.user }));
+vi.mock("@/lib/oauth/findGrantByAccessToken", () => ({ findGrantByAccessToken: m.grant }));
+const { findCaller } = await import("@/lib/analytics/findCaller");
+
+const req = (token?: string) =>
+  new Request("https://api/x", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+
+beforeEach(() => {
+  Object.values(m).forEach(f => f.mockReset());
+  m.verify.mockResolvedValue("did:privy:1");
+  m.user.mockResolvedValue({ id: "u1", isAdmin: false });
+  m.grant.mockResolvedValue({ userId: "u2" });
+});
+
+describe("findCaller", () => {
+  it("is anonymous without a token", async () => {
+    expect(await findCaller(req())).toBeNull();
+    expect(m.verify).not.toHaveBeenCalled();
+    expect(m.grant).not.toHaveBeenCalled();
+  });
+
+  it("maps a verified Privy JWT to its user", async () => {
+    expect(await findCaller(req("a.b.c"))).toBe("u1");
+    expect(m.verify).toHaveBeenCalledWith("a.b.c");
+    expect(m.grant).not.toHaveBeenCalled();
+  });
+
+  it("is anonymous when the JWT doesn't verify or has no user", async () => {
+    m.verify.mockResolvedValueOnce(null);
+    expect(await findCaller(req("a.b.c"))).toBeNull();
+    m.user.mockResolvedValueOnce(undefined);
+    expect(await findCaller(req("a.b.c"))).toBeNull();
+  });
+
+  it("maps an MCP access token to its connection's user", async () => {
+    expect(await findCaller(req("opaque"))).toBe("u2");
+    expect(m.grant).toHaveBeenCalledWith("opaque");
+    m.grant.mockResolvedValueOnce(undefined);
+    expect(await findCaller(req("opaque"))).toBeNull();
+  });
+});
