@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const m = vi.hoisted(() => ({ verify: vi.fn(), user: vi.fn(), grant: vi.fn() }));
+const m = vi.hoisted(() => ({ verify: vi.fn(), user: vi.fn(), grant: vi.fn(), key: vi.fn() }));
 vi.mock("@/lib/auth/verifyPrivyAccessToken", () => ({ verifyPrivyAccessToken: m.verify }));
 vi.mock("@/lib/auth/getUserByPrivyId", () => ({ getUserByPrivyId: m.user }));
 vi.mock("@/lib/oauth/findGrantByAccessToken", () => ({ findGrantByAccessToken: m.grant }));
+vi.mock("@/lib/apiKeys/findUserIdByApiKey", () => ({ findUserIdByApiKey: m.key }));
 const { findCaller } = await import("@/lib/analytics/findCaller");
 
 const req = (token?: string) =>
@@ -14,6 +15,7 @@ beforeEach(() => {
   m.verify.mockResolvedValue("did:privy:1");
   m.user.mockResolvedValue({ id: "u1", isAdmin: false });
   m.grant.mockResolvedValue({ userId: "u2" });
+  m.key.mockResolvedValue("u3");
 });
 
 describe("findCaller", () => {
@@ -41,5 +43,13 @@ describe("findCaller", () => {
     expect(m.grant).toHaveBeenCalledWith("opaque");
     m.grant.mockResolvedValueOnce(undefined);
     expect(await findCaller(req("opaque"))).toBeNull();
+  });
+
+  it("maps an API key to the user who made it", async () => {
+    expect(await findCaller(req("mn_key_abc"))).toBe("u3");
+    expect(m.key).toHaveBeenCalledWith("mn_key_abc");
+    expect(m.grant).not.toHaveBeenCalled();
+    m.key.mockResolvedValueOnce(null);
+    expect(await findCaller(req("mn_key_old"))).toBeNull();
   });
 });

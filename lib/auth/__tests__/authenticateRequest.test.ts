@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
 
-const { verify, getUser } = vi.hoisted(() => ({ verify: vi.fn(), getUser: vi.fn() }));
+const { verify, getUser, byKey } = vi.hoisted(() => ({
+  verify: vi.fn(),
+  getUser: vi.fn(),
+  byKey: vi.fn(),
+}));
 vi.mock("@/lib/auth/verifyPrivyAccessToken", () => ({ verifyPrivyAccessToken: verify }));
 vi.mock("@/lib/auth/getUserByPrivyId", () => ({ getUserByPrivyId: getUser }));
+vi.mock("@/lib/apiKeys/findUserIdByApiKey", () => ({ findUserIdByApiKey: byKey }));
 const { authenticateRequest } = await import("@/lib/auth/authenticateRequest");
 
 const req = (auth?: string) =>
@@ -12,6 +17,7 @@ const req = (auth?: string) =>
 beforeEach(() => {
   verify.mockReset();
   getUser.mockReset();
+  byKey.mockReset();
 });
 
 describe("authenticateRequest", () => {
@@ -21,6 +27,20 @@ describe("authenticateRequest", () => {
     expect(await authenticateRequest(req("Bearer tok"))).toEqual({ userId: "u1" });
     expect(verify).toHaveBeenCalledWith("tok");
     expect(getUser).toHaveBeenCalledWith("did:privy:abc");
+  });
+
+  it("resolves a live API key to the user who made it, without Privy", async () => {
+    byKey.mockResolvedValueOnce("u2");
+    expect(await authenticateRequest(req("Bearer mn_key_abc"))).toEqual({ userId: "u2" });
+    expect(byKey).toHaveBeenCalledWith("mn_key_abc");
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("is a 401 for a revoked or unknown API key", async () => {
+    byKey.mockResolvedValueOnce(null);
+    expect(((await authenticateRequest(req("Bearer mn_key_old"))) as NextResponse).status).toBe(
+      401,
+    );
   });
 
   it.each([
