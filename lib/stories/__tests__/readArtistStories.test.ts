@@ -23,7 +23,7 @@ const row = (position: number, created_at = "2026-12-08T15:04:05Z") => ({
 beforeEach(() => execute.mockReset());
 
 describe("readArtistStories", () => {
-  it("returns every story newest first, numbered in that order, with when the newest set was made", async () => {
+  it("returns every story newest first, in display order, with when the newest set was made", async () => {
     execute
       .mockResolvedValueOnce([
         row(5, "2026-12-10T15:04:05Z"),
@@ -32,11 +32,8 @@ describe("readArtistStories", () => {
       ])
       .mockResolvedValueOnce([]);
     const view = await readArtistStories("a1");
-    expect(view.stories.map(s => [s.id, s.order])).toEqual([
-      ["s5", 0],
-      ["s6", 1],
-      ["s0", 2],
-    ]);
+    expect(view.stories.map(s => s.id)).toEqual(["s5", "s6", "s0"]);
+    expect(view.stories[0]).not.toHaveProperty("order");
     expect(view.generatedAt).toBe("2026-12-10T15:04:05Z");
     expect(view.generating).toBe(false);
     expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(
