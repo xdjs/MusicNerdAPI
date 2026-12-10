@@ -24,15 +24,14 @@ export async function saveStories(
     if (stories) {
       const known = rowsOf(
         await tx.execute(sql`
-          select source_url, cta_url, position from artist_stories
+          select source_url, cta_url from artist_stories
           where artist_id = ${artistId}::uuid`),
-      ) as (KnownStory & { position: number })[];
-      const next = known.reduce((max, k) => Math.max(max, k.position + 1), 0);
-      for (const [i, s] of withoutKnownStories(stories, known).entries()) {
+      ) as KnownStory[];
+      for (const s of withoutKnownStories(stories, known)) {
         await tx.execute(sql`
           insert into artist_stories
-            (artist_id, position, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
-          values (${artistId}::uuid, ${next + i}, ${s.kind}, ${s.headline}, ${s.text}, ${s.sourceUrl},
+            (artist_id, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
+          values (${artistId}::uuid, ${s.kind}, ${s.headline}, ${s.text}, ${s.sourceUrl},
                   ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl})`);
         added++;
       }

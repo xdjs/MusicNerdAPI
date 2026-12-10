@@ -3,7 +3,6 @@ import { toStory } from "@/lib/stories/toStory";
 
 const base = {
   id: "s1",
-  position: 0,
   kind: "artist",
   headline: "H",
   text: "T",
@@ -16,7 +15,7 @@ const base = {
 
 describe("toStory", () => {
   it("maps an artist story with its source and no button", () => {
-    expect(toStory({ ...base, position: 7 })).toStrictEqual({
+    expect(toStory(base)).toStrictEqual({
       id: "s1",
       kind: "artist",
       headline: "H",
@@ -30,7 +29,6 @@ describe("toStory", () => {
   it("maps a support story with no source and its button", () => {
     const story = toStory({
       ...base,
-      position: 4,
       kind: "support",
       source_url: null,
       source_title: null,

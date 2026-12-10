@@ -27,8 +27,8 @@ beforeEach(() => execute.mockReset().mockResolvedValue([]));
 describe("saveStories", () => {
   it("adds the new stories after the existing ones and never deletes", async () => {
     execute.mockResolvedValueOnce([
-      { source_url: "https://a.example/1", cta_url: null, position: 0 },
-      { source_url: null, cta_url: "https://x.bandcamp.com", position: 4 },
+      { source_url: "https://a.example/1", cta_url: null },
+      { source_url: null, cta_url: "https://x.bandcamp.com" },
     ]);
     const added = await saveStories("a1", "j1", [
       story("artist", "https://a.example/2"),
@@ -41,15 +41,15 @@ describe("saveStories", () => {
     const inserts = sql.filter(s => s.text.startsWith("insert into artist_stories"));
     expect(inserts).toHaveLength(1);
     expect(inserts[0].params).toEqual(
-      expect.arrayContaining(["a1", 5, "artist", "https://a.example/2"]),
+      expect.arrayContaining(["a1", "artist", "https://a.example/2"]),
     );
     expect(sql.at(-1)?.text).toMatch(/update artist_research_jobs set status = 'done'/);
   });
 
-  it("starts at position 0 for an artist with no stories", async () => {
+  it("writes no position (stories are ordered by created_at, then kind)", async () => {
     await saveStories("a1", "j1", [story("artist", "https://a.example/1")]);
-    const insert = statements().find(s => s.text.startsWith("insert"));
-    expect(insert?.params).toEqual(expect.arrayContaining([0]));
+    const sql = statements();
+    expect(sql.every(s => !/position/.test(s.text))).toBe(true);
   });
 
   it("only finishes the job when there are no new stories", async () => {

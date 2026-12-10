@@ -6,10 +6,9 @@ const execute = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db/db", () => ({ db: { execute } }));
 const { readArtistStories } = await import("@/lib/stories/readArtistStories");
 
-const row = (position: number, created_at = "2026-12-08T15:04:05Z") => ({
-  id: `s${position}`,
-  position,
-  kind: "artist",
+const row = (id: string, kind = "artist", created_at = "2026-12-08T15:04:05Z") => ({
+  id,
+  kind,
   headline: "H",
   text: "T",
   source_url: "https://example.com",
@@ -26,19 +25,17 @@ describe("readArtistStories", () => {
   it("returns every story newest first, in display order", async () => {
     execute
       .mockResolvedValueOnce([
-        row(5, "2026-12-10T15:04:05Z"),
-        row(6, "2026-12-10T15:04:05Z"),
-        row(0),
+        row("new-support", "support", "2026-12-10T15:04:05Z"),
+        row("new-artist", "artist", "2026-12-10T15:04:05Z"),
+        row("old"),
       ])
       .mockResolvedValueOnce([]);
     const view = await readArtistStories("a1");
-    expect(view.stories.map(s => s.id)).toEqual(["s5", "s6", "s0"]);
+    expect(view.stories.map(s => s.id)).toEqual(["new-artist", "new-support", "old"]);
     expect(view.stories[0]).not.toHaveProperty("order");
     expect(view).not.toHaveProperty("generatedAt");
     expect(view.generating).toBe(false);
-    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(
-      /order by created_at desc, position$/,
-    );
+    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(/order by created_at desc$/);
   });
 
   it("returns an empty list when there are no stories", async () => {
@@ -50,7 +47,7 @@ describe("readArtistStories", () => {
   });
 
   it("reports generating while a stories job is live", async () => {
-    execute.mockResolvedValueOnce([row(0)]).mockResolvedValueOnce([{ id: "j1" }]);
+    execute.mockResolvedValueOnce([row("s0")]).mockResolvedValueOnce([{ id: "j1" }]);
     expect((await readArtistStories("a1")).generating).toBe(true);
   });
 });
