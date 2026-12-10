@@ -8,7 +8,7 @@ import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { storyTargetSchema } from "@/lib/stories/storyTargetSchema";
 
 /**
- * Registers `generate_stories`: queues a new set of an artist's stories, for
+ * Registers `generate_stories`: queues new stories for an artist's list, for
  * anyone signed in, like `POST /api/artist/{id}/stories`. The caller is logged.
  *
  * @param server - The server to register on.
@@ -21,7 +21,7 @@ export function registerGenerateStoriesTool(server: McpServer, userId: string) {
     {
       title: "Generate Stories",
       description:
-        "Queue a new set of an artist's stories. The new set is added when the job finishes and earlier stories are kept; read them, newest first, with get_artist_stories. Pass `track` and/or `album` for stories about that track or album.",
+        "Add new stories to an artist's list. They are added when the job finishes and earlier stories are kept; read them, newest first, with get_artist_stories. Pass `track` and/or `album` for stories about that track or album.",
       inputSchema: {
         artistId: z.string().uuid().describe("The UUID of the artist in MusicNerd"),
         ...storyTargetInput,

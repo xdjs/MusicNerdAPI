@@ -31,10 +31,9 @@ export interface StoryTarget {
   album: string | null;
 }
 
-/** An artist's stories at one level, newest first, and whether a new set is being made. */
+/** An artist's stories at one level, newest first, and whether more are being generated. */
 export interface StoriesView {
   level: StoryLevel;
-  generatedAt: string | null;
   generating: boolean;
   stories: Story[];
 }

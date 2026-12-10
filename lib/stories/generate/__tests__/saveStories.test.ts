@@ -7,7 +7,7 @@ const execute = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db/db", () => ({
   db: { transaction: async (fn: (tx: unknown) => unknown) => fn({ execute }) },
 }));
-const { saveStorySet } = await import("@/lib/stories/generate/saveStorySet");
+const { saveStories } = await import("@/lib/stories/generate/saveStories");
 
 const story = (kind: NewStory["kind"], sourceUrl: string | null, ctaUrl: string | null = null) =>
   ({
@@ -24,13 +24,13 @@ const statements = () => execute.mock.calls.map(([q]) => renderSql(q as SQL));
 
 beforeEach(() => execute.mockReset().mockResolvedValue([]));
 
-describe("saveStorySet", () => {
+describe("saveStories", () => {
   it("adds the new stories after the existing ones and never deletes", async () => {
     execute.mockResolvedValueOnce([
       { source_url: "https://a.example/1", cta_url: null },
       { source_url: null, cta_url: "https://x.bandcamp.com" },
     ]);
-    const added = await saveStorySet("a1", "j1", [
+    const added = await saveStories("a1", "j1", [
       story("artist", "https://a.example/2"),
       story("artist", "https://a.example/1"),
       story("support", null, "https://x.bandcamp.com"),
@@ -48,19 +48,19 @@ describe("saveStorySet", () => {
 
   it("never reads or writes position", async () => {
     execute.mockResolvedValueOnce([]);
-    await saveStorySet("a1", "j1", [story("artist", "https://a.example/1")]);
+    await saveStories("a1", "j1", [story("artist", "https://a.example/1")]);
     expect(statements().some(s => /position/.test(s.text))).toBe(false);
   });
 
   it("only finishes the job when there is no new set", async () => {
-    expect(await saveStorySet("a1", "j1", null)).toBe(0);
+    expect(await saveStories("a1", "j1", null)).toBe(0);
     expect(statements().map(s => s.text)).toEqual([
       expect.stringMatching(/^update artist_research_jobs/),
     ]);
   });
 
   it("adds a track's set to track_stories, its about-the-track stories as kind track", async () => {
-    await saveStorySet(
+    await saveStories(
       "a1",
       "j1",
       [story("artist", "https://a.example/1"), story("discovery", "https://b.example")],

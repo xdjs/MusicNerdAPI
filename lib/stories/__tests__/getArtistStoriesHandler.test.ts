@@ -6,7 +6,7 @@ vi.mock("@/lib/stories/readArtistStories", () => ({ readArtistStories: m.read })
 const { getArtistStoriesHandler } = await import("@/lib/stories/getArtistStoriesHandler");
 
 const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
-const view = { level: "artist", generatedAt: null, generating: false, stories: [] };
+const view = { level: "artist", generating: false, stories: [] };
 const NONE = { track: null, album: null };
 const get = (id: string, query = "") =>
   getArtistStoriesHandler(new Request(`https://api/x${query}`), id);

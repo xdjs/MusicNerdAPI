@@ -23,7 +23,7 @@ const row = (n: number, created_at = "2026-12-08T15:04:05Z", kind = "artist") =>
 beforeEach(() => execute.mockReset());
 
 describe("readArtistStories", () => {
-  it("returns every story newest first, in display order, with when the newest set was made", async () => {
+  it("returns every story newest first, in display order", async () => {
     execute
       .mockResolvedValueOnce([
         row(6, "2026-12-10T15:04:05Z", "support"),
@@ -34,16 +34,15 @@ describe("readArtistStories", () => {
     const view = await readArtistStories("a1", NONE);
     expect(view.stories.map(s => s.id)).toEqual(["s5", "s6", "s0"]);
     expect(view.stories[0]).not.toHaveProperty("order");
-    expect(view.generatedAt).toBe("2026-12-10T15:04:05Z");
+    expect(view).not.toHaveProperty("generatedAt");
     expect(view.generating).toBe(false);
     expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(/order by created_at desc$/);
   });
 
-  it("has no generatedAt and an empty list when there are no stories", async () => {
+  it("returns an empty list when there are no stories", async () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     expect(await readArtistStories("a1", NONE)).toEqual({
       level: "artist",
-      generatedAt: null,
       generating: false,
       stories: [],
     });

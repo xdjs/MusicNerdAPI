@@ -2,7 +2,7 @@ import type { ArtistRow } from "@/lib/artists/types";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
 import { orderStories } from "@/lib/stories/generate/orderStories";
-import { saveStorySet } from "@/lib/stories/generate/saveStorySet";
+import { saveStories } from "@/lib/stories/generate/saveStories";
 import { storyPhotoOf } from "@/lib/stories/generate/storyPhotoOf";
 import { toNewStory } from "@/lib/stories/generate/toNewStory";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
@@ -10,7 +10,7 @@ import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
 
 /**
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
- * add the support story and add the set to the stories of the artist, or of the track or album
+ * add the support story and add them to the stories of the artist, or of the track or album
  * the research was about. Nothing is ever deleted: a failed run never blanks a profile.
  *
  * @param job - The claimed job.
@@ -25,7 +25,7 @@ export async function checkStoriesPhase(
 ): Promise<SliceOutcome> {
   const checked = orderStories(await verifyStoryDrafts(state.drafts, state.research.citations));
   if (!checked.length) {
-    await saveStorySet(artist.id, job.id, null);
+    await saveStories(artist.id, job.id, null);
     return { done: true, progress: "No story passed its source check; kept the existing stories" };
   }
   const photo = await storyPhotoOf(artist, artist.id);
@@ -35,13 +35,13 @@ export async function checkStoriesPhase(
   );
   const stories = drafted.filter(story => story !== null);
   if (!stories.length) {
-    await saveStorySet(artist.id, job.id, null);
+    await saveStories(artist.id, job.id, null);
     return { done: true, progress: "No checked story had a photo; kept the existing stories" };
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
   const target = state.research.target ?? { track: null, album: null };
-  const added = await saveStorySet(artist.id, job.id, stories, target);
+  const added = await saveStories(artist.id, job.id, stories, target);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,

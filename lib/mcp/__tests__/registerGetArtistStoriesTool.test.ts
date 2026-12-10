@@ -8,7 +8,7 @@ const { registerGetArtistStoriesTool } = await import("@/lib/mcp/registerGetArti
 
 const artistId = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
 const NONE = { track: null, album: null };
-const view = { generatedAt: "2026-12-08T15:04:05.000Z", generating: false, stories: [] };
+const view = { generating: false, stories: [] };
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());

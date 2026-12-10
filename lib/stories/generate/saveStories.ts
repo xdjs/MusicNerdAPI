@@ -7,18 +7,18 @@ import { storyScopeOf } from "@/lib/stories/storyScopeOf";
 import type { StoryTarget } from "@/lib/stories/types";
 
 /**
- * Adds the new set to the existing stories at its level (the artist's, or the track's or
- * album's) and finishes the job in one transaction, so `generating` turns false as the new
- * stories appear. Nothing is deleted (Pete and Sweetman, 2026-12-10); a story already there (same
- * page, or same support link) is skipped. A track's or album's stories about it get its kind.
+ * Adds new stories to the list at its level (the artist's, or the track's or album's) and
+ * finishes the job in one transaction, so `generating` turns false as the new stories appear.
+ * Nothing is deleted (Pete and Sweetman, 2026-12-10); a story already there (same page, or same
+ * support link) is skipped. A track's or album's stories about it get its kind.
  *
  * @param artistId - The artist.
  * @param jobId - The `stories_generate` job.
- * @param stories - The new set, in order; null adds nothing.
- * @param target - The track and album the set is about; neither for the artist's.
+ * @param stories - The new stories, in order; null adds nothing.
+ * @param target - The track and album the stories are about; neither for the artist's.
  * @returns How many stories were added; throws on a database error, so the job retries.
  */
-export async function saveStorySet(
+export async function saveStories(
   artistId: string,
   jobId: string,
   stories: NewStory[] | null,

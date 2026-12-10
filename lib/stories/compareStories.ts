@@ -1,4 +1,4 @@
-/** Where each kind sits in a set: the story about the subject first, the support button last. */
+/** Where each kind sits among stories added together: the story about the subject first, the support button last. */
 const KIND_RANK: Record<string, number> = {
   artist: 0,
   album: 0,
@@ -8,9 +8,9 @@ const KIND_RANK: Record<string, number> = {
 };
 
 /**
- * Story order (Sweetman, 2026-12-10): the newest set first by `created_at`, then by kind within a
- * set (artist, album or track; discovery; support). A set's rows share one `created_at`, and the
- * order within a kind carries no meaning: each story is written to stand alone.
+ * Story order (Sweetman, 2026-12-10): one list, newest first by `created_at`; stories added by the
+ * same generation share one `created_at` and go by kind (artist, album or track; discovery;
+ * support). The order within a kind carries no meaning: each story is written to stand alone.
  *
  * @param a - One story's kind and creation time.
  * @param b - The other.

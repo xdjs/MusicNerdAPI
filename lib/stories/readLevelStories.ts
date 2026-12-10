@@ -6,8 +6,8 @@ import { storyScopeOf } from "@/lib/stories/storyScopeOf";
 import type { StoryRow, StoryTarget } from "@/lib/stories/types";
 
 /**
- * One level's stories (the target's track, album or artist): the newest set first, each set
- * ordered by kind (`compareStories`). A set's rows share one `created_at` (one transaction).
+ * One level's stories (the target's track, album or artist), newest first; stories added by the
+ * same generation go by kind (`compareStories`).
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null.

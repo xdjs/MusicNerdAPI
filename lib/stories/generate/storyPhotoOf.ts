@@ -12,7 +12,7 @@ type PhotoSource = { customImage: string | null; spotify: string | null };
  * Spotify's public oEmbed answered locally but not from Vercel (2026-12-09).
  *
  * @param artist - Its photo sources.
- * @param storyArtistId - The artist whose story set the copy is filed under.
+ * @param storyArtistId - The artist whose stories the copy is filed under.
  * @returns Our public URL for the copy, or null when the artist has no usable photo.
  */
 export async function storyPhotoOf(

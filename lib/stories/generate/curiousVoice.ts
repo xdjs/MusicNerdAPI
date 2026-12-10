@@ -1,6 +1,6 @@
 // MNTV's Curious tier and citation rules (generate-nuggets/index.ts), for one fixed voice for
 // everyone (Sweetman, 2026-12-07). Two edits: the artist focus drops "always keep at least 1"
-// (a story set may have no artist story), and the citation rules drop `source.publisher`, which
+// (a generation may write no artist story), and the citation rules drop `source.publisher`, which
 // the writer no longer returns: the cited page names its own publisher.
 
 export const CURIOUS_TONE = `You're the friend who's been down the rabbit hole. Backstory, tensions, specific moments. Go one layer past what Google would tell you. The reader should feel like they're getting insider knowledge, not a Wikipedia recap.`;

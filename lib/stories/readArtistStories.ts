@@ -8,13 +8,13 @@ import { toStory } from "@/lib/stories/toStory";
 import type { StoriesView, StoryTarget } from "@/lib/stories/types";
 
 /**
- * The stories for a target, newest first, in display order: the track's, or if it has none the album's, or if that
+ * The stories for a target, newest first: the track's, or if it has none the album's, or if that
  * has none the artist's, so there is always something when the artist has stories. Also whether
  * a stories job is pending or running. Reads only: no research, model call or write.
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null for the artist's stories.
- * @returns The level returned, its stories, when its newest set was made, and whether one is coming.
+ * @returns The level returned, its stories, and whether more are being generated.
  */
 export async function readArtistStories(
   artistId: string,
@@ -39,7 +39,6 @@ export async function readArtistStories(
   );
   return {
     level: storyLevelOf(level),
-    generatedAt: rows[0] ? new Date(rows[0].created_at).toISOString().replace(".000Z", "Z") : null,
     generating: live.length > 0,
     stories: rows.map(toStory),
   };
