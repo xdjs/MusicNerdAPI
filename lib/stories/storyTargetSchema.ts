@@ -6,5 +6,5 @@ const title = z
   .optional()
   .transform(t => t?.trim() || null);
 
-/** The optional `track` and `album` of a stories read or regenerate; blank means not sent. */
+/** The optional `track` and `album` of a stories read or generate request; blank means not sent. */
 export const storyTargetSchema = z.object({ track: title, album: title }).strict();

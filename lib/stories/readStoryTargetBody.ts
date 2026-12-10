@@ -2,7 +2,7 @@ import { storyTargetSchema } from "@/lib/stories/storyTargetSchema";
 import type { StoryTarget } from "@/lib/stories/types";
 
 /**
- * The optional `{ track, album }` body of a stories regenerate. No body is the artist's stories.
+ * The optional `{ track, album }` body of a stories generate request. No body is the artist's stories.
  *
  * @param request - The request.
  * @returns The target, or null when the body isn't JSON or doesn't fit.

@@ -43,7 +43,7 @@ describe("postArtistStoriesHandler", () => {
 
   it("logs who asked for the set", async () => {
     await postArtistStoriesHandler(req(), ARTIST);
-    expect(console.info).toHaveBeenCalledWith("[stories] regenerate", {
+    expect(console.info).toHaveBeenCalledWith("[stories] generate", {
       artistId: ARTIST,
       userId: "u1",
       jobId: "j1",

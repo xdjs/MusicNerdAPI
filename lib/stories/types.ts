@@ -26,7 +26,7 @@ export interface StoryRow {
 /** Whose stories: the artist's, or one of their albums' or tracks'. */
 export type StoryLevel = "artist" | "album" | "track";
 
-/** What a read or regenerate is about: a track and/or album title, or neither for the artist. */
+/** What a read or generate request is about: a track and/or album title, or neither for the artist. */
 export interface StoryTarget {
   track: string | null;
   album: string | null;
@@ -36,6 +36,6 @@ export interface StoryTarget {
 export interface StoriesView {
   level: StoryLevel;
   generatedAt: string | null;
-  regenerating: boolean;
+  generating: boolean;
   stories: Story[];
 }

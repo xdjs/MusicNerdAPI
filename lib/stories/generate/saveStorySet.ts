@@ -8,7 +8,7 @@ import type { StoryTarget } from "@/lib/stories/types";
 
 /**
  * Adds the new set to the existing stories at its level (the artist's, or the track's or
- * album's) and finishes the job in one transaction, so `regenerating` turns false as the new
+ * album's) and finishes the job in one transaction, so `generating` turns false as the new
  * stories appear. Nothing is deleted (Pete and Sweetman, 2026-12-10); a story already there (same
  * page, or same support link) is skipped. A track's or album's stories about it get its kind.
  *

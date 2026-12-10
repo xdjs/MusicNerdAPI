@@ -4,11 +4,11 @@ import { callTool, testServer } from "@/lib/mcp/__tests__/toolTestUtils";
 const m = vi.hoisted(() => ({ artist: vi.fn(), queue: vi.fn() }));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
 vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.queue }));
-const { registerRegenerateStoriesTool } = await import("@/lib/mcp/registerRegenerateStoriesTool");
+const { registerGenerateStoriesTool } = await import("@/lib/mcp/registerGenerateStoriesTool");
 
 const artistId = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
 const NONE = { track: null, album: null };
-const register = (s: ReturnType<typeof testServer>) => registerRegenerateStoriesTool(s, "u1");
+const register = (s: ReturnType<typeof testServer>) => registerGenerateStoriesTool(s, "u1");
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -18,11 +18,11 @@ beforeEach(() => {
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
 
-describe("regenerate_stories", () => {
+describe("generate_stories", () => {
   it("registers by name", () => {
     const server = testServer();
     register(server);
-    expect(Object.keys((server as any)._registeredTools)).toEqual(["regenerate_stories"]);
+    expect(Object.keys((server as any)._registeredTools)).toEqual(["generate_stories"]);
   });
 
   it("queues the job for anyone signed in and logs who asked", async () => {
@@ -30,7 +30,7 @@ describe("regenerate_stories", () => {
     expect(result.isError).toBeFalsy();
     expect(parsed).toEqual({ jobId: "j1", alreadyRunning: false });
     expect(m.queue).toHaveBeenCalledWith(artistId, NONE);
-    expect(console.info).toHaveBeenCalledWith("[MCP] regenerate_stories", {
+    expect(console.info).toHaveBeenCalledWith("[MCP] generate_stories", {
       artistId,
       userId: "u1",
       jobId: "j1",

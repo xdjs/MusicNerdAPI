@@ -21,14 +21,14 @@ export async function OPTIONS() {
  * @param request - The request.
  * @param context - The route context.
  * @param context.params - Holds the artist `id`.
- * @returns `{ status: "ok", artistId, level, generatedAt, regenerating, stories }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, level, generatedAt, generating, stories }`, or 400 / 404 / 500.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   return getArtistStoriesHandler(request, (await context.params).id);
 }
 
 /**
- * Regenerate an artist's stories: queues a background job. Any signed-in user,
+ * Generate an artist's stories: queues a background job. Any signed-in user,
  * with a Privy bearer token.
  *
  * @param request - The request.

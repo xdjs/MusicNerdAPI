@@ -1,7 +1,7 @@
 import type { KnownStory, NewStory } from "@/lib/stories/generate/types";
 
 /**
- * The new stories the artist doesn't already have, so regenerating adds instead of repeating:
+ * The new stories the artist doesn't already have, so generating adds instead of repeating:
  * an artist or discovery story is known by the page it cites, a support story by its link.
  *
  * @param stories - The new set, in order.

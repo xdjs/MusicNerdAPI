@@ -11,7 +11,7 @@ import { storyTargetSchema } from "@/lib/stories/storyTargetSchema";
  *
  * @param request - The request; its query may carry `track` and `album`.
  * @param id - The artist id from the path.
- * @returns `{ status: "ok", artistId, level, generatedAt, regenerating, stories }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, level, generatedAt, generating, stories }`, or 400 / 404 / 500.
  */
 export async function getArtistStoriesHandler(request: Request, id: string): Promise<NextResponse> {
   const headers = { ...getCorsHeaders(), "Cache-Control": "no-store" };
