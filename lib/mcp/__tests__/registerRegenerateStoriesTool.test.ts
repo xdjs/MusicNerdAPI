@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { callTool, testServer } from "@/lib/mcp/__tests__/toolTestUtils";
 
-const m = vi.hoisted(() => ({ canEdit: vi.fn(), artist: vi.fn(), queue: vi.fn() }));
-vi.mock("@/lib/auth/canEditArtist", () => ({ canEditArtist: m.canEdit }));
+const m = vi.hoisted(() => ({ artist: vi.fn(), queue: vi.fn() }));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
 vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.queue }));
 const { registerRegenerateStoriesTool } = await import("@/lib/mcp/registerRegenerateStoriesTool");
@@ -12,10 +11,10 @@ const register = (s: ReturnType<typeof testServer>) => registerRegenerateStories
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
-  m.canEdit.mockResolvedValue(true);
   m.artist.mockResolvedValue({ id: artistId });
   m.queue.mockResolvedValue({ jobId: "j1", alreadyRunning: false });
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "info").mockImplementation(() => {});
 });
 
 describe("regenerate_stories", () => {
@@ -25,20 +24,17 @@ describe("regenerate_stories", () => {
     expect(Object.keys((server as any)._registeredTools)).toEqual(["regenerate_stories"]);
   });
 
-  it("queues the job for the claimant or an admin", async () => {
+  it("queues the job for anyone signed in and logs who asked", async () => {
     const { result, parsed } = await callTool(register(testServer()), { artistId });
     expect(result.isError).toBeFalsy();
     expect(parsed).toEqual({ jobId: "j1", alreadyRunning: false });
-    expect(m.canEdit).toHaveBeenCalledWith("u1", artistId);
     expect(m.queue).toHaveBeenCalledWith(artistId);
-  });
-
-  it("refuses anyone else", async () => {
-    m.canEdit.mockResolvedValueOnce(false);
-    const { result, parsed } = await callTool(register(testServer()), { artistId });
-    expect(result.isError).toBe(true);
-    expect(parsed.code).toBe("FORBIDDEN");
-    expect(m.queue).not.toHaveBeenCalled();
+    expect(console.info).toHaveBeenCalledWith("[MCP] regenerate_stories", {
+      artistId,
+      userId: "u1",
+      jobId: "j1",
+      alreadyRunning: false,
+    });
   });
 
   it("reports an unknown artist", async () => {

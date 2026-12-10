@@ -28,13 +28,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 /**
- * Regenerate an artist's stories: queues a background job. The claimant or an
- * admin must send a Privy bearer token.
+ * Regenerate an artist's stories: queues a background job. Any signed-in user,
+ * with a Privy bearer token.
  *
  * @param request - The request.
  * @param context - The route context.
  * @param context.params - Holds the artist `id`.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 403 / 404 / 500.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 500.
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   return postArtistStoriesHandler(request, (await context.params).id);

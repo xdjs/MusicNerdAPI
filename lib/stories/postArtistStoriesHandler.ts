@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { getArtistById } from "@/lib/artists/getArtistById";
-import { validateArtistEditRequest } from "@/lib/auth/validateArtistEditRequest";
+import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtistRequest";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 
 /**
- * `POST /api/artist/{id}/stories`: the claimant (or an admin) queues a new set.
- * Signed in with a Privy access token.
+ * `POST /api/artist/{id}/stories`: any signed-in user queues a new set, so
+ * partners like Sleeve Note can refresh stories (Sweetman, 2026-12-10). The
+ * caller is logged with the job.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 403 / 404 / 500.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 500.
  */
 export async function postArtistStoriesHandler(
   request: Request,
@@ -18,7 +19,7 @@ export async function postArtistStoriesHandler(
 ): Promise<NextResponse> {
   const headers = getCorsHeaders();
   try {
-    const validated = await validateArtistEditRequest(request, id);
+    const validated = await validateSignedInArtistRequest(request, id);
     if (validated instanceof NextResponse) return validated;
     if (!(await getArtistById(validated.artistId)))
       return NextResponse.json(
@@ -26,6 +27,7 @@ export async function postArtistStoriesHandler(
         { status: 404, headers },
       );
     const job = await queueStoriesGenerate(validated.artistId);
+    console.info("[stories] regenerate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {
     console.error("[stories] regenerate error:", e);
