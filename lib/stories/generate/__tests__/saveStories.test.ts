@@ -52,7 +52,7 @@ describe("saveStories", () => {
     expect(statements().some(s => /position/.test(s.text))).toBe(false);
   });
 
-  it("only finishes the job when there is no new set", async () => {
+  it("only finishes the job when there are no new stories", async () => {
     expect(await saveStories("a1", "j1", null)).toBe(0);
     expect(statements().map(s => s.text)).toEqual([
       expect.stringMatching(/^update artist_research_jobs/),
