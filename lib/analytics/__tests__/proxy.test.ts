@@ -29,6 +29,13 @@ describe("proxy", () => {
     expect(e.waitUntil).not.toHaveBeenCalled();
   });
 
+  it("skips the per-minute scheduler", () => {
+    const e = event();
+    proxy(new NextRequest("https://api/api/research/advance", { method: "GET" }), e);
+    expect(m.record).not.toHaveBeenCalled();
+    expect(e.waitUntil).not.toHaveBeenCalled();
+  });
+
   it("matches the API and MCP only", () => {
     expect(config.matcher).toEqual(["/api/:path*", "/mcp/:path*", "/mcp"]);
   });
