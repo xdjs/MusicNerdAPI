@@ -14,10 +14,9 @@ const base = {
 };
 
 describe("toStory", () => {
-  it("maps an artist story with its source and no button, numbered by its place in the list", () => {
-    expect(toStory(base, 3)).toEqual({
+  it("maps an artist story with its source and no button", () => {
+    expect(toStory(base)).toStrictEqual({
       id: "s1",
-      order: 3,
       kind: "artist",
       headline: "H",
       text: "T",
@@ -28,17 +27,14 @@ describe("toStory", () => {
   });
 
   it("maps a support story with no source and its button", () => {
-    const story = toStory(
-      {
-        ...base,
-        kind: "support",
-        source_url: null,
-        source_title: null,
-        cta_label: "Buy on Bandcamp",
-        cta_url: "https://x.bandcamp.com",
-      },
-      2,
-    );
+    const story = toStory({
+      ...base,
+      kind: "support",
+      source_url: null,
+      source_title: null,
+      cta_label: "Buy on Bandcamp",
+      cta_url: "https://x.bandcamp.com",
+    });
     expect(story.source).toBeNull();
     expect(story.cta).toEqual({ label: "Buy on Bandcamp", url: "https://x.bandcamp.com" });
   });

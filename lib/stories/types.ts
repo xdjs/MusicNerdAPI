@@ -1,7 +1,6 @@
 /** One story, as `GET /api/artist/{id}/stories` returns it. */
 export interface Story {
   id: string;
-  order: number;
   kind: "artist" | "album" | "track" | "discovery" | "support";
   headline: string;
   text: string;
