@@ -25,3 +25,19 @@ it.each([
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ status: "error", error: "Enter a public website URL" });
 });
+
+it.each([
+  "https://www.discogs.com/artist/537324-Too-Much-Joy",
+  "youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/videos",
+])("rejects a profile submission in both Lore routes: %s", async url => {
+  const response = validateLoreSuggestionBody({ url }) as NextResponse;
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    error: expect.stringContaining("belong in Links"),
+  });
+});
+
+it("accepts the band's individual interview as a Lore URL", () => {
+  const url = "https://www.youtube.com/watch?v=xfq8ThiVA3k";
+  expect(validateLoreSuggestionBody({ url })).toEqual({ url });
+});

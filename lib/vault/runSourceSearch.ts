@@ -56,8 +56,9 @@ export async function runSourceSearch(
 
   try {
     if (outOfBudget(run, "catalog discovery")) return run.saved;
-    const { existingUrls, rejectedUrls } = await readExistingUrls(artistId);
+    const { existingUrls, rejectedUrls, websiteDestinationKeys } = await readExistingUrls(artistId);
     run.existingUrls = existingUrls;
+    run.websiteDestinationKeys = websiteDestinationKeys;
     await adoptMappedMusicDestinations(run).catch(error => {
       console.error("[vaultWebSearch] Mapped catalog enrichment failed:", error);
       if (run.requireComplete) throw error;

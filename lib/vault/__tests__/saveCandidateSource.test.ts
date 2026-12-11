@@ -150,8 +150,19 @@ it("routes a verified catalog artist/release page as music and never trusts a ti
   expect(insertVaultSource).not.toHaveBeenCalled();
 });
 it("uses website for the verified artist homepage and data for Discogs releases", async () => {
-  await save(searchRun(), "https://grimes.com/", goodPage, "about-artist");
-  expect(insertVaultSource).toHaveBeenLastCalledWith(expect.objectContaining({ type: "website" }));
+  const run = searchRun({ artist: { spotify: "spotify-id" } });
+  const page = { ...goodPage, outboundLinks: ["https://open.spotify.com/artist/spotify-id"] };
+  await save(run, "https://grimes.com/", page, "about-artist");
+  expect(insertVaultSource).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "website",
+      status: "pending",
+    }),
+  );
+  await save(run, "https://grimes.com/interviews", page, "about-artist");
+  expect(insertVaultSource).toHaveBeenLastCalledWith(expect.objectContaining({ type: "article" }));
+  await save(run, "https://grimes.com/", goodPage, "about-artist");
+  expect(insertVaultSource).toHaveBeenLastCalledWith(expect.objectContaining({ type: "article" }));
   await save(searchRun(), "https://www.discogs.com/master/123-record", goodPage, "about-artist");
   expect(insertVaultSource).toHaveBeenLastCalledWith(expect.objectContaining({ type: "data" }));
 });

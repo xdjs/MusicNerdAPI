@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { ResearchQuotaError } from "./ResearchQuotaError";
 import { NoObjectGeneratedError } from "ai";
 import { isDeepStrictEqual } from "node:util";
@@ -230,7 +231,8 @@ export async function runQuestionResearch(
               ],
             },
           });
-          state.originals = [...(state.originals ?? []), original];
+          if (original.destination === "link" || !isLoreProfileDestination(original.url))
+            state.originals = [...(state.originals ?? []), original];
         } else
           state.limitations.push(
             `Original page ${result.status}; no title or snippet was substituted.`,
