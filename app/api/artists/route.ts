@@ -1,15 +1,15 @@
-import { getArtistByNameHandler } from "@/lib/artists/getArtistByNameHandler";
+import { listArtistsHandler } from "@/lib/artists/listArtistsHandler";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 
 export const dynamic = "force-dynamic";
 
-/** The one artist that best matches a name.
+/** Artists matching a name, best first, each with an id and profile url.
  *
  * @param request - GET with `?name=`.
- * @returns `{ status, artist }`, or `{ status, error }` with 400, 404, 500 or 503.
+ * @returns `{ status, artists }`, or `{ status, error }` with 400, 500 or 503.
  */
 export async function GET(request: Request) {
-  return getArtistByNameHandler(request);
+  return listArtistsHandler(request);
 }
 
 /** Public preflight.
