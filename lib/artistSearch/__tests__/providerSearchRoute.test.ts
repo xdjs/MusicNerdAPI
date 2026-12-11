@@ -16,11 +16,13 @@ vi.mock("@/lib/artistSearch/fetchProviderSearchArtist", () => ({
   fetchProviderSearchArtist: provider,
 }));
 const explicit = "spotify:artist:7DRT8Nq9pZ9HuwZTSS7L8v";
+// musicnerd.net's add flow, which reviews external results before adding them.
 const post = (query: string) =>
   POST(
     new Request("https://api.test/api/searchArtists", {
       method: "POST",
       body: JSON.stringify({ query }),
+      headers: { Origin: "https://musicnerd.net" },
     }),
   );
 beforeEach(() => {
