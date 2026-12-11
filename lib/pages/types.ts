@@ -7,6 +7,7 @@ export interface PodcastEpisodeIdentity {
 
 /** What `fetchPageContent` read from one URL. */
 export interface PageContent {
+  publisherVideo?: { url: string; title: string };
   podcastEpisode?: PodcastEpisodeIdentity | null;
   /** The response URL after HTTP redirects, even when the response is not readable. */
   resolvedUrl?: string;

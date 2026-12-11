@@ -1,3 +1,4 @@
+import { isResearchArchiveUrl } from "@/lib/vault/isResearchArchiveUrl";
 import { isSavedWebsiteDestination } from "@/lib/sources/websiteDestinationKey";
 import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { fetchPageContent } from "@/lib/pages/fetchPageContent";
@@ -36,6 +37,7 @@ export async function followIndexLinks(run: SearchRun, anchor: ArtistAnchor): Pr
         !run.existingUrls.has(normalizeLoreDiscoveryUrl(u)) &&
         !isExcludedLoreDiscoveryUrl(u) &&
         !isLoreProfileDestination(u) &&
+        !isResearchArchiveUrl(u) &&
         !isSavedWebsiteDestination(u, run.websiteDestinationKeys) &&
         !isUnsafeUrl(u),
     )
@@ -49,6 +51,7 @@ export async function followIndexLinks(run: SearchRun, anchor: ArtistAnchor): Pr
         const finalUrl = getFetchedSourceUrl(url, page);
         return finalUrl &&
           !isLoreProfileDestination(finalUrl) &&
+          !isResearchArchiveUrl(finalUrl) &&
           !isSavedWebsiteDestination(finalUrl, run.websiteDestinationKeys)
           ? { url: finalUrl, page }
           : null;

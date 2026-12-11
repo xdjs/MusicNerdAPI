@@ -16,7 +16,12 @@ const h = vi.hoisted(() => ({
   resolveCandidateUrls: vi.fn(async (r: unknown[]) => r),
   filterCandidates: vi.fn((_run: unknown, r: unknown[]) => r),
   readCandidates: vi.fn(),
-  buildArtistAnchor: vi.fn(async () => ({ name: "Grimes", catalog: [], identifiers: [] })),
+  buildArtistAnchor: vi.fn(async () => ({
+    name: "Grimes",
+    catalog: [],
+    identifiers: [],
+    queryReleases: [],
+  })),
   judgeCandidates: vi.fn(async () => new Map([["https://example.com/a", "about-artist"]])),
   fileCandidate: vi.fn(
     async (_run: SearchRun, _c: unknown, _v: unknown): Promise<"stop" | void> => undefined,
@@ -103,7 +108,7 @@ describe("runSourceSearch", () => {
       new Set(),
       expect.objectContaining({ artistId: "a1" }),
     );
-    expect(h.searchCandidates).toHaveBeenCalledWith(expect.anything(), "https://grimes.com");
+    expect(h.searchCandidates).toHaveBeenCalledWith(expect.anything(), "https://grimes.com", []);
     const run = h.fileCandidate.mock.calls[0][0];
     // MusicBrainz's curated handles seed the verified set.
     expect([...run.verifiedHandles]).toEqual(["grimes"]);
