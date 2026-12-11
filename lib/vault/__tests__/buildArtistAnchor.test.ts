@@ -69,6 +69,7 @@ describe("buildArtistAnchor", () => {
     expect(anchor).toEqual({
       name: "Grimes",
       catalog: ["Oblivion", "Miss Anthropocene"],
+      queryReleases: ["Miss Anthropocene"],
       identifiers: ["spotify: sp1", "instagram: grimes"],
     });
   });

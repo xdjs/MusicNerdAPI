@@ -30,6 +30,10 @@ export async function saveCandidateSource(
   { result, page }: ReadCandidate,
   verdict: RelevanceVerdict | undefined,
 ): Promise<"stop" | void> {
+  if (/^[a-z0-9]{1,3}$/i.test(run.artistName.trim()) && verdict !== "about-artist") {
+    run.counts.dropped++;
+    return;
+  }
   const music = isMusicSource({
     ...result,
     podcastEpisodeKey: page.podcastEpisode?.podcastEpisodeKey,

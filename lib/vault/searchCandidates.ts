@@ -3,7 +3,7 @@ import { webSearch } from "@/lib/search/webSearch";
 import { inferTypeFromUrl } from "@/lib/sources/inferTypeFromUrl";
 import { normalizeLoreDiscoveryUrl } from "@/lib/sources/normalizeLoreDiscoveryUrl";
 import { TAVILY_RESULTS_PER_QUERY } from "@/lib/vault/const";
-import { sourceSearchQueries } from "@/lib/vault/sourceSearchQueries";
+import { planArtistResearchQueries } from "@/lib/vault/planArtistResearchQueries";
 import type { DiscoveryResult, SearchRun } from "@/lib/vault/types";
 
 /**
@@ -20,15 +20,23 @@ import type { DiscoveryResult, SearchRun } from "@/lib/vault/types";
 export async function searchCandidates(
   run: SearchRun,
   homepage: string | null,
+  releases: string[] = [],
 ): Promise<DiscoveryResult[]> {
-  const perQuery = await Promise.all([
-    ...sourceSearchQueries(run.artistName).map(q =>
-      webSearch(q, {
+  const plan = planArtistResearchQueries({
+    name: run.artistName,
+    releases,
+    handles: [run.artist.instagram, run.artist.x, run.artist.tiktok].map(v =>
+      typeof v === "string" ? v : null,
+    ),
+  });
+  const perQuery = await Promise.all(
+    plan.map(({ query }) =>
+      webSearch(query, {
         maxResults: TAVILY_RESULTS_PER_QUERY,
         ...(run.requireComplete ? { throwOnError: true } : {}),
       }),
     ),
-  ]);
+  );
   const seeded = homepage ? [{ url: homepage, title: run.artistName, snippet: "" }] : [];
   if (homepage) {
     console.log(
@@ -39,7 +47,10 @@ export async function searchCandidates(
   const homepageKey =
     homepage && !parseMusicDestination(homepage) ? normalizeLoreDiscoveryUrl(homepage) : null;
   const byUrl = new Map<string, DiscoveryResult>();
-  for (const hit of [...seeded, ...perQuery.flat()]) {
+  const interleaved = Array.from({ length: TAVILY_RESULTS_PER_QUERY }, (_, rank) =>
+    perQuery.flatMap(hits => (hits[rank] ? [hits[rank]] : [])),
+  ).flat();
+  for (const hit of [...seeded, ...interleaved]) {
     if (!hit.url || !hit.title) continue;
     const key = normalizeLoreDiscoveryUrl(hit.url);
     if (byUrl.has(key)) continue;

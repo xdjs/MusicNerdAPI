@@ -103,6 +103,7 @@ export type SearchRun = {
   /** Account identities already checked; shares the ten-check cap across discovery rounds. */
   checkedAccountCandidates?: Set<string>;
   hubCandidates: HubCandidate[];
+  pressAccountLeads?: Set<string>;
   counts: { skipped: number; dropped: number; rejectedSkips: number };
   /** Columns still holding a discovery guess; a write that lands removes its column. */
   provisional: Set<string>;

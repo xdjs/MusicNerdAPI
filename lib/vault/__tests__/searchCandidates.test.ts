@@ -56,6 +56,32 @@ describe("searchCandidates", () => {
     ]);
   });
 
+  it("gives tagged Lore and identity hits an early slot without growing the query budget", async () => {
+    webSearch.mockImplementation(async (query: string) => {
+      if (query.includes("official website"))
+        return Array.from({ length: 5 }, (_, i) => ({
+          url: `https://example.com/link-${i}`,
+          title: "Link",
+        }));
+      if (query === '"Cherele" "Radical" interview feature')
+        return [{ url: "https://example.com/original-interview", title: "Original interview" }];
+      return [];
+    });
+    const found = await searchCandidates(
+      searchRun({
+        artistName: "Cherele",
+        artist: { name: "Cherele" },
+      }),
+      null,
+      ["Radical"],
+    );
+    expect(found.slice(0, 2).map(hit => hit.url)).toEqual([
+      "https://example.com/link-0",
+      "https://example.com/original-interview",
+    ]);
+    expect(webSearch).toHaveBeenCalledTimes(5);
+  });
+
   it("propagates a provider failure", async () => {
     webSearch.mockRejectedValue(new Error("provider unavailable"));
     await expect(searchCandidates(searchRun({ requireComplete: true }), null)).rejects.toThrow(
