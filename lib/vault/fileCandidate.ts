@@ -1,6 +1,7 @@
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { isReservedHandle } from "@/lib/artists/isReservedHandle";
 import type { RelevanceVerdict } from "@/lib/relevance/types";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { classifyFetchedSource } from "@/lib/sources/classifyFetchedSource";
 import { accountMatchFor } from "@/lib/vault/accountMatchFor";
 import { adoptJudgedAccount } from "@/lib/vault/adoptJudgedAccount";
@@ -87,6 +88,11 @@ export async function fileCandidate(
     );
     for (const link of page.links ?? []) run.indexLinks.add(link);
     run.counts.dropped++;
+    return;
+  }
+  // A profile can miss the platform mapping, but it is still not a Lore source.
+  if (isLoreProfileDestination(result.url)) {
+    run.counts.skipped++;
     return;
   }
   return saveCandidateSource(run, candidate, verdict);

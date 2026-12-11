@@ -9,6 +9,9 @@ const { accountMatchFor, adoptJudgedAccount, saveCandidateSource } = vi.hoisted(
 vi.mock("@/lib/vault/accountMatchFor", () => ({ accountMatchFor }));
 vi.mock("@/lib/vault/adoptJudgedAccount", () => ({ adoptJudgedAccount }));
 vi.mock("@/lib/vault/saveCandidateSource", () => ({ saveCandidateSource }));
+const { fetchPageContent } = vi.hoisted(() => ({ fetchPageContent: vi.fn() }));
+vi.mock("@/lib/pages/fetchPageContent", () => ({ fetchPageContent }));
+const { readCandidates } = await import("@/lib/vault/readCandidates");
 const { fileCandidate } = await import("@/lib/vault/fileCandidate");
 
 const none = { match: null, isAccountUrl: false };
@@ -183,5 +186,64 @@ describe("fileCandidate", () => {
     saveCandidateSource.mockResolvedValueOnce("stop" as never);
     expect(await file(searchRun(), "https://example.com/a", {})).toBe("stop");
     expect(saveCandidateSource).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("profile links versus Lore (MusicNerdWeb #1743)", () => {
+  const band = () => searchRun({ artistName: "Too Much Joy" });
+  it.each([
+    "https://www.discogs.com/artist/537324-Too-Much-Joy",
+    "https://www.youtube.com/@example-band/videos",
+    "https://m.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/about",
+    "https://www.youtube.com/c/ExampleBand",
+    "https://www.youtube.com/user/ExampleBand",
+  ])("does not file a profile when no platform match is available: %s", async url => {
+    await file(band(), url, {}, "about-artist");
+    expect(saveCandidateSource).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://www.youtube.com/watch?v=xfq8ThiVA3k",
+    "https://youtu.be/xfq8ThiVA3k",
+    "https://www.youtube.com/shorts/xfq8ThiVA3k",
+    "https://www.discogs.com/release/12345-example",
+  ])("leaves an eligible individual item in the ordinary source flow: %s", async url => {
+    await file(band(), url, {}, "about-artist");
+    expect(saveCandidateSource).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a wrong-artist video even with an exact title collision", async () => {
+    await file(
+      band(),
+      "https://www.youtube.com/watch?v=yqBG2UgMNf4",
+      {
+        title: "Too Much Joy — Robin Trower",
+      },
+      "not-about-artist",
+    );
+    expect(saveCandidateSource).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["https://www.youtube.com/@example-band/about", false],
+    ["https://www.youtube.com/watch?v=xfq8ThiVA3k", true],
+  ])("routes using the final URL after a redirect: %s", async (resolvedUrl, saved) => {
+    const original = "https://example.com/interview";
+    fetchPageContent.mockResolvedValueOnce({ ...goodPage, resolvedUrl });
+    const [candidate] = await readCandidates([hit(original)]);
+    expect(candidate).toMatchObject({ discoveredUrl: original, result: { url: resolvedUrl } });
+    await fileCandidate(band(), candidate, "about-artist");
+    expect(saveCandidateSource).toHaveBeenCalledTimes(saved ? 1 : 0);
+  });
+
+  it("preserves verified YouTube account adoption", async () => {
+    const url = "https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg";
+    const match = { siteName: "youtubechannel", id: "UCkpm-wUvPJ1oLN1wGTfFodg" };
+    accountMatchFor.mockResolvedValue({ match, isAccountUrl: true });
+    adoptJudgedAccount.mockResolvedValue(true);
+    const run = band();
+    await file(run, url, {}, "about-artist");
+    expect(adoptJudgedAccount).toHaveBeenCalledWith(run, match, url, "about-artist");
+    expect(saveCandidateSource).not.toHaveBeenCalled();
   });
 });
