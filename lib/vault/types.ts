@@ -94,6 +94,7 @@ export type SearchRun = {
   saved: VaultSource[];
   /** Normalized URLs already in the vault (pending, approved or rejected), plus this run's candidates. */
   existingUrls: Set<string>;
+  publisherVideoQueued?: boolean;
   websiteDestinationKeys?: Set<string>;
   /** Handles proven to be this artist's, by MusicBrainz, a page title or their own page. */
   verifiedHandles: Set<string>;

@@ -189,3 +189,37 @@ it.each(["undecided", undefined] as const)(
     );
   },
 );
+
+it("queues a verified publisher's primary video once, without text or citation eligibility", async () => {
+  const { isCitableSource } = await import("@/lib/sources/isCitableSource");
+  const url = "https://www.youtube.com/watch?v=G81EtsIxsew";
+  const videoPage = { ...goodPage, publisherVideo: { title: "Interview with Grimes", url } };
+  const run = searchRun();
+  await save(run, "https://publisher.example/interviews/grimes", videoPage, "about-artist");
+  await save(run, "https://publisher.example/interviews/grimes2", videoPage, "about-artist");
+  const videos = insertVaultSource.mock.calls
+    .map(([row]) => row)
+    .filter(row => row.type === "video");
+  expect(videos).toHaveLength(1);
+  expect(videos[0]).toMatchObject({ url, status: "pending", extractedText: null });
+  expect(isCitableSource({ ...videos[0], status: "approved" })).toBe(false);
+});
+
+it("does not queue embeds from uncertain titles or cases already seen or rejected", async () => {
+  const url = "https://www.youtube.com/watch?v=G81EtsIxsew";
+  const videoPage = { ...goodPage, publisherVideo: { title: "Interview with Grimes", url } };
+  await save(searchRun(), "https://publisher.example/interviews/grimes", videoPage, "undecided");
+  await save(
+    searchRun({ existingUrls: new Set(["youtube.com/watch?v=G81EtsIxsew"]) }),
+    "https://publisher.example/interviews/grimes",
+    videoPage,
+    "about-artist",
+  );
+  await save(
+    searchRun(),
+    "https://publisher.example/interviews/grimes",
+    { ...videoPage, publisherVideo: { title: "Interview with a namesake", url } },
+    "about-artist",
+  );
+  expect(insertVaultSource.mock.calls.map(([row]) => row.type)).not.toContain("video");
+});
