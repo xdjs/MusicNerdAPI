@@ -22,7 +22,14 @@ export async function validateSourceEditRequest(
   id: string,
   sourceId: string,
 ): Promise<
-  { artistId: string; userId: string; sourceId: string; claimId: string | null } | NextResponse
+  | {
+      artistId: string;
+      userId: string;
+      sourceId: string;
+      sourceUrl: string;
+      claimId: string | null;
+    }
+  | NextResponse
 > {
   const headers = getCorsHeaders();
   const auth = await validateArtistEditRequest(request, id);
@@ -34,10 +41,11 @@ export async function validateSourceEditRequest(
       { status: 400, headers },
     );
   const claimId = await getLoreClaimGeneration(auth.artistId);
-  if (!(await getVaultSourceByIdAndArtist(parsed.data, auth.artistId)))
+  const source = await getVaultSourceByIdAndArtist(parsed.data, auth.artistId);
+  if (!source)
     return NextResponse.json(
       { status: "error", error: "Source not found" },
       { status: 404, headers },
     );
-  return { ...auth, sourceId: parsed.data, claimId };
+  return { ...auth, sourceId: parsed.data, sourceUrl: source.url, claimId };
 }

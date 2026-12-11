@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { titleMatchesArtist } from "@/lib/artists/titleMatchesArtist";
 import { artistNameForRun } from "@/lib/onboarding/artistNameForRun";
 import { enrichVaultSource } from "@/lib/onboarding/enrichVaultSource";
@@ -24,7 +25,7 @@ export async function routeLinkToVault(
 ): Promise<
   "unrecognized" | "routedToVaultApproved" | "routedToVaultPending" | "vaultInsertFailed"
 > {
-  if (isUnsafeUrl(url)) return "unrecognized";
+  if (isUnsafeUrl(url) || isLoreProfileDestination(url)) return "unrecognized";
   if (run.existingVaultStatusByUrl === undefined) {
     const existing = await getVaultSourcesByStatus(run.artistId);
     run.existingVaultStatusByUrl = new Map(existing.map(s => [s.url, s.status]));

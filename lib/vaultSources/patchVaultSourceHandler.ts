@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { NextResponse } from "next/server";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { withArtistOperation } from "@/lib/ownership/withArtistOperation";
@@ -33,6 +34,8 @@ export async function patchVaultSourceHandler(
     if (body instanceof NextResponse) return body;
     const { artistId, userId, claimId } = auth;
 
+    if (body.status === "approved" && auth.sourceUrl && isLoreProfileDestination(auth.sourceUrl))
+      return fail(409, "Profile pages belong in Links");
     if (body.status) {
       const { status, expectedStatus } = body;
       const updated = await withArtistOperation(

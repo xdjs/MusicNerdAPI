@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { fetchPageContent } from "@/lib/pages/fetchPageContent";
 import type { PageContent } from "@/lib/pages/types";
 import { judgeSourceRelevance } from "@/lib/relevance/judgeSourceRelevance";
@@ -33,6 +34,7 @@ export async function followIndexLinks(run: SearchRun, anchor: ArtistAnchor): Pr
       u =>
         !run.existingUrls.has(normalizeLoreDiscoveryUrl(u)) &&
         !isExcludedLoreDiscoveryUrl(u) &&
+        !isLoreProfileDestination(u) &&
         !isUnsafeUrl(u),
     )
     .slice(0, MAX_INDEX_FOLLOWS);
@@ -43,7 +45,7 @@ export async function followIndexLinks(run: SearchRun, anchor: ArtistAnchor): Pr
       try {
         const page = await fetchPageContent(url, { timeoutMs: VERIFY_TIMEOUT_MS });
         const finalUrl = getFetchedSourceUrl(url, page);
-        return finalUrl ? { url: finalUrl, page } : null;
+        return finalUrl && !isLoreProfileDestination(finalUrl) ? { url: finalUrl, page } : null;
       } catch {
         return null;
       }
