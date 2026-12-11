@@ -10,7 +10,7 @@ import type { StoryTarget } from "@/lib/stories/types";
  * Adds new stories to the list at its level (the artist's, or the track's or album's) and
  * finishes the job in one transaction, so `generating` turns false as the new stories appear.
  * Nothing is deleted (Pete and Sweetman, 2026-12-10); a story already there (same page, or same
- * support link) is skipped. A track's or album's stories about it get its kind.
+ * support link) is skipped. A track's or album's stories (TV's shape: artist, track or album, discovery) all carry its key.
  *
  * @param artistId - The artist.
  * @param jobId - The `stories_generate` job.
@@ -27,7 +27,7 @@ export async function saveStories(
   return db.transaction(async tx => {
     let added = 0;
     if (stories) {
-      const { level, where, columns, values } = storyScopeOf(artistId, target);
+      const { where, columns, values } = storyScopeOf(artistId, target);
       const known = rowsOf(
         await tx.execute(sql`select source_url, cta_url from stories where ${where}`),
       ) as KnownStory[];
@@ -35,7 +35,7 @@ export async function saveStories(
         await tx.execute(sql`
           insert into stories
             (${columns}, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
-          values (${values}, ${s.kind === "artist" ? level : s.kind}, ${s.headline},
+          values (${values}, ${s.kind}, ${s.headline},
                   ${s.text}, ${s.sourceUrl}, ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl})`);
         added++;
       }

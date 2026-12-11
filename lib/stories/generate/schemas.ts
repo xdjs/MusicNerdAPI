@@ -11,7 +11,7 @@ export const storyCitationSchema = z.object({
 
 /** One story as the writer returns it, before any check. Also the writer's output schema. */
 export const storyDraftSchema = z.object({
-  kind: z.enum(["artist", "discovery"]),
+  kind: z.enum(["artist", "track", "album", "discovery"]),
   headline: z.string(),
   text: z.string(),
   citIndex: z.number().int(),

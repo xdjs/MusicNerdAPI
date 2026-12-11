@@ -19,7 +19,7 @@ export function acceptDraft(
   const headline = draft.headline.trim();
   const text = draft.text.trim();
   if (!headline || !text || !citations.some(c => c.index === draft.citIndex)) return null;
-  if (draft.kind === "artist") return { ...draft, headline, text, recommendedArtist: null };
+  if (draft.kind !== "discovery") return { ...draft, headline, text, recommendedArtist: null };
   const pick = draft.recommendedArtist?.trim() ?? "";
   if (!pick || !namesArtist(`${headline}\n${text}`, pick)) return null;
   const words = (s: string) =>

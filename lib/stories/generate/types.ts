@@ -13,7 +13,7 @@ export type StoriesJobState = z.infer<typeof storiesJobStateSchema>;
 
 /** A story ready to save, in `stories` column order. */
 export interface NewStory {
-  kind: "artist" | "discovery" | "support";
+  kind: "artist" | "track" | "album" | "discovery" | "support";
   headline: string;
   text: string;
   sourceUrl: string | null;

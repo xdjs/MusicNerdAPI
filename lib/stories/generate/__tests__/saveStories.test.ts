@@ -59,23 +59,24 @@ describe("saveStories", () => {
     ]);
   });
 
-  it("adds a track's stories to the stories table, its about-the-track stories as kind track", async () => {
+  it("saves a track's stories in TV's shape, each with the track's key, kinds as written", async () => {
     await saveStories(
       "a1",
       "j1",
-      [story("artist", "https://a.example/1"), story("discovery", "https://b.example")],
-      {
-        track: "Bilongo",
-        album: null,
-      },
+      [
+        story("artist", "https://a.example/1"),
+        story("track", "https://t.example/1"),
+        story("discovery", "https://b.example"),
+      ],
+      { track: "Bilongo", album: null },
     );
     const sql = statements();
     expect(sql[0].text).toMatch(/from stories where artist_id = \$1::uuid and track_key = \$2/);
     const inserts = sql.filter(s => s.text.startsWith("insert into stories"));
-    expect(inserts).toHaveLength(2);
-    expect(inserts[0].params).toEqual(
-      expect.arrayContaining(["a1", "Bilongo", "bilongo", "track"]),
-    );
-    expect(inserts[1].params).toEqual(expect.arrayContaining(["discovery"]));
+    expect(
+      inserts.map(i => i.params.find(p => ["artist", "track", "discovery"].includes(p as string))),
+    ).toEqual(["artist", "track", "discovery"]);
+    for (const i of inserts)
+      expect(i.params).toEqual(expect.arrayContaining(["Bilongo", "bilongo"]));
   });
 });

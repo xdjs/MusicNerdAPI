@@ -16,10 +16,16 @@ describe("compareStories", () => {
     expect(set.sort(compareStories).map(s => s.kind)).toEqual(["artist", "discovery", "support"]);
   });
 
-  it("ranks track and album stories with the artist's, first in their set", () => {
+  it("orders a track's or album's stories as TV does: artist, track or album, discovery, support", () => {
     const t = "2026-12-10T15:04:05Z";
-    expect([at("discovery", t), at("track", t)].sort(compareStories)[0].kind).toBe("track");
-    expect([at("support", t), at("album", t)].sort(compareStories)[0].kind).toBe("album");
+    const set = [at("support", t), at("discovery", t), at("track", t), at("artist", t)];
+    expect(set.sort(compareStories).map(s => s.kind)).toEqual([
+      "artist",
+      "track",
+      "discovery",
+      "support",
+    ]);
+    expect([at("discovery", t), at("album", t)].sort(compareStories)[0].kind).toBe("album");
   });
 
   it("compares Date values as well as strings", () => {
