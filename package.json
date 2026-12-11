@@ -9,7 +9,7 @@
   "packageManager": "pnpm@10.9.0",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/editorial-retrieval-benchmark.mjs",
+    "build": "node --experimental-strip-types scripts/editorial-lane-smoke.mts",
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
