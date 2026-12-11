@@ -11,7 +11,7 @@ export type StoryDraft = z.infer<typeof storyDraftSchema>;
 export type StoryResearch = z.infer<typeof storyResearchSchema>;
 export type StoriesJobState = z.infer<typeof storiesJobStateSchema>;
 
-/** A story ready to save, in `artist_stories` column order. */
+/** A story ready to save, in `stories` column order. */
 export interface NewStory {
   kind: "artist" | "discovery" | "support";
   headline: string;

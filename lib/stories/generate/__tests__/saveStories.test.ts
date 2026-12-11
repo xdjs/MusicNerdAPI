@@ -38,7 +38,7 @@ describe("saveStories", () => {
     expect(added).toBe(1);
     const sql = statements();
     expect(sql.some(s => /delete/i.test(s.text))).toBe(false);
-    const inserts = sql.filter(s => s.text.startsWith("insert into artist_stories"));
+    const inserts = sql.filter(s => s.text.startsWith("insert into stories"));
     expect(inserts).toHaveLength(1);
     expect(inserts[0].params).toEqual(
       expect.arrayContaining(["a1", "artist", "https://a.example/2"]),
@@ -59,7 +59,7 @@ describe("saveStories", () => {
     ]);
   });
 
-  it("adds a track's set to track_stories, its about-the-track stories as kind track", async () => {
+  it("adds a track's stories to the stories table, its about-the-track stories as kind track", async () => {
     await saveStories(
       "a1",
       "j1",
@@ -70,10 +70,8 @@ describe("saveStories", () => {
       },
     );
     const sql = statements();
-    expect(sql[0].text).toMatch(
-      /from track_stories where artist_id = \$1::uuid and track_key = \$2/,
-    );
-    const inserts = sql.filter(s => s.text.startsWith("insert into track_stories"));
+    expect(sql[0].text).toMatch(/from stories where artist_id = \$1::uuid and track_key = \$2/);
+    const inserts = sql.filter(s => s.text.startsWith("insert into stories"));
     expect(inserts).toHaveLength(2);
     expect(inserts[0].params).toEqual(
       expect.arrayContaining(["a1", "Bilongo", "bilongo", "track"]),

@@ -27,13 +27,13 @@ export async function saveStories(
   return db.transaction(async tx => {
     let added = 0;
     if (stories) {
-      const { level, table, where, columns, values } = storyScopeOf(artistId, target);
+      const { level, where, columns, values } = storyScopeOf(artistId, target);
       const known = rowsOf(
-        await tx.execute(sql`select source_url, cta_url from ${table} where ${where}`),
+        await tx.execute(sql`select source_url, cta_url from stories where ${where}`),
       ) as KnownStory[];
       for (const s of withoutKnownStories(stories, known)) {
         await tx.execute(sql`
-          insert into ${table}
+          insert into stories
             (${columns}, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
           values (${values}, ${s.kind === "artist" ? level : s.kind}, ${s.headline},
                   ${s.text}, ${s.sourceUrl}, ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl})`);

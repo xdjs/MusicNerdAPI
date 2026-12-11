@@ -3,18 +3,18 @@ import { storyLevelOf } from "@/lib/stories/storyLevelOf";
 import { titleKey } from "@/lib/stories/titleKey";
 import type { StoryLevel, StoryTarget } from "@/lib/stories/types";
 
-/** Where a target's stories live: the table, its rows, and the columns that place a new one. */
+/** A target's stories in the `stories` table: its rows, and the columns that place a new one. */
 export interface StoryScope {
   level: StoryLevel;
-  table: SQL;
   where: SQL;
   columns: SQL;
   values: SQL;
 }
 
 /**
- * The table and rows for a target's stories: one table per level (2026-12-10 R&D), album and
- * track stories keyed by the artist and the title's key.
+ * The rows of the one `stories` table (Sweetman, 2026-12-10) that are a target's stories: a
+ * track's by its key, an album's by its key with no track, the artist's with neither. A track
+ * story keeps its album as context.
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null.
@@ -22,32 +22,19 @@ export interface StoryScope {
  */
 export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope {
   const level = storyLevelOf(target);
+  const trackKey = target.track ? titleKey(target.track) : null;
+  const albumKey = target.album ? titleKey(target.album) : null;
   const artist = sql`artist_id = ${artistId}::uuid`;
-  if (level === "track") {
-    const key = titleKey(target.track ?? "");
-    return {
-      level,
-      table: sql.raw("track_stories"),
-      where: sql`${artist} and track_key = ${key}`,
-      columns: sql.raw("artist_id, track_title, track_key, album_title"),
-      values: sql`${artistId}::uuid, ${target.track}, ${key}, ${target.album}`,
-    };
-  }
-  if (level === "album") {
-    const key = titleKey(target.album ?? "");
-    return {
-      level,
-      table: sql.raw("album_stories"),
-      where: sql`${artist} and album_key = ${key}`,
-      columns: sql.raw("artist_id, album_title, album_key"),
-      values: sql`${artistId}::uuid, ${target.album}, ${key}`,
-    };
-  }
+  const where =
+    level === "track"
+      ? sql`${artist} and track_key = ${trackKey}`
+      : level === "album"
+        ? sql`${artist} and track_key is null and album_key = ${albumKey}`
+        : sql`${artist} and track_key is null and album_key is null`;
   return {
     level,
-    table: sql.raw("artist_stories"),
-    where: artist,
-    columns: sql.raw("artist_id"),
-    values: sql`${artistId}::uuid`,
+    where,
+    columns: sql.raw("artist_id, track_title, track_key, album_title, album_key"),
+    values: sql`${artistId}::uuid, ${target.track}, ${trackKey}, ${target.album}, ${albumKey}`,
   };
 }

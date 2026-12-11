@@ -9,7 +9,7 @@ export interface Story {
   cta: { label: string; url: string } | null;
 }
 
-/** An `artist_stories` row, as the read query selects it. */
+/** An `stories` row, as the read query selects it. */
 export interface StoryRow {
   id: string;
   kind: string;

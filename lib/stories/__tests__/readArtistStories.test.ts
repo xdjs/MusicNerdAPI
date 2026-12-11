@@ -56,7 +56,9 @@ describe("readArtistStories", () => {
     execute.mockResolvedValueOnce([row(0)]).mockResolvedValueOnce([]);
     const view = await readArtistStories("a1", { track: "Bilongo", album: "Puerta del Sur" });
     expect(view).not.toHaveProperty("level");
-    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(/from track_stories/);
+    expect(renderSql(execute.mock.calls[0][0] as SQL).text).toMatch(
+      /from stories where .* and track_key = /,
+    );
   });
 
   it("falls back to the album, then the artist, when the track or album has no stories", async () => {
@@ -68,9 +70,9 @@ describe("readArtistStories", () => {
     const view = await readArtistStories("a1", { track: "Obscure B-side", album: "Rare LP" });
     expect(view.stories).toHaveLength(1);
     const tables = execute.mock.calls.slice(0, 3).map(([q]) => renderSql(q as SQL).text);
-    expect(tables[0]).toMatch(/from track_stories/);
-    expect(tables[1]).toMatch(/from album_stories/);
-    expect(tables[2]).toMatch(/from artist_stories/);
+    expect(tables[0]).toMatch(/from stories where .* and track_key = /);
+    expect(tables[1]).toMatch(/from stories where .* and track_key is null and album_key = /);
+    expect(tables[2]).toMatch(/from stories where .* and track_key is null and album_key is null /);
   });
 
   it("skips the album when only a track is given", async () => {
@@ -80,6 +82,6 @@ describe("readArtistStories", () => {
       .mockResolvedValueOnce([]);
     const view = await readArtistStories("a1", { track: "Bilongo", album: null });
     expect(view.stories).toHaveLength(1);
-    expect(renderSql(execute.mock.calls[1][0] as SQL).text).toMatch(/from artist_stories/);
+    expect(renderSql(execute.mock.calls[1][0] as SQL).text).toMatch(/and album_key is null /);
   });
 });

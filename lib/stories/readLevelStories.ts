@@ -17,12 +17,12 @@ export async function readLevelStories(
   artistId: string,
   target: StoryTarget,
 ): Promise<(StoryRow & { created_at: string })[]> {
-  const { table, where } = storyScopeOf(artistId, target);
+  const { where } = storyScopeOf(artistId, target);
   const rows = rowsOf(
     await db.execute(sql`
       select id, kind, headline, text, source_url, source_title, image_url,
         cta_label, cta_url, created_at
-      from ${table} where ${where} order by created_at desc`),
+      from stories where ${where} order by created_at desc`),
   ) as (StoryRow & { created_at: string })[];
   return rows.sort(compareStories);
 }
