@@ -25,6 +25,7 @@ The docs don't live in this repo. Document only what the code will actually do; 
 ## Code principles
 
 - **One exported function per file**, named after the file, with a test beside it in `__tests__/`. A constants or types module is the one exception.
+- **Open/closed (OCP):** extend, don't modify. Net new behaviour goes in a new lib file (a new function with its own test) that the existing code calls, not as new conditions and text added inline to an existing function (Sweetman, 2026-12-10; example: `lib/stories/generate/buildStoriesTask.ts`).
 - **TDD:** write the test, run it and **see it fail**, then write the minimum code to pass, then refactor.
 - **Flat responses:** `{ "status": "ok", ... }`, never a `data` wrapper. Errors: `{ "status": "error", "error": "<message>" }`.
 - **Validate input** with a `validate<Name>Body` / `validate<Name>Query` function that returns the parsed value or a 400 `NextResponse`.
