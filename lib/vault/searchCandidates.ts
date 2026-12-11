@@ -1,3 +1,4 @@
+import { searchEditorialCandidates } from "@/lib/search/searchEditorialCandidates";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { webSearch } from "@/lib/search/webSearch";
 import { inferTypeFromUrl } from "@/lib/sources/inferTypeFromUrl";
@@ -30,12 +31,16 @@ export async function searchCandidates(
     ),
   });
   const perQuery = await Promise.all(
-    plan.map(({ query }) =>
-      webSearch(query, {
+    plan.map(async ({ query, lane }) => {
+      if (lane === "editorial") {
+        const editorial = await searchEditorialCandidates(query);
+        if (editorial?.length) return editorial;
+      }
+      return webSearch(query, {
         maxResults: TAVILY_RESULTS_PER_QUERY,
         ...(run.requireComplete ? { throwOnError: true } : {}),
-      }),
-    ),
+      });
+    }),
   );
   const seeded = homepage ? [{ url: homepage, title: run.artistName, snippet: "" }] : [];
   if (homepage) {
@@ -47,8 +52,9 @@ export async function searchCandidates(
   const homepageKey =
     homepage && !parseMusicDestination(homepage) ? normalizeLoreDiscoveryUrl(homepage) : null;
   const byUrl = new Map<string, DiscoveryResult>();
-  const interleaved = Array.from({ length: TAVILY_RESULTS_PER_QUERY }, (_, rank) =>
-    perQuery.flatMap(hits => (hits[rank] ? [hits[rank]] : [])),
+  const interleaved = Array.from(
+    { length: Math.max(0, ...perQuery.map(hits => hits.length)) },
+    (_, rank) => perQuery.flatMap(hits => (hits[rank] ? [hits[rank]] : [])),
   ).flat();
   for (const hit of [...seeded, ...interleaved]) {
     if (!hit.url || !hit.title) continue;
