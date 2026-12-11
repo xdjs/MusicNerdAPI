@@ -7,10 +7,12 @@ import { storyPhotoOf } from "@/lib/stories/generate/storyPhotoOf";
 import { toNewStory } from "@/lib/stories/generate/toNewStory";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
 import { verifyStoryDrafts } from "@/lib/stories/generate/verifyStoryDrafts";
+import { storyLevelOf } from "@/lib/stories/storyLevelOf";
 
 /**
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
- * add the support story and add them to the artist's stories. Nothing is ever deleted: a failed run never blanks a profile.
+ * add the support story and add them to the stories of the artist, or of the track or album
+ * the research was about. Nothing is ever deleted: a failed run never blanks a profile.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -22,7 +24,12 @@ export async function checkStoriesPhase(
   artist: ArtistRow,
   state: StoriesJobState,
 ): Promise<SliceOutcome> {
-  const checked = orderStories(await verifyStoryDrafts(state.drafts, state.research.citations));
+  const target = state.research.target ?? { track: null, album: null };
+  const level = storyLevelOf(target);
+  const checked = orderStories(
+    await verifyStoryDrafts(state.drafts, state.research.citations),
+    level,
+  );
   if (!checked.length) {
     await saveStories(artist.id, job.id, null);
     return { done: true, progress: "No story passed its source check; kept the existing stories" };
@@ -39,7 +46,7 @@ export async function checkStoriesPhase(
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
-  const added = await saveStories(artist.id, job.id, stories);
+  const added = await saveStories(artist.id, job.id, stories, target);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,

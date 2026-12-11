@@ -38,7 +38,7 @@ describe("saveStories", () => {
     expect(added).toBe(1);
     const sql = statements();
     expect(sql.some(s => /delete/i.test(s.text))).toBe(false);
-    const inserts = sql.filter(s => s.text.startsWith("insert into artist_stories"));
+    const inserts = sql.filter(s => s.text.startsWith("insert into stories"));
     expect(inserts).toHaveLength(1);
     expect(inserts[0].params).toEqual(
       expect.arrayContaining(["a1", "artist", "https://a.example/2"]),
@@ -46,10 +46,10 @@ describe("saveStories", () => {
     expect(sql.at(-1)?.text).toMatch(/update artist_research_jobs set status = 'done'/);
   });
 
-  it("writes no position (stories are ordered by created_at, then kind)", async () => {
+  it("never reads or writes position", async () => {
+    execute.mockResolvedValueOnce([]);
     await saveStories("a1", "j1", [story("artist", "https://a.example/1")]);
-    const sql = statements();
-    expect(sql.every(s => !/position/.test(s.text))).toBe(true);
+    expect(statements().some(s => /position/.test(s.text))).toBe(false);
   });
 
   it("only finishes the job when there are no new stories", async () => {
@@ -57,5 +57,26 @@ describe("saveStories", () => {
     expect(statements().map(s => s.text)).toEqual([
       expect.stringMatching(/^update artist_research_jobs/),
     ]);
+  });
+
+  it("saves a track's stories in TV's shape, each with the track's key, kinds as written", async () => {
+    await saveStories(
+      "a1",
+      "j1",
+      [
+        story("artist", "https://a.example/1"),
+        story("track", "https://t.example/1"),
+        story("discovery", "https://b.example"),
+      ],
+      { track: "Bilongo", album: null },
+    );
+    const sql = statements();
+    expect(sql[0].text).toMatch(/from stories where artist_id = \$1::uuid and track_key = \$2/);
+    const inserts = sql.filter(s => s.text.startsWith("insert into stories"));
+    expect(
+      inserts.map(i => i.params.find(p => ["artist", "track", "discovery"].includes(p as string))),
+    ).toEqual(["artist", "track", "discovery"]);
+    for (const i of inserts)
+      expect(i.params).toEqual(expect.arrayContaining(["Bilongo", "bilongo"]));
   });
 });

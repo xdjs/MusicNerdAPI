@@ -1,7 +1,7 @@
 /** One story, as `GET /api/artist/{id}/stories` returns it. */
 export interface Story {
   id: string;
-  kind: "artist" | "discovery" | "support";
+  kind: "artist" | "album" | "track" | "discovery" | "support";
   headline: string;
   text: string;
   source: { url: string; title: string } | null;
@@ -9,7 +9,7 @@ export interface Story {
   cta: { label: string; url: string } | null;
 }
 
-/** An `artist_stories` row, as the read query selects it. */
+/** An `stories` row, as the read query selects it. */
 export interface StoryRow {
   id: string;
   kind: string;
@@ -22,7 +22,16 @@ export interface StoryRow {
   cta_url: string | null;
 }
 
-/** An artist's stories, newest first, and whether more are being generated. */
+/** Whose stories: the artist's, or one of their albums' or tracks'. */
+export type StoryLevel = "artist" | "album" | "track";
+
+/** What a read or generate request is about: a track and/or album title, or neither for the artist. */
+export interface StoryTarget {
+  track: string | null;
+  album: string | null;
+}
+
+/** The stories read, newest first, and whether more are being generated. */
 export interface StoriesView {
   generating: boolean;
   stories: Story[];

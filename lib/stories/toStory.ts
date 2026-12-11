@@ -1,7 +1,7 @@
 import type { Story, StoryRow } from "@/lib/stories/types";
 
 /**
- * An `artist_stories` row as the API returns it. The table's checks guarantee a
+ * An `stories` row as the API returns it. The table's checks guarantee a
  * source on artist and discovery stories and a button on support stories.
  *
  * @param row - The row.

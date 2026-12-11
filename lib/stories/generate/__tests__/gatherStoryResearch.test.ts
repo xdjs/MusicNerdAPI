@@ -46,4 +46,25 @@ describe("gatherStoryResearch", () => {
     expect(searchExa).toHaveBeenCalledTimes(2);
     expect(r.citations).toEqual([{ index: 1, ...page("https://a.com", "Bio Ritmo") }]);
   });
+
+  it("also searches for the track, and carries it in the research", async () => {
+    getArtistDoc.mockResolvedValue(undefined);
+    searchExa.mockResolvedValue([]);
+    const target = { track: "Bilongo", album: "Puerta del Sur" };
+    const r = await gatherStoryResearch("a1", "Bio Ritmo", target);
+    expect(searchExa).toHaveBeenCalledTimes(3);
+    expect(searchExa.mock.calls.map(([q]) => q)).toContainEqual(
+      expect.stringContaining('"Bilongo" "Bio Ritmo" song'),
+    );
+    expect(r.target).toEqual(target);
+  });
+
+  it("searches for the album when there is no track", async () => {
+    getArtistDoc.mockResolvedValue(undefined);
+    searchExa.mockResolvedValue([]);
+    await gatherStoryResearch("a1", "Bio Ritmo", { track: null, album: "Puerta del Sur" });
+    expect(searchExa.mock.calls.map(([q]) => q)).toContainEqual(
+      expect.stringContaining('"Puerta del Sur" "Bio Ritmo" album'),
+    );
+  });
 });

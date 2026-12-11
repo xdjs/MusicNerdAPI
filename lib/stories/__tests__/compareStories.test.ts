@@ -12,8 +12,20 @@ describe("compareStories", () => {
 
   it("orders stories added together artist, then discovery, then support", () => {
     const t = "2026-12-10T15:04:05Z";
-    const added = [at("support", t), at("discovery", t), at("artist", t)];
-    expect(added.sort(compareStories).map(s => s.kind)).toEqual(["artist", "discovery", "support"]);
+    const set = [at("support", t), at("discovery", t), at("artist", t)];
+    expect(set.sort(compareStories).map(s => s.kind)).toEqual(["artist", "discovery", "support"]);
+  });
+
+  it("orders a track's or album's stories as TV does: artist, track or album, discovery, support", () => {
+    const t = "2026-12-10T15:04:05Z";
+    const set = [at("support", t), at("discovery", t), at("track", t), at("artist", t)];
+    expect(set.sort(compareStories).map(s => s.kind)).toEqual([
+      "artist",
+      "track",
+      "discovery",
+      "support",
+    ]);
+    expect([at("discovery", t), at("album", t)].sort(compareStories)[0].kind).toBe("album");
   });
 
   it("compares Date values as well as strings", () => {

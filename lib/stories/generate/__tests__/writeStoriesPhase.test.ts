@@ -1,0 +1,34 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const m = vi.hoisted(() => ({ gather: vi.fn(), write: vi.fn(), save: vi.fn() }));
+vi.mock("@/lib/stories/generate/gatherStoryResearch", () => ({ gatherStoryResearch: m.gather }));
+vi.mock("@/lib/stories/generate/writeStoryDrafts", () => ({ writeStoryDrafts: m.write }));
+vi.mock("@/lib/research/saveJobProgress", () => ({ saveJobProgress: m.save }));
+const { writeStoriesPhase } = await import("@/lib/stories/generate/writeStoriesPhase");
+
+const artist = { id: "a1", name: "Bio Ritmo" } as never;
+const research = { artistName: "Bio Ritmo", lore: "", citations: [] };
+
+beforeEach(() => {
+  Object.values(m).forEach(f => f.mockReset());
+  m.gather.mockResolvedValue(research);
+  m.write.mockResolvedValue([]);
+});
+
+describe("writeStoriesPhase", () => {
+  it("researches the track the job was queued with, and saves the research for the check", async () => {
+    const target = { track: "Bilongo", album: null };
+    const job = { id: "j1", state: { target } } as never;
+    const out = await writeStoriesPhase(job, artist);
+    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target);
+    expect(m.save).toHaveBeenCalledWith("j1", 1, {
+      state: { phase: "check", research, drafts: [] },
+    });
+    expect(out.done).toBe(false);
+  });
+
+  it("researches the artist for a job with no target", async () => {
+    await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
+    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", { track: null, album: null });
+  });
+});

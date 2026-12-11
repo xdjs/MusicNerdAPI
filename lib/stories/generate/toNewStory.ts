@@ -9,7 +9,7 @@ import type { NewStory, StoryCitation, StoryDraft } from "@/lib/stories/generate
 /**
  * A checked draft as a story to save, or null when it has no photo: every story shows one
  * (Sweetman, 2026-12-09). The photo is the cited page's, copied to our storage. Failing that,
- * an artist story shows the artist's own photo and a discovery story its pick's; a discovery
+ * an artist, track or album story shows the artist's own photo and a discovery story its pick's; a discovery
  * story never shows the artist's photo (MNTV's did, about the wrong person).
  *
  * @param draft - The supported draft.
@@ -30,7 +30,7 @@ export async function toNewStory(
   const pick = draft.recommendedArtist;
   const found = pick ? await findArtistByName(pick) : null;
   const fallback =
-    draft.kind === "artist" ? artistPhoto : found ? await storyPhotoOf(found, artist.id) : null;
+    draft.kind !== "discovery" ? artistPhoto : found ? await storyPhotoOf(found, artist.id) : null;
   const imageUrl = copied ?? fallback;
   if (!imageUrl) return null;
   return {
