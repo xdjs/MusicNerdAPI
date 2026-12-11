@@ -11,9 +11,7 @@ import { getVaultSourcesByStatus } from "@/lib/vault/getVaultSourcesByStatus";
  * @param artistId - The artist.
  * @returns Every pending, approved and rejected URL, and the rejected ones on their own.
  */
-export async function readExistingUrls(
-  artistId: string,
-): Promise<{
+export async function readExistingUrls(artistId: string): Promise<{
   existingUrls: Set<string>;
   rejectedUrls: Set<string>;
   websiteDestinationKeys: Set<string>;
