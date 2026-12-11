@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvalidArtistSearchQueryError } from "@/lib/artistSearch/InvalidArtistSearchQueryError";
+import { ProviderIdentityConflictError } from "@/lib/artistSearch/ProviderIdentityConflictError";
 import { ProviderSearchUnavailableError } from "@/lib/artistSearch/ProviderSearchUnavailableError";
 
 const list = vi.hoisted(() => vi.fn());
@@ -41,10 +42,14 @@ describe("listArtistsHandler", () => {
     },
   );
 
-  it("answers 400 for an unsupported URL, 503 when providers are down, 500 otherwise", async () => {
+  it("answers 400 for an unsupported URL, 409 for a conflict, 503 when providers are down, 500 otherwise", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     list.mockRejectedValueOnce(new InvalidArtistSearchQueryError());
     expect((await get("?name=https://example.com")).status).toBe(400);
+    list.mockRejectedValueOnce(new ProviderIdentityConflictError());
+    const conflict = await get("?name=7DRT8Nq9pZ9HuwZTSS7L8v");
+    expect(conflict.status).toBe(409);
+    expect((await conflict.json()).error).toMatch(/conflicting saved profiles/);
     list.mockRejectedValueOnce(new ProviderSearchUnavailableError("deezer"));
     const down = await get("?name=x");
     expect(down.status).toBe(503);
