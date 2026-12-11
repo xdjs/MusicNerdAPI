@@ -1878,6 +1878,30 @@ describe("searchAndPopulateVault", () => {
     },
   );
 
+  it("skips an existing homepage reached through a redirect but saves same-site coverage", async () => {
+    const home = "https://grimes.com/";
+    const alias = "http://www.grimes.com/?utm_source=search";
+    const redirect = "https://example.com/grimes-home";
+    const interview = "https://grimes.com/interviews/new-record";
+    mockGetSources.mockImplementation(async (_id, status) =>
+      status === "approved" ? [{ url: home, type: "website", status }] : [],
+    );
+    mockWebSearch.mockResolvedValue([hit(alias), hit(redirect), hit(interview)]);
+    mockFetchPage.mockImplementation(async url => ({
+      ...goodPage,
+      resolvedUrl: url === redirect ? home : url,
+    }));
+    mockJudge.mockImplementation(
+      async (_anchor, pages) => new Map(pages.map((page: Cand) => [page.url, "about-artist"])),
+    );
+    const { searchAndPopulateVault } = await import("@/lib/vault/searchAndPopulateVault");
+    await searchAndPopulateVault("a1");
+    expect(mockFetchPage).not.toHaveBeenCalledWith(alias, expect.anything());
+    expect(mockInsert.mock.calls.map(([row]) => [row.url, row.type])).toEqual([
+      [interview, "interview"],
+    ]);
+  });
+
   it("keeps catalog profiles from a corroborated own page while preserving its editorial source", async () => {
     const home = "https://grimes.com/";
     const apple = "https://music.apple.com/us/artist/grimes/123";

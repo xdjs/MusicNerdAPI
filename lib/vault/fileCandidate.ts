@@ -1,3 +1,4 @@
+import { isSavedWebsiteDestination } from "@/lib/sources/websiteDestinationKey";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { isReservedHandle } from "@/lib/artists/isReservedHandle";
 import type { RelevanceVerdict } from "@/lib/relevance/types";
@@ -29,6 +30,10 @@ export async function fileCandidate(
   verdict: RelevanceVerdict | undefined,
 ): Promise<"stop" | void> {
   const { result, page } = candidate;
+  if (isSavedWebsiteDestination(result.url, run.websiteDestinationKeys)) {
+    run.counts.skipped++;
+    return;
+  }
   // Community-edited homepage relations must clear relevance before source or outbound adoption.
   if (
     result.type === "website" &&

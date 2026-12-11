@@ -1,3 +1,4 @@
+import { isSavedWebsiteDestination } from "@/lib/sources/websiteDestinationKey";
 import { isUnsafeUrl } from "@/lib/pages/isUnsafeUrl";
 import { isBlockedSourceHost } from "@/lib/sources/isBlockedSourceHost";
 import { isExcludedLoreDiscoveryUrl } from "@/lib/sources/isExcludedLoreDiscoveryUrl";
@@ -45,7 +46,10 @@ export function filterCandidates(
       continue;
     }
     const normalized = normalizeLoreDiscoveryUrl(result.url);
-    if (run.existingUrls.has(normalized)) {
+    if (
+      isSavedWebsiteDestination(result.url, run.websiteDestinationKeys) ||
+      run.existingUrls.has(normalized)
+    ) {
       if (rejectedUrls.has(normalized)) run.counts.rejectedSkips++;
       run.counts.skipped++;
       continue;
