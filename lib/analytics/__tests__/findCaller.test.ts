@@ -7,8 +7,13 @@ vi.mock("@/lib/oauth/findGrantByAccessToken", () => ({ findGrantByAccessToken: m
 vi.mock("@/lib/apiKeys/findUserIdByApiKey", () => ({ findUserIdByApiKey: m.key }));
 const { findCaller } = await import("@/lib/analytics/findCaller");
 
-const req = (token?: string) =>
-  new Request("https://api/x", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+const req = (token?: string, key?: string) =>
+  new Request("https://api/x", {
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(key ? { "x-api-key": key } : {}),
+    },
+  });
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -46,10 +51,15 @@ describe("findCaller", () => {
   });
 
   it("maps an API key to the user who made it", async () => {
-    expect(await findCaller(req("mn_key_abc"))).toBe("u3");
-    expect(m.key).toHaveBeenCalledWith("mn_key_abc");
+    expect(await findCaller(req(undefined, "mn_sk_abc"))).toBe("u3");
+    expect(m.key).toHaveBeenCalledWith("mn_sk_abc");
     expect(m.grant).not.toHaveBeenCalled();
     m.key.mockResolvedValueOnce(null);
-    expect(await findCaller(req("mn_key_old"))).toBeNull();
+    expect(await findCaller(req(undefined, "mn_sk_old"))).toBeNull();
+  });
+
+  it("records the access token's user when both are sent", async () => {
+    expect(await findCaller(req("a.b.c", "mn_sk_abc"))).toBe("u1");
+    expect(m.key).not.toHaveBeenCalled();
   });
 });

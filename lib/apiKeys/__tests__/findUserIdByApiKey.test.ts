@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.stubEnv("API_KEY_SECRET", "test-secret");
+
 const { client, db } = await vi.hoisted(async () => {
   const { createApiKeysDatabase } = await import("@/lib/apiKeys/__tests__/apiKeysDatabase");
   return createApiKeysDatabase();
@@ -18,7 +20,7 @@ describe("findUserIdByApiKey", () => {
     const userId = await seedUser(client);
     const { key, apiKey } = await createApiKey(userId, "k");
     expect(await findUserIdByApiKey(key)).toBe(userId);
-    expect(await findUserIdByApiKey("mn_key_unknown")).toBeNull();
+    expect(await findUserIdByApiKey("mn_sk_unknown")).toBeNull();
     await revokeApiKey(apiKey.id, userId);
     expect(await findUserIdByApiKey(key)).toBeNull();
   });

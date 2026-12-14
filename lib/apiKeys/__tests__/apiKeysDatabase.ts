@@ -3,8 +3,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "@/lib/db/schema";
 
 /**
- * An in-memory Postgres with `users` and `api_keys` as MusicNerdWeb's migration
- * 0072 creates it. Tests mock `@/lib/db/db` with the returned `db`.
+ * An in-memory Postgres with `users` and `api_keys` as MusicNerdDatabase's
+ * `api_keys` migration creates it. Tests mock `@/lib/db/db` with the returned `db`.
  *
  * @returns The PGlite client (to seed and close) and a Drizzle instance over it.
  */

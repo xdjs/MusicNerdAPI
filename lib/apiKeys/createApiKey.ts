@@ -3,7 +3,7 @@ import { generateApiKey } from "@/lib/apiKeys/generateApiKey";
 import type { ApiKey } from "@/lib/apiKeys/types";
 import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
-import { hashToken } from "@/lib/oauth/hashToken";
+import { hashApiKey } from "@/lib/apiKeys/hashApiKey";
 
 /**
  * Makes an API key for a user. Only its SHA-256 is stored, so this is the one
@@ -21,7 +21,7 @@ export async function createApiKey(
   const [row] = rowsOf(
     await db.execute(sql`
       insert into api_keys (user_id, name, key_hash)
-      values (${userId}::uuid, ${name}, ${hashToken(key)})
+      values (${userId}::uuid, ${name}, ${hashApiKey(key)})
       returning id, name, created_at`),
   ) as { id: string; name: string; created_at: string }[];
   return {

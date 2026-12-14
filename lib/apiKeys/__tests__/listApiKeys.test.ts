@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.stubEnv("API_KEY_SECRET", "test-secret");
+
 const { client, db } = await vi.hoisted(async () => {
   const { createApiKeysDatabase } = await import("@/lib/apiKeys/__tests__/apiKeysDatabase");
   return createApiKeysDatabase();

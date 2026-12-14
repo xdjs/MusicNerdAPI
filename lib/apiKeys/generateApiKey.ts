@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { API_KEY_PREFIX } from "@/lib/apiKeys/const";
 
 /**
- * A new API key: 32 random bytes in base64url behind `mn_key_`.
+ * A new API key: 32 random bytes in base64url behind `mn_sk_`.
  *
  * @returns The key.
  */
