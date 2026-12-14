@@ -18,7 +18,7 @@ describe("createApiKey", () => {
   it("returns the key once and stores only its HMAC-SHA256 under the server secret", async () => {
     const userId = await seedUser(client);
     const { key, apiKey } = await createApiKey(userId, "SleeveNote server");
-    expect(key).toMatch(/^mn_sk_/);
+    expect(key).toMatch(/^nerd_sk_/);
     expect(apiKey).toEqual({
       id: expect.any(String),
       name: "SleeveNote server",

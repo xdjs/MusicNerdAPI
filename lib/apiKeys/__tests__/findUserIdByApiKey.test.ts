@@ -20,7 +20,7 @@ describe("findUserIdByApiKey", () => {
     const userId = await seedUser(client);
     const { key, apiKey } = await createApiKey(userId, "k");
     expect(await findUserIdByApiKey(key)).toBe(userId);
-    expect(await findUserIdByApiKey("mn_sk_unknown")).toBeNull();
+    expect(await findUserIdByApiKey("nerd_sk_unknown")).toBeNull();
     await revokeApiKey(apiKey.id, userId);
     expect(await findUserIdByApiKey(key)).toBeNull();
   });

@@ -5,8 +5,8 @@ const req = (headers: Record<string, string>) => new Request("https://x/y", { he
 
 describe("getApiKey", () => {
   it("reads the x-api-key header, trimmed, in any case", () => {
-    expect(getApiKey(req({ "x-api-key": " mn_sk_abc " }))).toBe("mn_sk_abc");
-    expect(getApiKey(req({ "X-API-Key": "mn_sk_abc" }))).toBe("mn_sk_abc");
+    expect(getApiKey(req({ "x-api-key": " nerd_sk_abc " }))).toBe("nerd_sk_abc");
+    expect(getApiKey(req({ "X-API-Key": "nerd_sk_abc" }))).toBe("nerd_sk_abc");
   });
 
   it("is null when the header is missing or blank", () => {
@@ -15,6 +15,6 @@ describe("getApiKey", () => {
   });
 
   it("ignores a key sent as a Bearer token", () => {
-    expect(getApiKey(req({ Authorization: "Bearer mn_sk_abc" }))).toBeNull();
+    expect(getApiKey(req({ Authorization: "Bearer nerd_sk_abc" }))).toBeNull();
   });
 });

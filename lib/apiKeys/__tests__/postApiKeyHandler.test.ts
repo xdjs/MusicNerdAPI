@@ -9,7 +9,7 @@ const { postApiKeyHandler } = await import("@/lib/apiKeys/postApiKeyHandler");
 const req = (body: unknown) =>
   new Request("https://x/api/keys", { method: "POST", body: JSON.stringify(body) });
 const made = {
-  key: "mn_sk_x",
+  key: "nerd_sk_x",
   apiKey: { id: "k1", name: "srv", createdAt: "2026-12-10T21:00:00.000Z" },
 };
 

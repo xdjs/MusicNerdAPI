@@ -51,15 +51,15 @@ describe("findCaller", () => {
   });
 
   it("maps an API key to the user who made it", async () => {
-    expect(await findCaller(req(undefined, "mn_sk_abc"))).toBe("u3");
-    expect(m.key).toHaveBeenCalledWith("mn_sk_abc");
+    expect(await findCaller(req(undefined, "nerd_sk_abc"))).toBe("u3");
+    expect(m.key).toHaveBeenCalledWith("nerd_sk_abc");
     expect(m.grant).not.toHaveBeenCalled();
     m.key.mockResolvedValueOnce(null);
-    expect(await findCaller(req(undefined, "mn_sk_old"))).toBeNull();
+    expect(await findCaller(req(undefined, "nerd_sk_old"))).toBeNull();
   });
 
   it("records the access token's user when both are sent", async () => {
-    expect(await findCaller(req("a.b.c", "mn_sk_abc"))).toBe("u1");
+    expect(await findCaller(req("a.b.c", "nerd_sk_abc"))).toBe("u1");
     expect(m.key).not.toHaveBeenCalled();
   });
 });

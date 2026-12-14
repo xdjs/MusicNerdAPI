@@ -10,7 +10,7 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
  * Who is calling: a Privy access token in `Authorization: Bearer`, mapped to
  * the Music Nerd user. MusicNerdWeb's session cookie doesn't reach this
  * origin, so the browser sends the token instead (decided 2026-09-29). Without a
- * token, a live API key in `x-api-key` (`mn_sk_...`, for servers) acts as the user
+ * token, a live API key in `x-api-key` (`nerd_sk_...`, for servers) acts as the user
  * who made it; when both are sent, the token is used (decided 2026-12-11).
  *
  * @param request - The incoming request.

@@ -11,7 +11,7 @@ beforeEach(() => auth.mockReset());
 
 describe("authenticateKeyManager", () => {
   it("is a 403 for an API key, so a key can't manage keys", async () => {
-    const res = (await authenticateKeyManager(req({ "x-api-key": "mn_sk_abc" }))) as NextResponse;
+    const res = (await authenticateKeyManager(req({ "x-api-key": "nerd_sk_abc" }))) as NextResponse;
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
       status: "error",
@@ -29,7 +29,7 @@ describe("authenticateKeyManager", () => {
 
   it("uses the access token when a key is sent with it", async () => {
     auth.mockResolvedValueOnce({ userId: "u1" });
-    const both = req({ Authorization: "Bearer a.b.c", "x-api-key": "mn_sk_abc" });
+    const both = req({ Authorization: "Bearer a.b.c", "x-api-key": "nerd_sk_abc" });
     expect(await authenticateKeyManager(both)).toEqual({ userId: "u1" });
   });
 });
