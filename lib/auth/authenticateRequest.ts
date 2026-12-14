@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { findUserIdByApiKey } from "@/lib/apiKeys/findUserIdByApiKey";
-import { getApiKey } from "@/lib/apiKeys/getApiKey";
+import { getApiKeyUserId } from "@/lib/apiKeys/getApiKeyUserId";
 import { getBearerToken } from "@/lib/auth/getBearerToken";
 import { getUserByPrivyId } from "@/lib/auth/getUserByPrivyId";
 import { verifyPrivyAccessToken } from "@/lib/auth/verifyPrivyAccessToken";
@@ -25,8 +24,7 @@ export async function authenticateRequest(
     const user = privyUserId ? await getUserByPrivyId(privyUserId) : undefined;
     if (user) return { userId: user.id };
   } else {
-    const key = getApiKey(request);
-    const userId = key ? await findUserIdByApiKey(key) : null;
+    const userId = await getApiKeyUserId(request);
     if (userId) return { userId };
   }
   return NextResponse.json(

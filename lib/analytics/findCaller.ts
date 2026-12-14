@@ -1,5 +1,4 @@
-import { findUserIdByApiKey } from "@/lib/apiKeys/findUserIdByApiKey";
-import { getApiKey } from "@/lib/apiKeys/getApiKey";
+import { getApiKeyUserId } from "@/lib/apiKeys/getApiKeyUserId";
 import { getBearerToken } from "@/lib/auth/getBearerToken";
 import { getUserByPrivyId } from "@/lib/auth/getUserByPrivyId";
 import { verifyPrivyAccessToken } from "@/lib/auth/verifyPrivyAccessToken";
@@ -16,10 +15,7 @@ import { findGrantByAccessToken } from "@/lib/oauth/findGrantByAccessToken";
  */
 export async function findCaller(request: Request): Promise<string | null> {
   const token = getBearerToken(request);
-  if (!token) {
-    const key = getApiKey(request);
-    return key ? findUserIdByApiKey(key) : null;
-  }
+  if (!token) return getApiKeyUserId(request);
   if (token.split(".").length === 3) {
     const privyUserId = await verifyPrivyAccessToken(token);
     return privyUserId ? ((await getUserByPrivyId(privyUserId))?.id ?? null) : null;
