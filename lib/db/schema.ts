@@ -1046,6 +1046,153 @@ export const oauthTokens = pgTable(
   ],
 );
 
+// Generated query models from MusicNerdDatabase using drizzle-kit pull.
+// Migrations, grants and policy definitions live in MusicNerdDatabase.
+export const stories = pgTable("stories", {
+  id: uuid()
+    .default(sql`extensions.uuid_generate_v4()`)
+    .primaryKey()
+    .notNull(),
+  artistId: uuid("artist_id").notNull(),
+  kind: text().notNull(),
+  headline: text().notNull(),
+  text: text().notNull(),
+  sourceUrl: text("source_url"),
+  sourceTitle: text("source_title"),
+  imageUrl: text("image_url"),
+  ctaLabel: text("cta_label"),
+  ctaUrl: text("cta_url"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+    .default(sql`(now() AT TIME ZONE 'utc'::text)`)
+    .notNull(),
+  albumTitle: text("album_title"),
+  albumKey: text("album_key"),
+  trackTitle: text("track_title"),
+  trackKey: text("track_key"),
+}).enableRLS();
+
+export const musicRecordings = pgTable("music_recordings", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: text().notNull(),
+}).enableRLS();
+
+export const musicReleases = pgTable("music_releases", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  title: text().notNull(),
+}).enableRLS();
+
+export const recordingCredits = pgTable("recording_credits", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  recordingId: uuid("recording_id").notNull(),
+  artistId: uuid("artist_id"),
+  creditedAs: text("credited_as").notNull(),
+  role: text().notNull(),
+  roleAsPrinted: text("role_as_printed"),
+  position: integer(),
+  sourceUrl: text("source_url").notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+  validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true, mode: "string" }),
+}).enableRLS();
+
+export const recordingPlacements = pgTable(
+  "recording_placements",
+  {
+    service: text().notNull(),
+    trackId: text("track_id").notNull(),
+    recordingId: uuid("recording_id").notNull(),
+    releaseId: uuid("release_id"),
+    sourceUrl: text("source_url").notNull(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true, mode: "string" }),
+  },
+  table => [
+    primaryKey({
+      columns: [table.service, table.trackId],
+      name: "recording_placements_service_track_id_pk",
+    }),
+  ],
+).enableRLS();
+
+export const storyEditions = pgTable(
+  "story_editions",
+  {
+    storyId: uuid("story_id").notNull(),
+    format: text().notNull(),
+    headline: text().notNull(),
+    body: text().notNull(),
+    recordingId: uuid("recording_id"),
+    releaseId: uuid("release_id"),
+    sourceKind: text("source_kind").notNull(),
+    sourceId: uuid("source_id").notNull(),
+    sourceRevision: text("source_revision").notNull(),
+    excerpt: text().notNull(),
+    displayCleared: boolean("display_cleared").default(false).notNull(),
+    reviewDigest: text("review_digest"),
+    validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true, mode: "string" }),
+  },
+  table => [
+    primaryKey({
+      columns: [table.storyId, table.format],
+      name: "story_editions_story_id_format_pk",
+    }),
+  ],
+).enableRLS();
+
+export const storyFactVersions = pgTable("story_fact_versions", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  factId: uuid("fact_id").notNull(),
+  revision: integer().notNull(),
+  artistId: uuid("artist_id").notNull(),
+  subjects: uuid()
+    .array()
+    .default(sql`'{}'::uuid[]`)
+    .notNull(),
+  recordingId: uuid("recording_id"),
+  releaseId: uuid("release_id"),
+  packet: jsonb().notNull(),
+  validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}).enableRLS();
+
+export const storyFactEvents = pgTable(
+  "story_fact_events",
+  {
+    factId: uuid("fact_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    ordinal: integer().notNull(),
+    artistId: uuid("artist_id").notNull(),
+    actorId: uuid("actor_id").notNull(),
+    action: text().notNull(),
+    note: text(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  table => [
+    primaryKey({
+      columns: [table.factId, table.ordinal],
+      name: "story_fact_events_fact_id_ordinal_pk",
+    }),
+  ],
+).enableRLS();
+
+export const storyFactAudits = pgTable("story_fact_audits", {
+  cohort: text().primaryKey().notNull(),
+  trials: integer().notNull(),
+  failures: integer().notNull(),
+  validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+}).enableRLS();
+
 // Relations, only where a migrated route reads with `db.query.<table>` and `with:`:
 // `getApprovedClaimByUserId` (user/has-claim) and `getPendingUGC` (pendingUGCCount).
 export const ugcresearchRelations = relations(ugcresearch, ({ one }) => ({
