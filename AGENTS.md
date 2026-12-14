@@ -22,6 +22,10 @@ The docs don't live in this repo. Document only what the code will actually do; 
 | `lib/<domain>/` | Business logic by domain: handlers (`get<Name>Handler`), `validate<Name>Body` / `validate<Name>Query` (Zod) |
 | `lib/networking/` | Shared HTTP helpers (`getCorsHeaders`) |
 
+## Database
+
+The API queries the Music Nerd database through drizzle-orm; it never changes the schema. Migrations live in [xdjs/MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase): merging there applies them to production and staging. A change that needs a new table or column ships as a MusicNerdDatabase PR first, then a PR here that updates `lib/db/schema.ts` by hand (until it is generated from MusicNerdDatabase) and uses it.
+
 ## Code principles
 
 - **One exported function per file**, named after the file, with a test beside it in `__tests__/`. A constants or types module is the one exception.
