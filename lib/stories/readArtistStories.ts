@@ -19,6 +19,15 @@ export async function readArtistStories(
   artistId: string,
   target: StoryTarget,
 ): Promise<StoriesView> {
+  // saveStories commits the new rows and job completion together. Check the job first
+  // so a commit during the story lookups keeps the caller polling for one more read.
+  const live = rowsOf(
+    await db.execute(sql`
+      select id from artist_research_jobs
+      where artist_id = ${artistId}::uuid and kind = ${STORIES_JOB_KIND}
+        and status in ('pending', 'running')
+      limit 1`),
+  );
   const levels: StoryTarget[] = [target];
   if (target.track && target.album) levels.push({ track: null, album: target.album });
   if (target.track || target.album) levels.push({ track: null, album: null });
@@ -27,13 +36,6 @@ export async function readArtistStories(
     if (rows.length) break;
     rows = await readLevelStories(artistId, next);
   }
-  const live = rowsOf(
-    await db.execute(sql`
-      select id from artist_research_jobs
-      where artist_id = ${artistId}::uuid and kind = ${STORIES_JOB_KIND}
-        and status in ('pending', 'running')
-      limit 1`),
-  );
   return {
     generating: live.length > 0,
     stories: rows.map(toStory),
