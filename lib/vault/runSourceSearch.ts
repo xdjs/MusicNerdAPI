@@ -72,11 +72,12 @@ export async function runSourceSearch(
     // Curated handles are at least as trustworthy as ones read off a page.
     run.verifiedHandles = new Set(fromMusicBrainz.handles);
 
-    const results = await searchCandidates(run, fromMusicBrainz.homepage);
+    const anchor = await buildArtistAnchor(run.artist, artistName);
+    if (outOfBudget(run, "anchored web search")) return run.saved;
+    const results = await searchCandidates(run, fromMusicBrainz.homepage, anchor.queryReleases);
     if (results.length === 0) {
       console.log(`[vaultWebSearch] Web search returned nothing for "${artistName}"`);
     }
-    const anchor = await buildArtistAnchor(run.artist, artistName);
     await processDiscoveryCandidates(run, results, rejectedUrls, anchor);
     await verifyAccountCandidates(run);
     await adoptFromHubs(run);

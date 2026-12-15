@@ -329,10 +329,8 @@ describe("searchAndPopulateVault", () => {
       .filter(([query]) => !query.includes("YouTube"))
       .map(c => c[0]);
     expect(queries).toHaveLength(5);
-    // The fifth asks a credits database. None of the editorial queries would
-    // ever return one, and for a producer or engineer that is where most of
-    // their actual work is recorded.
-    expect(queries).toContain('"Grimes" discogs credits');
+    // When Exa is unavailable, the fifth query falls back to Tavily.
+    expect(queries).toContain('"Grimes" musician interview magazine podcast');
 
     // Three quoted. Unquoted, a multi-word name matches each token
     // independently — which is exactly how "Black Dave" returns Dave the UK

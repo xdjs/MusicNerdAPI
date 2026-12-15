@@ -94,6 +94,7 @@ export type SearchRun = {
   saved: VaultSource[];
   /** Normalized URLs already in the vault (pending, approved or rejected), plus this run's candidates. */
   existingUrls: Set<string>;
+  publisherVideoQueued?: boolean;
   websiteDestinationKeys?: Set<string>;
   /** Handles proven to be this artist's, by MusicBrainz, a page title or their own page. */
   verifiedHandles: Set<string>;
@@ -103,6 +104,7 @@ export type SearchRun = {
   /** Account identities already checked; shares the ten-check cap across discovery rounds. */
   checkedAccountCandidates?: Set<string>;
   hubCandidates: HubCandidate[];
+  pressAccountLeads?: Set<string>;
   counts: { skipped: number; dropped: number; rejectedSkips: number };
   /** Columns still holding a discovery guess; a write that lands removes its column. */
   provisional: Set<string>;

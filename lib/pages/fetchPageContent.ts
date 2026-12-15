@@ -1,4 +1,5 @@
 import { BOT_USER_AGENT, DEFAULT_FETCH_TIMEOUT_MS, EXTRACT_MAX_CHARS } from "@/lib/pages/const";
+import { extractPublisherVideo } from "@/lib/pages/extractPublisherVideo";
 import { decodeEntities } from "@/lib/pages/decodeEntities";
 import { extractArticleLinks } from "@/lib/pages/extractArticleLinks";
 import { extractOgImage } from "@/lib/pages/extractOgImage";
@@ -46,6 +47,8 @@ export async function fetchPageContent(
     out.resolvedUrl = res.url || url;
     if (res.ok) {
       const html = await res.text();
+      const video = extractPublisherVideo(html, out.resolvedUrl);
+      if (video) out.publisherVideo = { ...video, title: decodeEntities(video.title) };
       out.podcastEpisode = extractPodcastEpisodeIdentity(out.resolvedUrl, html);
       const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
       if (titleMatch?.[1]) title = decodeEntities(titleMatch[1].trim());

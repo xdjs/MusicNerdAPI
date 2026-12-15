@@ -2,6 +2,7 @@ import {
   corroboratesArtistHomepage,
   websiteDestinationKey,
 } from "@/lib/sources/websiteDestinationKey";
+import { normalizeLoreDiscoveryUrl } from "@/lib/sources/normalizeLoreDiscoveryUrl";
 import { isMusicSource } from "@/lib/musicLinks/isMusicSource";
 import { nameIsAmbiguousInDirectory } from "@/lib/identity/nameIsAmbiguousInDirectory";
 import { inferTypeFromUrl } from "@/lib/sources/inferTypeFromUrl";
@@ -30,6 +31,10 @@ export async function saveCandidateSource(
   { result, page }: ReadCandidate,
   verdict: RelevanceVerdict | undefined,
 ): Promise<"stop" | void> {
+  if (/^[a-z0-9]{1,3}$/i.test(run.artistName.trim()) && verdict !== "about-artist") {
+    run.counts.dropped++;
+    return;
+  }
   const music = isMusicSource({
     ...result,
     podcastEpisodeKey: page.podcastEpisode?.podcastEpisodeKey,
@@ -112,6 +117,36 @@ export async function saveCandidateSource(
     });
     if (source) {
       recordSavedSource(run, source);
+      const video = page.publisherVideo;
+      // The publisher establishes the link, not the video's transcript or contents.
+      // A regular search hit takes precedence, even if rejected on that path.
+      if (
+        isVerified &&
+        !music &&
+        video &&
+        !run.publisherVideoQueued &&
+        nameAppearsIn(video.title, run.artistName, { requireFullName: true })
+      ) {
+        const videoKey = normalizeLoreDiscoveryUrl(video.url);
+        if (!run.existingUrls.has(videoKey) && !outOfBudget(run, "publisher video review")) {
+          run.existingUrls.add(videoKey);
+          const lead = await insertVaultSource({
+            artistId: run.artistId,
+            url: video.url,
+            title: video.title,
+            type: "video",
+            status: "pending",
+            extractedText: null,
+            ogImage: null,
+            snippet: "Video embedded by the publisher. Transcript not verified.",
+            publishedAt: null,
+          });
+          if (lead) {
+            run.publisherVideoQueued = true;
+            recordSavedSource(run, lead);
+          }
+        }
+      }
       const key = officialHomepage ? websiteDestinationKey(result.url) : null;
       if (key) run.websiteDestinationKeys?.add(key);
     }

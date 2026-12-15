@@ -1,3 +1,5 @@
+import { isResearchArchiveUrl } from "@/lib/vault/isResearchArchiveUrl";
+import { queuePressAccountReview } from "@/lib/vault/queuePressAccountReview";
 import { isSavedWebsiteDestination } from "@/lib/sources/websiteDestinationKey";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { isReservedHandle } from "@/lib/artists/isReservedHandle";
@@ -32,6 +34,12 @@ export async function fileCandidate(
   const { result, page } = candidate;
   if (isSavedWebsiteDestination(result.url, run.websiteDestinationKeys)) {
     run.counts.skipped++;
+    return;
+  }
+  if (isResearchArchiveUrl(result.url)) {
+    if (verdict === "about-artist" || verdict === "lists-artist")
+      for (const link of page.links ?? []) run.indexLinks.add(link);
+    run.counts.dropped++;
     return;
   }
   // Community-edited homepage relations must clear relevance before source or outbound adoption.
@@ -100,5 +108,7 @@ export async function fileCandidate(
     run.counts.skipped++;
     return;
   }
+  if (verdict === "about-artist" && page.status === 200 && page.outboundLinks?.length)
+    await queuePressAccountReview(run, page.outboundLinks);
   return saveCandidateSource(run, candidate, verdict);
 }

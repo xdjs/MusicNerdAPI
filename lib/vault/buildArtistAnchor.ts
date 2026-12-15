@@ -20,7 +20,7 @@ import { getSpotifyHeaders } from "@/lib/spotify/getSpotifyHeaders";
 export async function buildArtistAnchor(
   artist: Record<string, unknown>,
   artistName: string,
-): Promise<ArtistAnchor & { catalog: string[]; identifiers: string[] }> {
+): Promise<ArtistAnchor & { catalog: string[]; identifiers: string[]; queryReleases: string[] }> {
   const spotifyId = typeof artist.spotify === "string" ? artist.spotify : "";
   const groupsPromise =
     typeof artist.discogs === "string"
@@ -54,6 +54,7 @@ export async function buildArtistAnchor(
   return {
     name: artistName,
     catalog: [...catalog.topTracks, ...catalog.releases],
+    queryReleases: catalog.releases,
     identifiers,
     ...(catalogSources.length ? { catalogSources } : {}),
     ...(groups.length ? { groups } : {}),
