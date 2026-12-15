@@ -1,3 +1,6 @@
+import { publicStorySourceSql } from "./publicStorySourceSql";
+import { groupedRowSchema } from "./schemas";
+import { titleKey } from "./titleKey";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
@@ -11,18 +14,39 @@ import type { StoryRow, StoryTarget } from "@/lib/stories/types";
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null.
+ * @param context - Additional title levels to read in the same statement for grouped callers.
  * @returns The rows.
  */
 export async function readLevelStories(
   artistId: string,
   target: StoryTarget,
-): Promise<(StoryRow & { created_at: string })[]> {
-  const { where } = storyScopeOf(artistId, target);
+  context?: StoryTarget[],
+): Promise<
+  (StoryRow & { created_at: string; track_key?: string | null; album_key?: string | null })[]
+> {
+  const scope = storyScopeOf(artistId, target);
+  const match =
+    context && target.track && target.album
+      ? sql`${scope.where} and (album_key is null or album_key = ${titleKey(target.album)})`
+      : scope.where;
+  const where = context?.length
+    ? sql`(${sql.join(
+        [match, ...context.map(t => storyScopeOf(artistId, t).where)].map(w => sql`(${w})`),
+        sql` or `,
+      )})`
+    : match;
   const rows = rowsOf(
     await db.execute(sql`
       select id, kind, headline, text, source_url, source_title, image_url,
-        cta_label, cta_url, created_at
-      from stories where ${where} order by created_at desc`),
-  ) as (StoryRow & { created_at: string })[];
-  return rows.sort(compareStories);
+        cta_label, cta_url, created_at${context ? sql`, track_key, album_key` : sql``}
+      from stories where ${where} and ${publicStorySourceSql()} order by created_at desc`),
+  );
+  if (context)
+    return rows
+      .flatMap(row => {
+        const parsed = groupedRowSchema.safeParse(row);
+        return parsed.success ? [parsed.data] : [];
+      })
+      .sort(compareStories);
+  return (rows as (StoryRow & { created_at: string })[]).sort(compareStories);
 }
