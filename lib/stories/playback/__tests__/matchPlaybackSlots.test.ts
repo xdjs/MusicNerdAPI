@@ -53,3 +53,13 @@ it("achieves the largest first round on all 512 three-kind, three-source invento
     }
   }
 });
+it("distinguishes support links when a source is absent", () => {
+  const support = {
+    kind: "support" as const,
+    id: "s1",
+    source: null,
+    cta: { label: "Tour", url: "https://label.example/show" },
+  };
+  const another = { ...support, id: "s2" };
+  expect(matchPlaybackSlots([support, another], ["support", "support"], 2)).toEqual([support]);
+});

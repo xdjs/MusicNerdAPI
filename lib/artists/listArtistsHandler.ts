@@ -1,3 +1,4 @@
+import { resolveTrackArtists } from "./resolveTrackArtists";
 import { NextResponse } from "next/server";
 import { InvalidArtistSearchQueryError } from "@/lib/artistSearch/InvalidArtistSearchQueryError";
 import { ProviderIdentityConflictError } from "@/lib/artistSearch/ProviderIdentityConflictError";
@@ -19,6 +20,8 @@ export async function listArtistsHandler(request: Request): Promise<Response> {
   const fail = (status: number, error: string) =>
     NextResponse.json({ status: "error", error }, { status, headers });
   const params = new URL(request.url).searchParams;
+  if ([...params.keys()].some(key => /^(apple|deezer|spotify)(Artist|Track)$/i.test(key)))
+    return resolveTrackArtists(params);
   const name = params.get("name")?.trim() ?? "";
   if (!name || name.length > MAX_NAME_LENGTH) return fail(400, "name is required");
   try {

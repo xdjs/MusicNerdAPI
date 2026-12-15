@@ -1,7 +1,11 @@
 import { expect, it, vi } from "vitest";
-import { readArtistStories } from "../readArtistStories";
+import { readGroupedTitles } from "../read/readGroupedTitles";
+import { readQuerySchema } from "../read/schemas";
+vi.mock("../read/hasStoryReviews", () => ({ hasStoryReviews: async () => false }));
 const execute = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/db/db", () => ({ db: { execute } }));
+vi.mock("@/lib/db/db", () => ({
+  db: { execute, transaction: (run: (tx: unknown) => unknown) => run({ execute }) },
+}));
 
 it("drops one malformed row without dropping a sibling or exposing raw columns", async () => {
   const ok = {
@@ -26,7 +30,7 @@ it("drops one malformed row without dropping a sibling or exposing raw columns",
       { ...ok, id: "d", source_url: null, text: "Uncited" },
       ok,
     ]);
-  const result = await readArtistStories("a", { track: null, album: null }, "scope");
+  const result = await readGroupedTitles("a", readQuerySchema.parse({ groupBy: "scope" }));
   expect(result.stories).toMatchObject({ track: [], album: [], artist: [{ id: "a" }] });
   expect(JSON.stringify(result)).not.toMatch(/private|article_id|track_key/);
 });

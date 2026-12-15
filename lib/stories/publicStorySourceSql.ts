@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { publicSocialPostSql } from "@/lib/sourcePublication/publicSocialPostSql";
 import { publicVaultSourceSql } from "@/lib/sourcePublication/publicVaultSourceSql";
-import { storyPageSql } from "./storyPageSql";
+import { storyPageSql } from "./read/storyPageSql";
 
 /**
  * Stories keep a citation URL, not a source ID. Public web links can stand alone.

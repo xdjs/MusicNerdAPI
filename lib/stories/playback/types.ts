@@ -1,3 +1,4 @@
+import type { Story } from "../types";
 import type { z } from "zod";
 import type { playbackSchema, editionSchema, playbackSourceSchema } from "./schemas";
 
@@ -35,3 +36,8 @@ export type VerifiedEdition = {
 
 export type EditionRow = z.infer<typeof editionSchema>;
 export type PlaybackSource = z.infer<typeof playbackSourceSchema>;
+
+export type StorySelection<K extends Story["kind"] = Story["kind"]> = Pick<
+  PlaybackRequest,
+  "discovery" | "format" | "limit" | "fallback" | "seen" | "includeCredit" | "requireImage"
+> & { kinds: readonly K[] };

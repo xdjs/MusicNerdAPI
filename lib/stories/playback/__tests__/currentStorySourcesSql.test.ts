@@ -62,3 +62,10 @@ it("returns a bounded original page heading independently of the cited body", ()
   expect(q).toMatch(/left\(v\.title,\s*1000\) as heading/i);
   expect(q).toMatch(/null::text as heading/i);
 });
+it("resolves inherited links through a scoped check without reading a contributor identity", () => {
+  const q = new PgDialect().sqlToQuery(currentStorySourcesSql([artistId], [source.id])).sql;
+  expect(q).toContain("musicnerd_private.story_inherited_link(v.artist_id,v.id)");
+  expect(q).not.toContain("actor_user_id");
+  expect(q).toContain("v.status='approved'");
+  expect(q).toContain("v.publication='inherit'");
+});

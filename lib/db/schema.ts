@@ -1074,6 +1074,7 @@ export const stories = pgTable("stories", {
 export const musicRecordings = pgTable("music_recordings", {
   id: uuid().defaultRandom().primaryKey().notNull(),
   title: text().notNull(),
+  primaryArtistIds: uuid("primary_artist_ids").array(),
 }).enableRLS();
 
 export const musicReleases = pgTable("music_releases", {
@@ -1118,6 +1119,23 @@ export const recordingPlacements = pgTable(
     }),
   ],
 ).enableRLS();
+
+export const recordingArtistLinks = pgTable("recording_artist_links", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  service: text().notNull(),
+  trackId: text("track_id").notNull(),
+  serviceArtistId: text("service_artist_id").notNull(),
+  artistId: uuid("artist_id").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  sourceRevision: text("source_revision").notNull(),
+  billingRevision: text("billing_revision").notNull(),
+  reviewerId: uuid("reviewer_id").notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+  validUntil: timestamp("valid_until", { withTimezone: true, mode: "string" }).notNull(),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true, mode: "string" }),
+}).enableRLS();
 
 export const storyEditions = pgTable(
   "story_editions",

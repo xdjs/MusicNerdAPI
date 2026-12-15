@@ -1,3 +1,4 @@
+import { id } from "./packetSchemas";
 import { NextResponse } from "next/server";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { filtersSchema, reviewInputSchema } from "./schemas";
@@ -18,10 +19,13 @@ function failure(status = 400) {
 }
 
 /** Validate only the requested scope or the action. Authority comes from auth. */
-export async function validateFactReview(request: Request) {
+export async function validateFactReview(request: Request, artistId: string) {
   const params = new URL(request.url).searchParams;
+  if (!id.safeParse(artistId).success) return failure();
+  if (params.has("artistId")) return failure();
   if (request.method === "GET") {
     if ([...params.keys()].some(key => params.getAll(key).length !== 1)) return failure();
+    params.set("artistId", artistId);
     const parsed = filtersSchema.safeParse(Object.fromEntries(params));
     return parsed.success ? { method: "GET" as const, value: parsed.data } : failure();
   }
@@ -52,7 +56,9 @@ export async function validateFactReview(request: Request) {
     const value = JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, bytes)),
     );
-    const parsed = reviewInputSchema.safeParse(value);
+    if (!value || typeof value !== "object" || Array.isArray(value) || "artistId" in value)
+      return failure();
+    const parsed = reviewInputSchema.safeParse({ ...value, artistId });
     return parsed.success ? { method: "POST" as const, value: parsed.data } : failure();
   } catch {
     return failure();

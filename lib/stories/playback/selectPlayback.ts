@@ -1,39 +1,27 @@
+import { playbackCoverage } from "./playbackCoverage";
 import { matchPlaybackSlots } from "./matchPlaybackSlots";
-import type { PlaybackKind, PlaybackRequest, Subject, VerifiedEdition } from "./types";
+import type { Story } from "../types";
+import type { ReadCard } from "../read/types";
+import type { StorySelection, Subject, VerifiedEdition } from "./types";
 
 /** Scope before presentation. A missing recording stays missing after filling its slot. */
-export function selectPlayback(
-  input: PlaybackRequest,
+export function selectPlayback<K extends Story["kind"]>(
+  input: StorySelection<K>,
   subject: Subject,
-  editions: VerifiedEdition[],
+  editions: (VerifiedEdition | ReadCard)[],
 ) {
-  const { artistIds, match, recordingId, releaseId } = subject;
-  const inventory = editions.filter(e => {
-    if (!artistIds.includes(e.card.artistId) || match === "conflict" || match === "unresolved")
-      return false;
-    if (e.card.scope === "recording") return !!recordingId && e.recordingId === recordingId;
-    if (e.card.scope === "release") return !!releaseId && e.releaseId === releaseId;
-    return (
-      e.card.kind === "artist" || (e.card.kind === "discovery" && input.discovery === "artist")
-    );
-  });
-  function state(kind: PlaybackKind) {
-    const exact = kind === "track" || (kind === "discovery" && input.discovery === "direct");
-    if (!artistIds.length || (exact && !recordingId) || (kind === "album" && !releaseId))
-      return "unresolved";
-    return inventory.some(e => e.card.kind === kind) ? "available" : "missing";
-  }
-  const coverage = input.kinds.map(kind => ({ kind, state: state(kind) }));
+  const { artistIds, match, recordingId } = subject;
+  const { inventory, coverage } = playbackCoverage(input, subject, editions);
   const eligible = inventory.filter(
     e =>
       e.format === input.format &&
       (!input.requireImage || e.card.imageUrl) &&
       !input.seen.includes(e.card.id),
   );
-  const stories: VerifiedEdition["card"][] = [];
+  const stories: Story[] = [];
   const cards = eligible.map(e => e.card);
   for (let round = 0; round < input.limit; round++) {
-    const slots: PlaybackKind[] = [];
+    const slots: Story["kind"][] = [];
     let substituted = false;
     for (const slot of coverage) {
       if (slot.state === "available") slots.push(slot.kind);

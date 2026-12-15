@@ -53,6 +53,7 @@ export async function selectFactRows(tx: Pick<TransactionDb, "execute">, q: Quer
        where b.role='primary' and b.artist_id=v.artist_id and b.reviewed_at<=now()
          and b.valid_until>now() and b.withdrawn_at is null and p.reviewed_at<=now()
          and p.valid_until>now() and p.withdrawn_at is null
+         and musicnerd_private.story_billing_complete(p.recording_id)
          and (p.recording_id=v.recording_id or p.release_id=v.release_id)))) as "scopeActive",
     coalesce((select max(e.ordinal) from story_fact_events e where e.fact_id=v.fact_id),0) as "eventCount",
     act.action as decision,act.version_id as "decisionVersion",
@@ -82,7 +83,8 @@ export async function selectFactRows(tx: Pick<TransactionDb, "execute">, q: Quer
     and c.id::text=v.packet#>>'{entry,creditId}' and c.reviewed_at<=now() and c.valid_until>now() and c.withdrawn_at is null
    and (v.packet#>>'{evidence,type}'='vault' or exists(select 1 from recording_placements link
      where link.recording_id=c.recording_id and link.source_url=c.source_url and link.reviewed_at<=now()
-     and link.valid_until>now() and link.withdrawn_at is null))
+     and link.valid_until>now() and link.withdrawn_at is null
+     and musicnerd_private.story_billing_complete(link.recording_id)))
  where ${scope(q)}
    and not exists(select 1 from story_fact_versions newer where newer.fact_id=v.fact_id and newer.revision>v.revision)
  order by ${q.scope === "playback" ? sql`v.created_at desc,` : sql``} v.fact_id desc limit ${limit + 1}`),

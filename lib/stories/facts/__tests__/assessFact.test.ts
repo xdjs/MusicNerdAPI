@@ -90,3 +90,32 @@ it("a dispute or withdrawal pauses even a high-confidence fact across rewrites",
     ).toMatchObject({ state: "pending", reason: "prior_hold" });
   }
 });
+it("checks the full and compact versions against the same title and scope rules", () => {
+  const url = "https://www.instagram.com/p/Abc12/";
+  const meta = { sourceKind: "social", attribution: "shared_caption" } as const;
+  const page = { ...current, ...meta, url };
+  const edited = { ...draft, ...meta, sourceUrl: url };
+  const revised = {
+    ...row,
+    packet: {
+      ...packet,
+      draft: edited,
+      compact: { headline: "“Blue River”", body: "They kept the first take." },
+    },
+    decision: "approve",
+    decisionVersion: versionId,
+    eventCount: 1,
+  };
+  expect(assessFact(revised, page)?.edition?.card.headline).toBe("The first take");
+  for (const body of [
+    "Day One says this was a first.",
+    "A ‘perfect’ first take.",
+    "Listen to Blue River now.",
+  ]) {
+    const invalid = {
+      ...revised,
+      packet: { ...revised.packet, compact: { ...revised.packet.compact, body } },
+    };
+    expect(assessFact(invalid, page)?.edition, body).toBeNull();
+  }
+});

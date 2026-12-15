@@ -20,7 +20,7 @@ async function list(f: unknown) {
     .fn()
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([f])
-    .mockResolvedValueOnce([current]);
+    .mockResolvedValueOnce([{ ...current, proofKey: row.id }]);
   return (await loadStoryInventory({ execute }, context)).editions;
 }
 

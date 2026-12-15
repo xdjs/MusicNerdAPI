@@ -20,14 +20,14 @@ const failure = (status: keyof typeof errors) =>
   NextResponse.json({ status: "error", error: errors[status] }, { status, headers });
 
 /** Keep proof packets, internal errors and reporter identities off the wire. */
-export async function factReviewHandler(request: Request) {
+export async function factReviewHandler(request: Request, artistId: string) {
   try {
     const auth = await authenticateReviewer(request);
     if (auth instanceof NextResponse) {
       auth.headers.set("Cache-Control", "private, no-store");
       return auth;
     }
-    const input = await validateFactReview(request);
+    const input = await validateFactReview(request, artistId);
     if (input instanceof NextResponse) return input;
     const result =
       input.method === "GET"

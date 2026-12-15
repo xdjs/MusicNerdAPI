@@ -13,7 +13,10 @@ it("isolates malformed records and binds each edition to its own current source"
   const execute = vi
     .fn()
     .mockResolvedValueOnce([{}, approved, { ...approved, sourceId: artistId }])
-    .mockResolvedValueOnce([{ id: "bad" }, source]);
+    .mockResolvedValueOnce([
+      { id: "bad" },
+      { ...source, proofKey: edition.storyId + ":" + edition.format },
+    ]);
   const rows = await loadPlaybackEditions({ execute }, subject);
   expect(rows).toHaveLength(1);
   expect(rows[0].card.id).toBe(edition.storyId);

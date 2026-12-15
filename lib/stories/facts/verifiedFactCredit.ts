@@ -24,6 +24,7 @@ export function verifiedFactCredit(f: FactRow, current: unknown) {
     const source = playbackSourceSchema.safeParse(current);
     if (!source.success) return null;
     const s = source.data;
+    // Match line breaks and the archive section separator used by loadPlaybackProofs.
     if (
       s.id !== proof.sourceId ||
       s.sourceKind !== "vault" ||
@@ -32,7 +33,9 @@ export function verifiedFactCredit(f: FactRow, current: unknown) {
       s.url !== entry.sourceUrl ||
       !isPlaybackSource(s) ||
       s.revision !== proof.revision ||
-      !s.document.split(/\r?\n/).some(line => line.trim() === roleAsPrinted + " " + creditedAs)
+      !s.document
+        .split(/[\n\u2029]/u)
+        .some(line => line.trim() === roleAsPrinted + " " + creditedAs)
     )
       return null;
   }

@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 import { validateFactReview } from "../validateFactReview";
 import { versionId, row } from "./fixture";
-const url = "https://music.example/api/stories/reviews";
+const url = "https://music.example/api/artist/fixture/stories/reviews";
 const review = {
-  artistId: row.artistId,
   versionId,
   eventCount: 1,
   action: "dispute",
@@ -16,10 +15,15 @@ const send = (body: unknown, ct = "application/json") =>
       body: JSON.stringify(body),
       headers: { "Content-Type": ct },
     }),
+    row.artistId,
   );
 it("rejects actor, score and replacement copy in review actions", async () => {
-  expect(await send(review)).toEqual({ method: "POST", value: review });
+  expect(await send(review)).toEqual({
+    method: "POST",
+    value: { ...review, artistId: row.artistId },
+  });
   for (const changes of [
+    { artistId: row.artistId },
     { userId: versionId },
     { note: " " },
     { eventCount: -1 },
@@ -34,10 +38,10 @@ it("rejects actor, score and replacement copy in review actions", async () => {
   expect(await send(review, "text/plain")).toMatchObject({ status: 415 });
 });
 it("a private listing takes only bounded filters with unambiguous keys", async () => {
-  const get = (q: string) => validateFactReview(new Request(url + "?" + q));
+  const get = (q: string) => validateFactReview(new Request(url + "?" + q), row.artistId);
   expect(await get("view=flagged&limit=2")).toEqual({
     method: "GET",
-    value: { view: "flagged", limit: 2 },
+    value: { artistId: row.artistId, view: "flagged", limit: 2 },
   });
   for (const q of [
     "userId=7",

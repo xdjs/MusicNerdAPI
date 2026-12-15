@@ -2,19 +2,23 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { readGroupedTitles } from "../read/readGroupedTitles";
+import { readQuerySchema } from "../read/schemas";
 import { readArtistStories } from "../readArtistStories";
 
-const local = vi.hoisted(() => ({ execute: vi.fn() }));
+const local = vi.hoisted(() => ({ execute: vi.fn(), transaction: vi.fn() }));
 vi.mock("@/lib/db/db", () => ({ db: local }));
 const pg = new PGlite();
 const artist = "10000000-0000-4000-8000-000000000001";
 const target = { track: "Song", album: "Album" };
-const grouped = () => readArtistStories(artist, target, "scope");
+const grouped = () =>
+  readGroupedTitles(artist, readQuerySchema.parse({ ...target, groupBy: "scope" }));
 const flat = () => readArtistStories(artist, target);
 beforeAll(async () => {
   await pg.exec(readFileSync(new URL("./stories1759.sql", import.meta.url), "utf8"));
   const db = drizzle(pg);
   local.execute.mockImplementation(db.execute.bind(db));
+  local.transaction.mockImplementation(db.transaction.bind(db));
   await pg.query(
     `insert into stories
     (artist_id,track_key,album_key,kind,headline,text,source_url,source_title)

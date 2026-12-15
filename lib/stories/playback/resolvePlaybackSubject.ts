@@ -7,13 +7,21 @@ function unknown(match: "conflict" | "unresolved"): Subject {
 
 /** A missing recording can still have an artist. A contradictory match cannot. */
 export function resolvePlaybackSubject(
-  request: PlaybackRequest,
+  request: Pick<PlaybackRequest, "artist" | "track">,
   aliases: unknown[],
   placements: unknown[],
 ): Subject {
   const identity = aliasRowsSchema.safeParse(aliases);
   if (!identity.success || identity.data.some(r => r.conflict)) return unknown("conflict");
   const artist = identity.data[0];
+  if (
+    artist?.recordingOnly &&
+    (!request.artist ||
+      !request.track ||
+      request.track.provider !== request.artist.provider ||
+      !placements.length)
+  )
+    return unknown("unresolved");
   if (request.artist && (!artist || !["manual", "high"].includes(artist.confidence)))
     return unknown("unresolved");
   if (!placements.length) {

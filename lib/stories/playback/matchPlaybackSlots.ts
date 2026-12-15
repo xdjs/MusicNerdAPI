@@ -1,20 +1,28 @@
 import { websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
-import type { PlaybackKind } from "./types";
+import type { Story } from "../types";
 
-type Option = { id: string; kind: PlaybackKind; source: { url: string } };
+type Option = {
+  id: string;
+  kind: Story["kind"];
+  source: { url: string } | null;
+  cta?: { url: string } | null;
+};
 
 /**
- * Match at most four requested slots to distinct pages. Prefer a free page;
+ * Match at most five requested slots to distinct pages. Prefer a free page;
  * move an earlier choice only if that lets another requested slot fit.
  * The returned references, URLs and proof are never rewritten.
  */
 export function matchPlaybackSlots<T extends Option>(
   cards: T[],
-  slots: PlaybackKind[],
+  slots: Story["kind"][],
   limit: number,
   prior: T[] = [],
 ): T[] {
-  const page = (card: T) => websiteDestinationKey(card.source.url) ?? card.source.url;
+  const page = (card: T) => {
+    const url = card.source?.url ?? card.cta?.url;
+    return url ? (websiteDestinationKey(url) ?? url) : "story:" + card.id;
+  };
   const used = new Set(prior.map(page));
   const ids = new Set(prior.map(card => card.id));
   const pool = cards.flatMap(card => {

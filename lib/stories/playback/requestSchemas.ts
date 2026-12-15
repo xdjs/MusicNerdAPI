@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 export const uuid = z.uuid().toLowerCase();
-const numeric = z.string().regex(/^[1-9][0-9]{0,19}$/);
+export const numeric = z.string().regex(/^[1-9][0-9]{0,19}$/);
+export const spotifyId = z.string().regex(/^[a-zA-Z0-9]{22}$/);
 const provider = z.discriminatedUnion("provider", [
   z.strictObject({ provider: z.literal("apple"), id: numeric }),
   z.strictObject({ provider: z.literal("deezer"), id: numeric }),
-  z.strictObject({ provider: z.literal("spotify"), id: z.string().regex(/^[a-zA-Z0-9]{22}$/) }),
+  z.strictObject({ provider: z.literal("spotify"), id: spotifyId }),
 ]);
 const artist = z.union([provider, z.strictObject({ provider: z.literal("musicnerd"), id: uuid })]);
 export const format = z.enum(["compact", "standard"]);
@@ -50,6 +51,7 @@ export const aliasRowsSchema = z
       artistId: uuid,
       confidence: z.string(),
       conflict: z.boolean(),
+      recordingOnly: z.boolean().optional(),
     }),
   )
   .max(1);

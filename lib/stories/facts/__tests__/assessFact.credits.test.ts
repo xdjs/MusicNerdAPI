@@ -71,3 +71,30 @@ it("offers the exact published support and work title in review but redacts them
   expect(assessFact(credit)?.credit).toHaveProperty("recordingTitle", row.subjectTitle);
   expect(assessFact({ ...credit, subjectTitle: null })?.credit).toBeNull();
 });
+
+it("keeps a literal byline in its own archive section bound to the exact source revision", () => {
+  const evidence = {
+    type: "vault",
+    sourceKind: "vault",
+    sourceId: current.id,
+    revision: current.revision,
+  };
+  const entry = { ...active, roleAsPrinted: "Prod. by", sourceUrl: current.url };
+  const fact = { ...credit, packet: { ...credit.packet, entry, evidence }, activeCredit: entry };
+  const page = (line: string) => ({
+    ...current,
+    document: "Blue River\u2029" + line + "\u2029More music",
+  });
+  const isolated = page("Prod. by K.");
+  expect(assessFact(fact, isolated)?.credit?.creditedAs).toBe("K.");
+  for (const other of [
+    page("Not Prod. by K."),
+    page("Prod. by K. and S."),
+    page("Prod. by\u2029K."),
+    page("Mixed by K."),
+    page(""),
+    { ...isolated, revision: "a".repeat(63) + "b" },
+  ]) {
+    expect(assessFact(fact, other)?.credit).toBeNull();
+  }
+});

@@ -2,9 +2,15 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { SQL } from "drizzle-orm";
 import { renderSql } from "@/lib/db/__tests__/renderSql";
 import { getArtistStoriesHandler } from "../getArtistStoriesHandler";
+vi.mock("../read/hasStoryReviews", () => ({ hasStoryReviews: async () => false }));
 
 const m = vi.hoisted(() => ({ execute: vi.fn(), artist: vi.fn() }));
-vi.mock("@/lib/db/db", () => ({ db: { execute: m.execute } }));
+vi.mock("@/lib/db/db", () => ({
+  db: {
+    execute: m.execute,
+    transaction: (run: (tx: unknown) => unknown) => run({ execute: m.execute }),
+  },
+}));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
 const id = "11991454-f9e1-4299-aa33-7dd85c8de5d3";
 const url = "http://localhost/api/artist/" + id + "/stories?";

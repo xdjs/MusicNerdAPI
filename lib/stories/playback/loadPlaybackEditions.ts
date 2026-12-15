@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { rowsOf } from "@/lib/db/rowsOf";
 import type { TransactionDb } from "@/lib/ownership/types";
-import { currentStorySourcesSql } from "./currentStorySourcesSql";
-import { editionSchema, playbackSourceSchema } from "./schemas";
+import { loadPlaybackProofs } from "./loadPlaybackProofs";
+import { editionSchema } from "./schemas";
 import { verifyEdition } from "./verifyEdition";
 import type { Subject, VerifiedEdition } from "./types";
 
@@ -29,6 +29,16 @@ export async function loadPlaybackEditions(
    from stories s join story_editions e on e.story_id=s.id
    where s.artist_id in (${artists}) and s.kind <> 'support'
      and not exists(select 1 from story_fact_versions f where f.fact_id=s.id)
+     -- An older manual card cannot bypass a versioned review by changing the prose or ID.
+     -- Match the ingestion rule on the same scope, source and exact passage, across revisions.
+     and not exists(select 1 from story_fact_versions v
+       where v.packet->>'type'='story'
+         and v.recording_id is not distinct from e.recording_id
+         and v.release_id is not distinct from e.release_id
+         and (e.recording_id is not null or e.release_id is not null or v.artist_id=s.artist_id)
+         and (v.packet#>>'{draft,sourceId}'=e.source_id::text or v.packet#>>'{draft,sourceUrl}'=s.source_url)
+         and btrim(regexp_replace(v.packet#>>'{draft,excerpt}','[[:space:]]+',' ','g'))
+              =btrim(regexp_replace(e.excerpt,'[[:space:]]+',' ','g')))
      and (e.recording_id is null or e.recording_id=${subject.recordingId}::uuid)
      and (e.release_id is null or e.release_id=${subject.releaseId}::uuid)
      and e.display_cleared and e.review_digest is not null and e.withdrawn_at is null and e.valid_until>now()
@@ -40,18 +50,19 @@ export async function loadPlaybackEditions(
     return item.success ? [item.data] : [];
   });
   if (!rows.length) return [];
-  const ids = [...new Set(rows.map(r => r.sourceId))];
-  const documents = rowsOf(await tx.execute(currentStorySourcesSql(subject.artistIds, ids)));
-  const sources = new Map(
-    documents.flatMap(d => {
-      const parsed = playbackSourceSchema.safeParse(d);
-      return parsed.success
-        ? [[parsed.data.sourceKind + ":" + parsed.data.id, parsed.data] as const]
-        : [];
-    }),
+  const sources = await loadPlaybackProofs(
+    tx,
+    subject.artistIds,
+    rows.map(r => ({
+      key: r.storyId + ":" + r.format,
+      id: r.sourceId,
+      kind: r.sourceKind,
+      mode: "edition",
+      fragment: r.excerpt,
+    })),
   );
   return rows.flatMap(r => {
-    const approved = verifyEdition(r, sources.get(r.sourceKind + ":" + r.sourceId));
+    const approved = verifyEdition(r, sources.get(r.storyId + ":" + r.format));
     return approved ? [approved] : [];
   });
 }

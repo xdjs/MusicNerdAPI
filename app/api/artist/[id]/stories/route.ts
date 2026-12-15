@@ -15,13 +15,14 @@ export async function OPTIONS() {
 }
 
 /**
- * An artist's stories (xdjs/MusicNerdWeb#1724): public, newest first, with whether more
- * are being generated. Pass `groupBy=scope` with optional `track` and `album` titles for three lists.
+ * Read saved stories by artist, optional titles or an exact recording. Recording requests
+ * include resolved identities and coverage before layout filters. Optional groupBy=scope
+ * returns track, album and artist lists. No research starts here.
  *
  * @param request - The request.
  * @param context - The route context.
  * @param context.params - Holds the artist `id`.
- * @returns `{ status: "ok", artistId, generating, stories }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, generating, stories }`, or 400 / 404 / 409 / 500 / 503.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   return getArtistStoriesHandler(request, (await context.params).id);

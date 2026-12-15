@@ -8,7 +8,7 @@ vi.mock("@/lib/auth/getUserByPrivyId", () => ({ getUserByPrivyId: lookup }));
 
 it("requires a verified session even when a general server credential has an owner", async () => {
   const request = (token = "") =>
-    new Request("https://music.example/api/stories/reviews", {
+    new Request("https://music.example/api/artist/fixture/stories/reviews", {
       headers: token ? { Authorization: "Bearer " + token } : {},
     });
   session.mockImplementation(async token => (token === "session" ? "signed-in" : null));

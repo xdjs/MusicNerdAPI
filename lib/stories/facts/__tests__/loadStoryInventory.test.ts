@@ -12,7 +12,7 @@ it("merges automatic cards into the same coverage lookup used by the research wo
     .fn()
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([row, credit])
-    .mockResolvedValueOnce([current]);
+    .mockResolvedValueOnce([{ ...current, proofKey: row.id }]);
   const result = await loadStoryInventory({ execute }, subject);
   expect(result.editions).toHaveLength(1);
   expect(result.credits).toHaveLength(1);

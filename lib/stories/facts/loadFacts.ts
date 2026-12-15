@@ -1,7 +1,5 @@
-import { rowsOf } from "@/lib/db/rowsOf";
 import type { TransactionDb } from "@/lib/ownership/types";
-import { currentStorySourcesSql } from "../playback/currentStorySourcesSql";
-import { playbackSourceSchema } from "../playback/schemas";
+import { loadPlaybackProofs } from "../playback/loadPlaybackProofs";
 import { assessFact } from "./assessFact";
 import { factSchema, cursorSchema } from "./schemas";
 import { selectFactRows, type Query } from "./selectFactRows";
@@ -15,39 +13,34 @@ export async function loadFacts(tx: Pick<TransactionDb, "execute">, q: Query) {
     const parsed = factSchema.safeParse(value);
     return parsed.success ? [parsed.data] : [];
   });
-  const sources = rows.flatMap(r =>
-    r.packet.type === "story"
-      ? [r.packet.draft.sourceId]
-      : r.packet.evidence.type === "vault"
-        ? [r.packet.evidence.sourceId]
-        : [],
-  );
-  const docs = sources.length
-    ? rowsOf(
-        await tx.execute(
-          currentStorySourcesSql([...new Set(rows.map(r => r.artistId))], [...new Set(sources)]),
-        ),
-      )
-    : [];
-  const originals = new Map(
-    docs.flatMap(d => {
-      const parsed = playbackSourceSchema.safeParse(d);
-      return parsed.success
-        ? [[parsed.data.sourceKind + ":" + parsed.data.id, parsed.data] as const]
-        : [];
-    }),
-  );
+  const needs: Parameters<typeof loadPlaybackProofs>[2] = [];
+  for (const { id: key, packet } of rows) {
+    if (packet.type === "story") {
+      const d = packet.draft;
+      needs.push({ key, id: d.sourceId, kind: d.sourceKind, mode: "story", fragment: d.excerpt });
+    } else if (packet.evidence.type === "vault") {
+      const { roleAsPrinted, creditedAs } = packet.entry;
+      needs.push({
+        key,
+        id: packet.evidence.sourceId,
+        kind: "vault",
+        mode: "line",
+        fragment: roleAsPrinted + " " + creditedAs,
+      });
+    }
+  }
+  const originals = await loadPlaybackProofs(tx, [...new Set(rows.map(r => r.artistId))], needs);
   const entries = rows.flatMap(row => {
-    const d =
-      row.packet.type === "story"
-        ? row.packet.draft
-        : row.packet.evidence.type === "vault"
-          ? row.packet.evidence
-          : null;
-    const result = assessFact(row, d ? originals.get(d.sourceKind + ":" + d.sourceId) : undefined);
+    const result = assessFact(row, originals.get(row.id));
     if (!result) return [];
     return [
-      { ...result, review: { ...result.review, ...(admin ? { lastReport: row.lastReport } : {}) } },
+      {
+        ...result,
+        review: {
+          ...result.review,
+          ...(admin ? { lastReport: row.lastReport } : {}),
+        },
+      },
     ];
   });
   return { entries, nextBefore };

@@ -1,15 +1,26 @@
-import type { PlaybackRequest, Subject } from "../playback/types";
+import { groupStoriesByScope } from "../read/groupStoriesByScope";
+import { playbackCoverage } from "../playback/playbackCoverage";
+import type { ReadCard } from "../read/types";
+import type { StorySelection, Subject } from "../playback/types";
 import { selectPlayback } from "../playback/selectPlayback";
 import type { loadStoryInventory } from "./loadStoryInventory";
 
 /** Never substitute a byline for a story in the coverage signal. */
 export function selectFactPlayback(
-  input: PlaybackRequest,
+  input: StorySelection & { groupBy?: "scope" },
   subject: Subject,
-  inventory: Awaited<ReturnType<typeof loadStoryInventory>>,
+  inventory: {
+    editions: ReadCard[];
+    credits: Awaited<ReturnType<typeof loadStoryInventory>>["credits"];
+  },
 ) {
-  const result = selectPlayback(input, subject, inventory.editions);
-  const missing = result.coverage.some(c => c.kind === "track" && c.state === "missing");
+  const selection = input.groupBy
+    ? playbackCoverage(input, subject, inventory.editions)
+    : selectPlayback(input, subject, inventory.editions);
+  const { coverage } = selection;
+  const stories =
+    "inventory" in selection ? groupStoriesByScope(selection.inventory, input) : selection.stories;
+  const missing = coverage.some(c => c.kind === "track" && c.state === "missing");
   const credit =
     missing && !input.requireImage && subject.match === "recording"
       ? (inventory.credits.find(
@@ -19,5 +30,5 @@ export function selectFactPlayback(
             !input.seen.includes(c.id),
         ) ?? null)
       : null;
-  return { ...result, ...(input.includeCredit ? { credit } : {}) };
+  return { stories, coverage, ...(input.includeCredit ? { credit } : {}) };
 }

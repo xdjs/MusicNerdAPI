@@ -1,43 +1,41 @@
+import { readGroupedTitles } from "./read/readGroupedTitles";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getArtistById } from "@/lib/artists/getArtistById";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
-import { readArtistStories } from "@/lib/stories/readArtistStories";
-import { validateStoriesQuery } from "@/lib/stories/validateStoriesQuery";
+import { readArtistStories } from "./readArtistStories";
+import { readRecordingStories } from "./read/readRecordingStories";
+import { validateStoriesQuery } from "./read/validateStoriesQuery";
 
-/**
- * `GET /api/artist/{id}/stories`: public. The artist's stories, newest first; with `track`
- * and/or `album` in the query, that track's or album's, falling back to the artist's.
- *
- * @param request - The request; its query may carry `track`, `album` and `groupBy=scope`.
- * @param id - The artist id from the path.
- * @returns `{ status: "ok", artistId, generating, stories }`, or 400 / 404 / 500.
- */
+/** Stories read. Reads never trigger generation. */
 export async function getArtistStoriesHandler(request: Request, id: string): Promise<NextResponse> {
   const headers = { ...getCorsHeaders(), "Cache-Control": "no-store" };
-  if (!z.string().uuid().safeParse(id).success)
-    return NextResponse.json(
-      { status: "error", error: "artistId must be a UUID" },
-      { status: 400, headers },
-    );
-  const parsed = validateStoriesQuery(new URL(request.url).searchParams);
-  if (parsed instanceof NextResponse) return parsed;
-  const { target, grouped } = parsed;
+  const fail = (status: number, error: string) =>
+    NextResponse.json({ status: "error", error }, { status, headers });
+  if (!z.string().uuid().safeParse(id).success) return fail(400, "artistId must be a UUID");
+  const params = new URL(request.url).searchParams;
+  const query = validateStoriesQuery(params);
+  if (query instanceof NextResponse) return query;
   try {
-    if (!(await getArtistById(id)))
-      return NextResponse.json(
-        { status: "error", error: "Artist not found" },
-        { status: 404, headers },
-      );
-    const view = grouped
-      ? await readArtistStories(id, target, "scope")
+    if (!(await getArtistById(id))) return fail(404, "Artist not found");
+    if (query.recording) {
+      const result = await readRecordingStories(id.toLowerCase(), query);
+      if (result.match === "unavailable") return fail(503, "Recording catalog unavailable");
+      if (result.match === "conflict") return fail(409, "Conflicting artist, recording or release");
+      if (result.match === "unresolved") return fail(404, "Recording or release not found");
+      return NextResponse.json({ status: "ok", ...result }, { headers });
+    }
+    if (query.groupBy) {
+      const view = await readGroupedTitles(id.toLowerCase(), query);
+      return NextResponse.json({ status: "ok", artistId: id, ...view }, { headers });
+    }
+    const target = { track: query.track, album: query.album };
+    const filtered = Array.from(params.keys()).some(k => k !== "track" && k !== "album");
+    const view = filtered
+      ? await readArtistStories(id, target, query)
       : await readArtistStories(id, target);
     return NextResponse.json({ status: "ok", artistId: id, ...view }, { headers });
-  } catch (e) {
-    console.error("[stories] read error:", e);
-    return NextResponse.json(
-      { status: "error", error: "Stories are temporarily unavailable" },
-      { status: 500, headers },
-    );
+  } catch {
+    return fail(500, "Stories are temporarily unavailable");
   }
 }

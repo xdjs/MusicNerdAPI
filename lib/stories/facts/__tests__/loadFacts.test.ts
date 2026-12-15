@@ -11,7 +11,7 @@ it("uses current evidence, avoids private fields and isolates a malformed saved 
   const execute = vi
     .fn()
     .mockResolvedValueOnce([{}, row, { ...credit, lastReport: "hidden" }])
-    .mockResolvedValueOnce([{}, current]);
+    .mockResolvedValueOnce([{}, { ...current, proofKey: row.id }]);
   const list = await loadFacts({ execute }, { scope: "playback", subject });
   expect(list.entries[0]?.edition?.card.text).toBe(row.packet.draft.body);
   expect(list.entries[1]?.credit?.roleAsPrinted).toBe("Producer");

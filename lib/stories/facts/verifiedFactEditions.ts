@@ -1,3 +1,6 @@
+import { storyEvidenceConflict } from "../evidence/storyEvidenceConflict";
+import { attributesSpeech } from "../research/attributesSpeech";
+import { isDiscoveryPair } from "../generate/isDiscoveryPair";
 import { namesArtist } from "../generate/namesArtist";
 import { isPlaybackSource } from "../playback/isPlaybackSource";
 import { playbackSourceSchema } from "../playback/schemas";
@@ -40,12 +43,20 @@ function story(f: FactRow, current: unknown): VerifiedEdition | null {
     relatedName &&
     (!namesArtist(d.excerpt, relatedName) ||
       !namesArtist(claim, relatedName) ||
-      relatedName.toLowerCase() === f.artistName.toLowerCase())
+      !isDiscoveryPair(f.artistName, relatedName, d.excerpt, recordingId ? "recording" : "artist"))
   )
     return null;
   if (
-    s.attribution !== "page" &&
-    /["“”]|\b(said|says|told|spoke|speaks|revealed|explains|sang|sings|singing)\b/iu.test(claim)
+    (s.attribution !== "page" && attributesSpeech(claim, f.subjectTitle)) ||
+    storyEvidenceConflict({
+      artists: [f.artistName],
+      document: d.excerpt,
+      headline,
+      text,
+      kind,
+      relatedName,
+      subject: f.subjectTitle,
+    })
   )
     return null;
   return {
