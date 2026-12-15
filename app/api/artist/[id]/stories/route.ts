@@ -16,7 +16,7 @@ export async function OPTIONS() {
 
 /**
  * An artist's stories (xdjs/MusicNerdWeb#1724): public, newest first, with whether more
- * are being generated; `track` and `album` in the query ask for that track's or album's.
+ * are being generated. Pass `groupBy=scope` with optional `track` and `album` titles for three lists.
  *
  * @param request - The request.
  * @param context - The route context.
