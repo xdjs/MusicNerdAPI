@@ -28,3 +28,13 @@ describe("isCitableSource", () => {
     expect(isCitableSource({ ...upload, extractedText: "  " })).toBe(false);
   });
 });
+
+it("does not cite a legacy artist profile even when extracted text exists", () => {
+  const extractedText = "Artist profile information. ".repeat(50);
+  expect(
+    isCitableSource({ url: "https://www.discogs.com/artist/537324-Too-Much-Joy", extractedText }),
+  ).toBe(false);
+  expect(
+    isCitableSource({ url: "https://www.youtube.com/watch?v=xfq8ThiVA3k", extractedText }),
+  ).toBe(true);
+});

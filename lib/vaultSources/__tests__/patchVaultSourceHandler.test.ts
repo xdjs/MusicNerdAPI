@@ -97,3 +97,19 @@ describe("patchVaultSourceHandler", () => {
     error.mockRestore();
   });
 });
+
+it("refuses to approve the old Too Much Joy profile as Lore without deleting its review record", async () => {
+  mock.validate.mockResolvedValue({
+    artistId: "a1",
+    userId: "u1",
+    sourceId: "s1",
+    claimId: "c1",
+    sourceUrl: "https://www.discogs.com/artist/537324-Too-Much-Joy",
+  });
+  const res = await call({ status: "approved", expectedStatus: "pending" });
+  expect(res.status).toBe(409);
+  expect(mock.status).not.toHaveBeenCalled();
+  expect(mock.refresh).not.toHaveBeenCalled();
+  expect((await call({ status: "rejected" })).status).toBe(200);
+  expect(mock.status).toHaveBeenCalledWith("s1", "rejected", { expectedStatus: undefined });
+});

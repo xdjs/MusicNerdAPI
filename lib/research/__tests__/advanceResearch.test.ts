@@ -51,6 +51,7 @@ describe("advanceResearch", () => {
         "spotify_match",
         "catalog_match",
         "unit_sync",
+        "stories_generate",
       ],
       artistId: "artist-1",
       excludeIds: ["x"],

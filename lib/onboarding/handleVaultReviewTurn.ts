@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { confirmOnboardingStep } from "@/lib/onboarding/confirmOnboardingStep";
 import { NARRATION, TURN_MESSAGES } from "@/lib/onboarding/const";
 import { emitStep } from "@/lib/onboarding/emitStep";
@@ -27,12 +28,14 @@ export async function* handleVaultReviewTurn(
   const { artistId } = ctx;
   if (!(yield* guardTurnStep(ctx, "vault", TURN_MESSAGES.notYet))) return;
   for (const decision of turn.decisions ?? []) {
-    if (!(await getVaultSourceByIdAndArtist(decision.sourceId, artistId))) continue;
+    const source = await getVaultSourceByIdAndArtist(decision.sourceId, artistId);
+    if (!source || (decision.status === "approved" && isLoreProfileDestination(source.url)))
+      continue;
     await updateVaultSourceStatus(decision.sourceId, decision.status);
   }
   for (const rawUrl of turn.addedUrls ?? []) {
     const url = normalizePublicUrl(rawUrl);
-    if (!url || isUnsafeUrl(url)) continue;
+    if (!url || isUnsafeUrl(url) || isLoreProfileDestination(url)) continue;
     try {
       const source = await insertVaultSource({
         artistId,

@@ -4,12 +4,15 @@ import {
   SEARCH_TIMEOUT_MS,
   searchArtistsCache,
 } from "@/lib/artistSearch/const";
+import { isOwnPageRequest } from "@/lib/artistSearch/isOwnPageRequest";
 import { InvalidArtistSearchQueryError } from "@/lib/artistSearch/InvalidArtistSearchQueryError";
 import { ProviderIdentityConflictError } from "@/lib/artistSearch/ProviderIdentityConflictError";
 import { ProviderSearchUnavailableError } from "@/lib/artistSearch/ProviderSearchUnavailableError";
 import { parseArtistSearchQuery } from "@/lib/artistSearch/parseArtistSearchQuery";
 import { searchArtists } from "@/lib/artistSearch/searchArtists";
 import { validateSearchArtistsBody } from "@/lib/artistSearch/validateSearchArtistsBody";
+import { withArtistIds } from "@/lib/artistSearch/withArtistIds";
+import type { SearchArtistResult } from "@/lib/artistSearch/types";
 import { withTimeout } from "@/lib/async/withTimeout";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 
@@ -32,8 +35,13 @@ export async function postSearchArtistsHandler(request: Request): Promise<Respon
     const cacheable = !parseArtistSearchQuery(query)?.includeNameResults;
     const cacheKey = `${query}|${[...bookmarkedIds].sort().join(",")}`;
     const cachedResult = cacheable ? searchArtistsCache.get(cacheKey) : undefined;
+    const respond = async (results: SearchArtistResult[]) =>
+      NextResponse.json(
+        { results: isOwnPageRequest(request) ? results : await withArtistIds(results) },
+        { headers },
+      );
     if (cachedResult && Date.now() - cachedResult.timestamp < SEARCH_CACHE_TTL_MS)
-      return NextResponse.json({ results: cachedResult.results }, { headers });
+      return respond(cachedResult.results);
 
     const results = await withTimeout(
       searchArtists(query, bookmarkedIds),
@@ -41,7 +49,7 @@ export async function postSearchArtistsHandler(request: Request): Promise<Respon
       "Search timeout",
     );
     if (cacheable) searchArtistsCache.set(cacheKey, { results, timestamp: Date.now() });
-    return NextResponse.json({ results }, { headers });
+    return respond(results);
   } catch (error) {
     if (
       error instanceof InvalidArtistSearchQueryError ||

@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { MIN_VERIFIED_TEXT } from "@/lib/sources/const";
 import { isGroundingRedirect } from "@/lib/sources/isGroundingRedirect";
 
@@ -21,7 +22,7 @@ export function isCitableSource(row: {
   filePath?: string | null;
   status?: string;
 }): boolean {
-  if (!row.url || isGroundingRedirect(row.url)) return false;
+  if (!row.url || isGroundingRedirect(row.url) || isLoreProfileDestination(row.url)) return false;
   // Owner uploads are not scraped navigation pages: short readable text still counts.
   if (row.filePath && row.status === "approved") return !!row.extractedText?.trim();
   return (row.extractedText?.length ?? 0) >= MIN_VERIFIED_TEXT;

@@ -24,6 +24,14 @@ describe("extractOgImage", () => {
     expect(extractOgImage('<meta property="og:image" content="/relative.jpg">')).toBeNull();
     expect(extractOgImage("<html></html>")).toBeNull();
   });
+
+  it("asks for an http image over https", () => {
+    expect(
+      extractOgImage(
+        '<meta property="og:image" content="http://static1.squarespace.com/a.jpg?format=1500w">',
+      ),
+    ).toBe("https://static1.squarespace.com/a.jpg?format=1500w");
+  });
 });
 
 it("prefers usable Open Graph and falls back to Twitter metadata", () => {

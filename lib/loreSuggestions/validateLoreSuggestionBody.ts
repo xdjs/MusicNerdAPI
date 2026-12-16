@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -25,7 +26,17 @@ const bodySchema = z.object({
  */
 export function validateLoreSuggestionBody(body: unknown): { url: string } | NextResponse {
   const parsed = bodySchema.safeParse(body);
-  if (parsed.success) return { url: parsed.data.url };
+  if (parsed.success) {
+    if (isLoreProfileDestination(parsed.data.url))
+      return NextResponse.json(
+        {
+          status: "error",
+          error: "Profile pages belong in Links. Use a specific interview or video for Lore.",
+        },
+        { status: 400, headers: getCorsHeaders() },
+      );
+    return { url: parsed.data.url };
+  }
   return NextResponse.json(
     { status: "error", error: "Enter a public website URL" },
     { status: 400, headers: getCorsHeaders() },

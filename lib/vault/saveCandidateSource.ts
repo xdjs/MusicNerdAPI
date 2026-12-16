@@ -1,3 +1,7 @@
+import {
+  corroboratesArtistHomepage,
+  websiteDestinationKey,
+} from "@/lib/sources/websiteDestinationKey";
 import { isMusicSource } from "@/lib/musicLinks/isMusicSource";
 import { nameIsAmbiguousInDirectory } from "@/lib/identity/nameIsAmbiguousInDirectory";
 import { inferTypeFromUrl } from "@/lib/sources/inferTypeFromUrl";
@@ -72,13 +76,22 @@ export async function saveCandidateSource(
     run.counts.dropped++;
     return;
   }
+  const identityAssessed =
+    isVerified && !(await nameIsAmbiguousInDirectory(run.artistId, run.artistName));
+  const officialHomepage =
+    result.type === "website" ||
+    (identityAssessed &&
+      isArtistOwnDomain(result.url, run.artistName) &&
+      corroboratesArtistHomepage(
+        result.url,
+        page.outboundLinks ?? [],
+        run.artist,
+        run.provisional,
+      ));
   try {
     if (outOfBudget(run, "source insertion")) return "stop";
     const source = await insertVaultSource({
-      identityAssessed:
-        isVerified &&
-        verdict === "about-artist" &&
-        !(await nameIsAmbiguousInDirectory(run.artistId, run.artistName)),
+      identityAssessed,
       artistId: run.artistId,
       url: result.url,
       // The page is the authority on its own title and description.
@@ -86,7 +99,7 @@ export async function saveCandidateSource(
       snippet: (isVerified ? page.snippet : undefined) ?? result.snippet ?? "",
       type: music
         ? "music"
-        : verdict === "about-artist" && isArtistOwnDomain(result.url, run.artistName)
+        : officialHomepage
           ? "website"
           : inferTypeFromUrl(result.url) === "data"
             ? "data"
@@ -97,7 +110,11 @@ export async function saveCandidateSource(
       ...(isVerified ? page.podcastEpisode : null),
       publishedAt: page.publishedAt ?? null,
     });
-    if (source) recordSavedSource(run, source);
+    if (source) {
+      recordSavedSource(run, source);
+      const key = officialHomepage ? websiteDestinationKey(result.url) : null;
+      if (key) run.websiteDestinationKeys?.add(key);
+    }
   } catch (e) {
     console.error("[vaultWebSearch] Failed to insert source:", result.url, e);
     if (run.requireComplete) throw e;
