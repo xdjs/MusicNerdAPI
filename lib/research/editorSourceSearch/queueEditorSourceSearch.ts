@@ -7,7 +7,7 @@ import { withScopedArtistWrite } from "@/lib/ownership/withScopedArtistWrite";
 export const EDITOR_SOURCE_SEARCH_COOLDOWN_MS = 30 * 60 * 1000;
 
 export type QueueEditorSourceSearchResult =
-  { kind: "queued"; jobId: string } | { kind: "busy" } | { kind: "cooldown"; retryAfterS: number };
+  { kind: "queued" } | { kind: "busy" } | { kind: "cooldown"; retryAfterS: number };
 
 /**
  * Queues the editor's web source search as a `source_search` job. Run inside
@@ -17,7 +17,7 @@ export type QueueEditorSourceSearchResult =
  *
  * @param artistId - The artist.
  * @param input - The artist's approved claim (or null), the requestId and the requester.
- * @returns The queued job, or why none was queued.
+ * @returns That it was queued, or why not.
  */
 export async function queueEditorSourceSearch(
   artistId: string,
@@ -46,6 +46,6 @@ export async function queueEditorSourceSearch(
                 ${activityId}::uuid)
         on conflict do nothing returning id`),
     ) as Array<{ id: string }>;
-    return inserted ? { kind: "queued", jobId: inserted.id } : { kind: "busy" };
+    return inserted ? { kind: "queued" } : { kind: "busy" };
   });
 }

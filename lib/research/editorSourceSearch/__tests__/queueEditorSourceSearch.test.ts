@@ -41,7 +41,7 @@ describe("queueEditorSourceSearch", () => {
     m.execute
       .mockResolvedValueOnce([{ live: false, last_started: started }])
       .mockResolvedValueOnce([{ id: "j1" }]);
-    expect(await queueEditorSourceSearch("a1", input)).toEqual({ kind: "queued", jobId: "j1" });
+    expect(await queueEditorSourceSearch("a1", input)).toEqual({ kind: "queued" });
     expect(m.activity).toHaveBeenCalledWith("a1", "source_search", {}, expect.anything());
     const insert = m.execute.mock.calls[1][0];
     expect(JSON.stringify(insert)).toContain(

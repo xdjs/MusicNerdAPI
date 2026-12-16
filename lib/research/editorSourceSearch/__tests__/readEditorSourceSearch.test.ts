@@ -6,7 +6,6 @@ const { readEditorSourceSearch } =
   await import("@/lib/research/editorSourceSearch/readEditorSourceSearch");
 
 const row = (status: string, over = {}) => ({
-  id: "j1",
   artist_id: "a1",
   status,
   requester_id: "u1",
@@ -31,7 +30,6 @@ describe("readEditorSourceSearch", () => {
   ])("maps job status %s to phase %s with the sources it added", async (status, phase) => {
     m.execute.mockResolvedValueOnce([row(status)]);
     expect(await readEditorSourceSearch("r1")).toEqual({
-      jobId: "j1",
       artistId: "a1",
       requesterId: "u1",
       phase,

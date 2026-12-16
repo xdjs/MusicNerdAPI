@@ -25,12 +25,10 @@ const { postEditorSourceSearchHandler } =
 
 const ARTIST = "50f23458-df64-4381-8042-7333e8b64531";
 const RID = "0f8fad5b-d9cb-469f-a165-70867728950e";
-const JOB = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const req = (body: unknown) =>
   new Request("https://api/x", { method: "POST", body: JSON.stringify(body) });
 const body = async (res: Response) => ({ code: res.status, json: await res.json() });
 const found = (over = {}) => ({
-  jobId: JOB,
   artistId: ARTIST,
   requesterId: "u1",
   phase: "running",
@@ -43,7 +41,7 @@ beforeEach(() => {
   m.validate.mockResolvedValue({ artistId: ARTIST, userId: "u1" });
   m.claim.mockResolvedValue({ id: "c1" });
   m.read.mockResolvedValue(null);
-  m.queue.mockResolvedValue({ kind: "queued", jobId: JOB });
+  m.queue.mockResolvedValue({ kind: "queued" });
   m.operation.mockImplementation(async (_a, _o, fn) => fn());
   m.artist.mockResolvedValue({ id: ARTIST });
 });
@@ -79,7 +77,7 @@ describe("postEditorSourceSearchHandler", () => {
     const res = await postEditorSourceSearchHandler(req({ requestId: RID }), ARTIST);
     expect(await body(res)).toEqual({
       code: 200,
-      json: { status: "ok", jobId: JOB, requestId: RID, phase: "pending", count: 0 },
+      json: { status: "ok", phase: "pending", count: 0 },
     });
     expect(m.operation.mock.calls[0].slice(0, 2)).toEqual([
       ARTIST,
@@ -94,7 +92,7 @@ describe("postEditorSourceSearchHandler", () => {
     const res = await postEditorSourceSearchHandler(req({ requestId: RID }), ARTIST);
     expect(await body(res)).toEqual({
       code: 200,
-      json: { status: "ok", jobId: JOB, requestId: RID, phase: "running", count: 2 },
+      json: { status: "ok", phase: "running", count: 2 },
     });
     expect(m.queue).not.toHaveBeenCalled();
   });
@@ -118,7 +116,10 @@ describe("postEditorSourceSearchHandler", () => {
     m.queue.mockResolvedValueOnce({ kind: "busy" });
     m.read.mockResolvedValueOnce(null).mockResolvedValueOnce(found({ phase: "pending", count: 0 }));
     const res = await postEditorSourceSearchHandler(req({ requestId: RID }), ARTIST);
-    expect((await body(res)).json.jobId).toBe(JOB);
+    expect(await body(res)).toEqual({
+      code: 200,
+      json: { status: "ok", phase: "pending", count: 0 },
+    });
   });
 
   it("answers 429 with Retry-After during the cooldown", async () => {

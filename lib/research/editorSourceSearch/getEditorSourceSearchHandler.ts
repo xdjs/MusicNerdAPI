@@ -20,11 +20,7 @@ export async function getEditorSourceSearchHandler(request: Request, id: string)
   const requestId = parseRequestId(query === null ? {} : { requestId: query });
   if (requestId instanceof NextResponse) return requestId;
   try {
-    return editorSourceSearchResponse(
-      await readEditorSourceSearch(requestId),
-      validated,
-      requestId,
-    );
+    return editorSourceSearchResponse(await readEditorSourceSearch(requestId), validated);
   } catch (e) {
     console.error("[research/source-search] Read error:", e);
     return NextResponse.json(

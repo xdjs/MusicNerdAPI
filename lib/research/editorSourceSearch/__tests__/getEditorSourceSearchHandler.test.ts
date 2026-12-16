@@ -11,7 +11,6 @@ const { getEditorSourceSearchHandler } =
 
 const ARTIST = "50f23458-df64-4381-8042-7333e8b64531";
 const RID = "0f8fad5b-d9cb-469f-a165-70867728950e";
-const JOB = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const req = (requestId?: string) =>
   new Request(`https://api/x${requestId === undefined ? "" : `?requestId=${requestId}`}`);
 
@@ -19,7 +18,6 @@ beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
   m.validate.mockResolvedValue({ artistId: ARTIST, userId: "u1" });
   m.read.mockResolvedValue({
-    jobId: JOB,
     artistId: ARTIST,
     requesterId: "u1",
     phase: "done",
@@ -45,8 +43,6 @@ describe("getEditorSourceSearchHandler", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       status: "ok",
-      jobId: JOB,
-      requestId: RID,
       phase: "done",
       count: 3,
     });
@@ -59,7 +55,6 @@ describe("getEditorSourceSearchHandler", () => {
     async over => {
       m.read.mockResolvedValueOnce(
         over && {
-          jobId: JOB,
           artistId: ARTIST,
           requesterId: "u1",
           phase: "done",

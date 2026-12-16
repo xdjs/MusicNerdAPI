@@ -27,7 +27,7 @@ export async function postEditorSourceSearchHandler(request: Request, id: string
   if (requestId instanceof NextResponse) return requestId;
   try {
     const existing = await readEditorSourceSearch(requestId);
-    if (existing) return editorSourceSearchResponse(existing, validated, requestId);
+    if (existing) return editorSourceSearchResponse(existing, validated);
     const { artistId, userId } = validated;
     if (!(await getArtistById(artistId)))
       return NextResponse.json(
@@ -41,12 +41,8 @@ export async function postEditorSourceSearchHandler(request: Request, id: string
       () => queueEditorSourceSearch(artistId, { claimId, requestId, userId }),
     );
     if (result.kind === "queued") {
-      const search = { jobId: result.jobId, artistId, requesterId: userId };
-      return editorSourceSearchResponse(
-        { ...search, phase: "pending", count: 0 },
-        validated,
-        requestId,
-      );
+      const search = { artistId, requesterId: userId };
+      return editorSourceSearchResponse({ ...search, phase: "pending", count: 0 }, validated);
     }
     if (result.kind === "cooldown") {
       const mins = Math.ceil(result.retryAfterS / 60);
@@ -57,7 +53,7 @@ export async function postEditorSourceSearchHandler(request: Request, id: string
       );
     }
     const raced = await readEditorSourceSearch(requestId);
-    if (raced) return editorSourceSearchResponse(raced, validated, requestId);
+    if (raced) return editorSourceSearchResponse(raced, validated);
     return NextResponse.json(
       { status: "error", error: "A source search is already running for this artist" },
       { status: 409, headers },
