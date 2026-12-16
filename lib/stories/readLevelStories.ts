@@ -1,3 +1,4 @@
+import { publicKnowledgeUrl } from "@/lib/knowledge/publicKnowledgeUrl";
 import { publicStorySourceSql } from "./publicStorySourceSql";
 import { groupedRowSchema } from "./schemas";
 import { titleKey } from "./titleKey";
@@ -40,7 +41,13 @@ export async function readLevelStories(
       select id, kind, headline, text, source_url, source_title, image_url,
         cta_label, cta_url, created_at${context ? sql`, track_key, album_key` : sql``}
       from stories where ${where} and ${publicStorySourceSql()} order by created_at desc`),
-  );
+  ).filter(row => {
+    if (!row || typeof row !== "object" || !("source_url" in row)) return true;
+    return (
+      row.source_url === null ||
+      (typeof row.source_url === "string" && !!publicKnowledgeUrl(row.source_url))
+    );
+  });
   if (context)
     return rows
       .flatMap(row => {

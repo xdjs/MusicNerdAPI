@@ -55,7 +55,7 @@ it("falls through to album then artist when sources go private, in both formats"
   expect((await flat()).stories).toEqual([]);
   expect((await pg.query("select * from artist_research_jobs")).rows).toHaveLength(0);
 });
-it("respects inheritance and blocks a changed or unapproved original", async () => {
+it("respects inheritance, blocks a rejected original and ignores a timestamp-only change", async () => {
   await source("inherit");
   expect((await grouped()).stories.track).toEqual([]);
   await pg.query("insert into artist_claims values($1,'approved')", [artist]);
@@ -65,7 +65,7 @@ it("respects inheritance and blocks a changed or unapproved original", async () 
   await pg.exec(
     "update artist_vault_sources set status='approved', updated_at=(select max(created_at) from stories) + interval '1 second'",
   );
-  expect((await grouped()).stories.track).toEqual([]);
+  expect((await grouped()).stories.track).toHaveLength(1);
 });
 it("keeps independent content, query parameters and artist permissions separate", async () => {
   await source("private", "https://example.org/a?view=notes");

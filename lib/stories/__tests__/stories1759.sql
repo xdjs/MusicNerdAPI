@@ -43,7 +43,8 @@ CREATE INDEX "stories_artist_track_album" ON "public"."stories" USING "btree" ("
 
 -- Minimal baseline source columns used by the public permission check.
 create table artist_vault_sources(id uuid, artist_id uuid, url text, status text, publication text,
-  origin text, updated_at timestamptz, file_path text, activity_id uuid);
+  origin text, updated_at timestamptz, file_path text, activity_id uuid, extracted_text text, snippet text);
+create table artist_vault_source_versions(source_id uuid, artist_id uuid, captured_at timestamptz, snapshot jsonb);
 create table artist_claims(artist_id uuid, status text);
 create table artist_activity_events(id uuid, artist_id uuid, source_id uuid, actor_kind text,
   actor_user_id uuid, trigger text, action text);
