@@ -8,6 +8,10 @@ const prune = vi.fn();
 vi.mock("@/lib/oauth/pruneOAuthTokens", () => ({
   pruneOAuthTokens: (...a: unknown[]) => prune(...a),
 }));
+const due = vi.fn();
+vi.mock("@/lib/latestProviders/refreshAllDueLatestSnapshots", () => ({
+  refreshAllDueLatestSnapshots: (...a: unknown[]) => due(...a),
+}));
 const { getResearchAdvanceHandler } = await import("@/lib/research/getResearchAdvanceHandler");
 
 const get = async (headers: Record<string, string> = {}) =>
@@ -16,6 +20,7 @@ const get = async (headers: Record<string, string> = {}) =>
 beforeEach(() => {
   advance.mockReset();
   prune.mockReset().mockResolvedValue(0);
+  due.mockReset().mockResolvedValue(undefined);
   vi.stubEnv("CRON_SECRET", "");
 });
 
@@ -51,6 +56,7 @@ describe("getResearchAdvanceHandler", () => {
     expect(await denied.json()).toEqual({ status: "error", error: "unauthorized", ran: false });
     expect(advance).not.toHaveBeenCalled();
     expect(prune).not.toHaveBeenCalled();
+    expect(due).not.toHaveBeenCalled();
     expect((await get({ authorization: "Bearer s3cret" })).status).toBe(200);
     expect(advance).toHaveBeenCalled();
   });
@@ -84,6 +90,27 @@ describe("getResearchAdvanceHandler", () => {
     expect(advance.mock.calls[0][0].excludeJobIds).toEqual([]);
     expect(advance.mock.calls[1][0].excludeJobIds).toEqual(["ingest-1"]);
     expect(advance.mock.calls[2][0].excludeJobIds).toEqual(["ingest-1"]);
+  });
+
+  it("saves due releases once the queue is empty", async () => {
+    advance.mockResolvedValueOnce({ ran: true, jobId: "a", progress: "x" }).mockResolvedValue({
+      ran: false,
+    });
+    await get();
+    expect(due).toHaveBeenCalledTimes(1);
+    expect(due.mock.calls[0][0]).toBeGreaterThan(Date.now());
+    expect(due.mock.invocationCallOrder[0]).toBeGreaterThan(advance.mock.invocationCallOrder[1]);
+  });
+
+  it("leaves releases for another tick when research used the time", async () => {
+    vi.useFakeTimers();
+    advance.mockImplementationOnce(async () => {
+      vi.advanceTimersByTime(50_000);
+      return { ran: true, jobId: "a", progress: "x" };
+    });
+    await get();
+    vi.useRealTimers();
+    expect(due).not.toHaveBeenCalled();
   });
 
   it("prunes OAuth tokens once a tick", async () => {
