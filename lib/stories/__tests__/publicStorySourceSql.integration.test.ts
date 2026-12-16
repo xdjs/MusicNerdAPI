@@ -9,7 +9,7 @@ vi.mock("@/lib/db/db", () => ({ db: local }));
 const pg = new PGlite();
 const artist = "10000000-0000-4000-8000-000000000001";
 const target = { track: "Song", album: "Album" };
-const grouped = () => readArtistStories(artist, target, "scope");
+const grouped = () => readArtistStories(artist, target, "grouped");
 const flat = () => readArtistStories(artist, target);
 beforeAll(async () => {
   await pg.exec(readFileSync(new URL("./stories1759.sql", import.meta.url), "utf8"));

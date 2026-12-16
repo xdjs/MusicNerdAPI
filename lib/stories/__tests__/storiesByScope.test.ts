@@ -28,10 +28,13 @@ beforeEach(() => {
   m.execute.mockReset();
   m.artist.mockReset().mockResolvedValue({ id });
 });
-it("keeps the old mixed array and short circuit when grouping is omitted", async () => {
+it("keeps general context in artist by default", async () => {
   m.execute.mockResolvedValueOnce([]).mockResolvedValueOnce([row("artist", "track", 1)]);
   const res = await read(q);
-  expect(await res.json()).toMatchObject({ generating: false, stories: [{ kind: "artist" }] });
+  expect(await res.json()).toMatchObject({
+    generating: false,
+    stories: { track: [], album: [], artist: [{ kind: "artist" }] },
+  });
   expect(m.execute).toHaveBeenCalledTimes(2);
 });
 it("returns all three lists in one content read and keeps the polling signal", async () => {
@@ -45,7 +48,7 @@ it("returns all three lists in one content read and keeps the polling signal", a
       row("artist", "artist", 5),
       row("support", "artist", 6),
     ]);
-  const res = await read(q + "&groupBy=scope");
+  const res = await read(q);
   expect(res.status).toBe(200);
   expect(res.headers.get("Cache-Control")).toBe("no-store");
   expect(await res.json()).toMatchObject({
@@ -66,14 +69,14 @@ it("still returns an album if the track job saved only artist context", async ()
   m.execute
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([row("artist", "track", 1), row("album", "album", 2)]);
-  const res = await read(q + "&groupBy=scope");
+  const res = await read(q);
   expect(await res.json()).toMatchObject({
     stories: { track: [], album: [{ id: "2" }], artist: [{ id: "1" }] },
   });
 });
-it.each(["", "track=Song&", "album=Album&"])("includes empty arrays for %s", async params => {
+it.each(["", "track=Song", "album=Album"])("includes empty arrays for %s", async params => {
   m.execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
-  const res = await read(params + "groupBy=scope");
+  const res = await read(params);
   expect(await res.json()).toEqual({
     status: "ok",
     artistId: id,
@@ -81,13 +84,7 @@ it.each(["", "track=Song&", "album=Album&"])("includes empty arrays for %s", asy
     stories: { track: [], album: [], artist: [] },
   });
 });
-it.each([
-  "groupBy=other",
-  "groupBy=scope&groupBy=scope",
-  "track=x&track=y&groupBy=scope",
-  "groupBy=scope&spotifyTrack=unknown",
-  "groupBy=scope&track=%00",
-])("rejects %s before reads", async s => {
+it.each(["track=%00", "album=" + "x".repeat(201)])("rejects %s before reads", async s => {
   expect((await read(s)).status).toBe(400);
   expect(m.artist).not.toHaveBeenCalled();
   expect(m.execute).not.toHaveBeenCalled();

@@ -8,28 +8,32 @@ import { readLevelStories } from "@/lib/stories/readLevelStories";
 import { toStory } from "@/lib/stories/toStory";
 import type { StoriesView, StoryTarget } from "@/lib/stories/types";
 
-type Grouped = { generating: boolean; stories: ReturnType<typeof groupStoriesByScope> };
+type Grouped = {
+  support?: ReturnType<typeof toStory>;
+  generating: boolean;
+  stories: ReturnType<typeof groupStoriesByScope>;
+};
 export function readArtistStories(artistId: string, target: StoryTarget): Promise<StoriesView>;
 export function readArtistStories(
   artistId: string,
   target: StoryTarget,
-  groupBy: "scope",
+  format: "grouped",
 ): Promise<Grouped>;
 
 /**
- * The stories for a target, newest first: the track's, or if it has none the album's, or if that
+ * HTTP reads all matching levels together. The internal flat tool reads one level: the track's, or if it has none the album's, or if that
  * has none the artist's, so there is always something when the artist has stories. Also whether
  * a stories job is pending or running. Reads only: no research, model call or write.
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null for the artist's stories.
- * @param groupBy - Read every applicable level together when explicitly requested.
+ * @param format - Read every applicable level together when explicitly requested.
  * @returns The stories, and whether more are being generated.
  */
 export async function readArtistStories(
   artistId: string,
   target: StoryTarget,
-  groupBy?: "scope",
+  format?: "grouped",
 ): Promise<StoriesView | Grouped> {
   // saveStories commits the new rows and job completion together. Check the job first
   // so a commit during the story lookups keeps the caller polling for one more read.
@@ -43,7 +47,7 @@ export async function readArtistStories(
   const levels: StoryTarget[] = [target];
   if (target.track && target.album) levels.push({ track: null, album: target.album });
   if (target.track || target.album) levels.push({ track: null, album: null });
-  if (groupBy) {
+  if (format) {
     const rows = await readLevelStories(artistId, target, levels.slice(1));
     const stories = groupStoriesByScope(
       rows.map(row => ({
@@ -54,7 +58,12 @@ export async function readArtistStories(
         story: toStory(row),
       })),
     );
-    return { generating: live.length > 0, stories };
+    const support = rows.find(row => row.kind === "support");
+    return {
+      generating: live.length > 0,
+      stories,
+      ...(support ? { support: toStory(support) } : {}),
+    };
   }
   let rows = await readLevelStories(artistId, levels[0]);
   for (const next of levels.slice(1)) {

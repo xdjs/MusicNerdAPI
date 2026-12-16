@@ -13,11 +13,8 @@ const pg = new PGlite();
 const artist = "10000000-0000-4000-8000-000000000001";
 const target = { track: "Born Again", album: "Highway To Hell" };
 const url = "http://localhost/api/artist/" + artist + "/stories?" + new URLSearchParams(target);
-const read = async (group = true) => {
-  const res = await getArtistStoriesHandler(
-    new Request(url + (group ? "&groupBy=scope" : "")),
-    artist,
-  );
+const read = async () => {
+  const res = await getArtistStoriesHandler(new Request(url), artist);
   expect(res.status).toBe(200);
   expect(res.headers.get("cache-control")).toBe("no-store");
   return res.json();
@@ -59,7 +56,6 @@ it("keeps the album while polling, then places a general song-job fact under art
     generating: false,
     stories: { track: [], album, artist: context },
   });
-  expect(await read(false)).toMatchObject({ generating: false, stories: context });
   await pg.exec("update artist_vault_sources set publication='private'");
   expect(await read()).toMatchObject({ stories: { ...empty, artist: context } });
   expect((await pg.query("select status from artist_research_jobs")).rows).toEqual([

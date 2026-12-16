@@ -6,7 +6,7 @@ vi.mock("@/lib/stories/readArtistStories", () => ({ readArtistStories: m.read })
 const { getArtistStoriesHandler } = await import("@/lib/stories/getArtistStoriesHandler");
 
 const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
-const view = { generating: false, stories: [] };
+const view = { generating: false, stories: { track: [], album: [], artist: [] } };
 const NONE = { track: null, album: null };
 const get = (id: string, query = "") =>
   getArtistStoriesHandler(new Request(`https://api/x${query}`), id);
@@ -24,12 +24,16 @@ describe("getArtistStoriesHandler", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, ...view });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(m.read).toHaveBeenCalledWith(ARTIST, NONE);
+    expect(m.read).toHaveBeenCalledWith(ARTIST, NONE, "grouped");
   });
 
   it("passes the track and album from the query", async () => {
     await get(ARTIST, "?track=%20Bilongo%20&album=Puerta%20del%20Sur");
-    expect(m.read).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" });
+    expect(m.read).toHaveBeenCalledWith(
+      ARTIST,
+      { track: "Bilongo", album: "Puerta del Sur" },
+      "grouped",
+    );
   });
 
   it("400s on a title over 200 characters", async () => {

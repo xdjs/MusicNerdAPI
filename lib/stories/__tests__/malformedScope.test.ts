@@ -26,7 +26,7 @@ it("drops one malformed row without dropping a sibling or exposing raw columns",
       { ...ok, id: "d", source_url: null, text: "Uncited" },
       ok,
     ]);
-  const result = await readArtistStories("a", { track: null, album: null }, "scope");
+  const result = await readArtistStories("a", { track: null, album: null }, "grouped");
   expect(result.stories).toMatchObject({ track: [], album: [], artist: [{ id: "a" }] });
   expect(JSON.stringify(result)).not.toMatch(/private|article_id|track_key/);
 });
