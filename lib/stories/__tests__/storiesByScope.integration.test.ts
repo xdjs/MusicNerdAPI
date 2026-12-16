@@ -38,7 +38,7 @@ afterAll(async () => {
   await pg.close();
 });
 it("prefers the album to an artist-only song packet, with no other release, artist or song", async () => {
-  const result = await get(query + "&groupBy=scope");
+  const result = await get(query);
   expect(result).toMatchObject({
     artistId: id,
     generating: false,
@@ -57,21 +57,21 @@ it("reads a matching track and all fallbacks and leaves old clients on a list", 
   values($1,'song','the record','track','Song','The single','https://example.org/song','Article')`,
     [id],
   );
-  const result = await get(query + "&groupBy=scope");
+  const result = await get(query);
   expect(result.stories).toMatchObject({
     track: [{ text: "The single" }],
     album: [{ text: "Album detail" }],
     artist: [{ kind: "artist" }, { kind: "discovery" }],
   });
-  expect(Array.isArray((await get(query)).stories)).toBe(true);
+  expect((await get(query + "&groupBy=scope")).stories).toEqual(result.stories);
 });
 it("never guesses a missing level and starts no jobs", async () => {
-  expect((await get("album=The+record&groupBy=scope")).stories).toMatchObject({
+  expect((await get("album=The+record")).stories).toMatchObject({
     track: [],
     album: [{ text: "Album detail" }],
     artist: [{ text: "General" }],
   });
-  expect((await get("groupBy=scope")).stories).toMatchObject({
+  expect((await get("")).stories).toMatchObject({
     track: [],
     album: [],
     artist: [{ text: "General" }],

@@ -10,7 +10,7 @@ const pg = new PGlite();
 const artist = "10000000-0000-4000-8000-000000000001";
 const target = { track: null, album: null };
 const flat = () => readArtistStories(artist, target);
-const grouped = () => readArtistStories(artist, target, "scope");
+const grouped = () => readArtistStories(artist, target, "grouped");
 
 beforeAll(async () => {
   await pg.exec(readFileSync(new URL("./stories1759.sql", import.meta.url), "utf8"));
@@ -40,7 +40,8 @@ it("keeps two approved public PDF citations and a support button, with only the 
   const all = (await flat()).stories;
   expect(all.filter(s => s.kind === "artist")).toHaveLength(2);
   expect(all.filter(s => s.kind === "support")).toHaveLength(1);
-  const groups = (await grouped()).stories;
+  const { stories: groups, support } = await grouped();
+  expect(support).toMatchObject({ kind: "support", cta: { url: "https://example.org/shop" } });
   expect(groups.artist).toHaveLength(2);
   expect(groups.track).toEqual([]);
   expect(groups.album).toEqual([]);

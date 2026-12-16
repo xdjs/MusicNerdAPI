@@ -12,7 +12,7 @@ const artist = "10000000-0000-4000-8000-000000000001";
 const job = "20000000-0000-4000-8000-000000000001";
 const target = { track: null, album: null };
 const flat = () => readArtistStories(artist, target);
-const grouped = () => readArtistStories(artist, target, "scope");
+const grouped = () => readArtistStories(artist, target, "grouped");
 const next = {
   kind: "artist" as const,
   headline: "Corrected",

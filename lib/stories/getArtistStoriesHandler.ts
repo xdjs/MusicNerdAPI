@@ -7,9 +7,9 @@ import { validateStoriesQuery } from "@/lib/stories/validateStoriesQuery";
 
 /**
  * `GET /api/artist/{id}/stories`: public. The artist's stories, newest first; with `track`
- * and/or `album` in the query, that track's or album's, falling back to the artist's.
+ * and/or `album` in the query, include matching track and album lists alongside artist stories.
  *
- * @param request - The request; its query may carry `track`, `album` and `groupBy=scope`.
+ * @param request - The request; its query may carry `track` and `album`.
  * @param id - The artist id from the path.
  * @returns `{ status: "ok", artistId, generating, stories }`, or 400 / 404 / 500.
  */
@@ -22,16 +22,14 @@ export async function getArtistStoriesHandler(request: Request, id: string): Pro
     );
   const parsed = validateStoriesQuery(new URL(request.url).searchParams);
   if (parsed instanceof NextResponse) return parsed;
-  const { target, grouped } = parsed;
+  const { target } = parsed;
   try {
     if (!(await getArtistById(id)))
       return NextResponse.json(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    const view = grouped
-      ? await readArtistStories(id, target, "scope")
-      : await readArtistStories(id, target);
+    const view = await readArtistStories(id, target, "grouped");
     return NextResponse.json({ status: "ok", artistId: id, ...view }, { headers });
   } catch (e) {
     console.error("[stories] read error:", e);

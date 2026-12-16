@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Public editorial rows only. An action with no source belongs outside the factual lists. */
-export const groupedRowSchema = z.object({
+const factRowSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(["artist", "album", "track", "discovery"]),
   headline: z.string().trim().min(1),
@@ -20,3 +20,18 @@ export const groupedRowSchema = z.object({
   track_key: z.string().min(1).nullable(),
   album_key: z.string().min(1).nullable(),
 });
+
+const supportRowSchema = factRowSchema.extend({
+  kind: z.literal("support"),
+  source_url: z.null(),
+  source_title: z.null(),
+  track_key: z.null(),
+  album_key: z.null(),
+  cta_label: z.string().trim().min(1),
+  cta_url: z
+    .string()
+    .url()
+    .regex(/^https?:\/\//i),
+});
+
+export const groupedRowSchema = z.union([factRowSchema, supportRowSchema]);
