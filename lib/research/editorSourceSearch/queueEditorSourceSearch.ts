@@ -4,7 +4,7 @@ import { rowsOf } from "@/lib/db/rowsOf";
 import { withScopedArtistWrite } from "@/lib/ownership/withScopedArtistWrite";
 
 /** How long after an artist's last source search started a new one is refused. */
-export const EDITOR_SOURCE_SEARCH_COOLDOWN_MS = 30 * 60 * 1000;
+export const EDITOR_SOURCE_SEARCH_COOLDOWN_MS = 0;
 
 export type QueueEditorSourceSearchResult =
   { kind: "queued" } | { kind: "busy" } | { kind: "cooldown"; retryAfterS: number };
