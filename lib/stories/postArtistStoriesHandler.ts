@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { getArtistById } from "@/lib/artists/getArtistById";
+import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtistRequest";
+import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
+import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
+import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
+
+/**
+ * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
+ * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
+ * caller is logged with the job. An optional `{ track, album }` body makes that track's or
+ * album's stories instead of the artist's.
+ *
+ * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
+ * @param id - The artist id from the path.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 500.
+ */
+export async function postArtistStoriesHandler(
+  request: Request,
+  id: string,
+): Promise<NextResponse> {
+  const headers = getCorsHeaders();
+  try {
+    const validated = await validateSignedInArtistRequest(request, id);
+    if (validated instanceof NextResponse) return validated;
+    const target = await readStoryTargetBody(request);
+    if (!target)
+      return NextResponse.json(
+        { status: "error", error: "track and album must be strings of at most 200 characters" },
+        { status: 400, headers },
+      );
+    if (!(await getArtistById(validated.artistId)))
+      return NextResponse.json(
+        { status: "error", error: "Artist not found" },
+        { status: 404, headers },
+      );
+    const job = await queueStoriesGenerate(validated.artistId, target);
+    console.info("[stories] generate", { ...validated, ...job });
+    return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
+  } catch (e) {
+    console.error("[stories] generate error:", e);
+    return NextResponse.json(
+      { status: "error", error: "Couldn't start that" },
+      { status: 500, headers },
+    );
+  }
+}

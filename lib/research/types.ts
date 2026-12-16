@@ -9,7 +9,8 @@ export type JobKind =
   | "question_research"
   | "spotify_match"
   | "catalog_match"
-  | "unit_sync";
+  | "unit_sync"
+  | "stories_generate";
 export type JobStatus = "queued" | "pending" | "running" | "done" | "failed";
 
 export interface ResearchJob {

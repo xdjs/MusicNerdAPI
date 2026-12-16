@@ -1,3 +1,4 @@
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
 import { lockArtistRow } from "@/lib/db/lockArtistRow";
@@ -80,6 +81,9 @@ export async function reviewResearchDiscovery(
       await writeArtistLinkColumn(tx, artistId, candidate.platform, candidate.platform_id);
     }
     if (decision === "approve" && candidate.destination === "lore") {
+      if (isLoreProfileDestination(candidate.url))
+        throw new KnowledgeError("invalid_discovery", 409, "Profile pages belong in Links");
+
       const existing = await tx.execute<{ id: string; status: string }>(
         sql`select id,status from artist_vault_sources where artist_id=${artistId}::uuid and url=${candidate.url} for update`,
       );

@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   profiles: vi.fn(),
   sources: vi.fn(),
   about: vi.fn(),
+  stories: vi.fn(),
   createHook: vi.fn(),
   conflict: vi.fn(),
   dispose: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("@/lib/claimBuild/readClaimBuildStep", () => ({ readClaimBuildStep: m.st
 vi.mock("@/lib/claimBuild/buildClaimProfiles", () => ({ buildClaimProfiles: m.profiles }));
 vi.mock("@/lib/claimBuild/buildClaimSources", () => ({ buildClaimSources: m.sources }));
 vi.mock("@/lib/claimBuild/buildClaimAbout", () => ({ buildClaimAbout: m.about }));
+vi.mock("@/lib/claimBuild/queueClaimStories", () => ({ queueClaimStories: m.stories }));
 const { claimBuildWorkflow } = await import("@/lib/claimBuild/claimBuildWorkflow");
 
 const ownership = { userId: "u1", expectedClaimId: "c1" };
@@ -25,13 +27,15 @@ beforeEach(() => {
 });
 
 describe("claimBuildWorkflow", () => {
-  it("builds a fresh claim: profiles, then sources with the guesses, then the About", async () => {
+  it("builds a fresh claim: profiles, sources with the guesses, the About, then stories", async () => {
     m.step.mockResolvedValueOnce("profiles");
     await expect(claimBuildWorkflow("a1", ownership)).resolves.toEqual({ built: true });
     expect(m.createHook).toHaveBeenCalledWith({ token: "claim-build:a1" });
     expect(m.profiles).toHaveBeenCalledWith("a1", ownership);
     expect(m.sources).toHaveBeenCalledWith("a1", ownership, ["bandcamp"]);
     expect(m.about).toHaveBeenCalledWith("a1", ownership);
+    expect(m.stories).toHaveBeenCalledWith("a1");
+    expect(m.about.mock.invocationCallOrder[0]).toBeLessThan(m.stories.mock.invocationCallOrder[0]);
     expect(m.dispose).toHaveBeenCalled();
   });
 
@@ -55,6 +59,7 @@ describe("claimBuildWorkflow", () => {
     m.step.mockResolvedValueOnce(null);
     await expect(claimBuildWorkflow("a1", ownership)).resolves.toEqual({ built: false });
     expect(m.about).not.toHaveBeenCalled();
+    expect(m.stories).not.toHaveBeenCalled();
   });
 
   it("leaves a build that's already running alone", async () => {

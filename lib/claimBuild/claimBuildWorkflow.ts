@@ -2,6 +2,7 @@ import { createHook } from "workflow";
 import { buildClaimAbout } from "@/lib/claimBuild/buildClaimAbout";
 import { buildClaimProfiles } from "@/lib/claimBuild/buildClaimProfiles";
 import { buildClaimSources } from "@/lib/claimBuild/buildClaimSources";
+import { queueClaimStories } from "@/lib/claimBuild/queueClaimStories";
 import { readClaimBuildStep } from "@/lib/claimBuild/readClaimBuildStep";
 import type { TurnOwnership } from "@/lib/onboarding/types";
 
@@ -32,5 +33,6 @@ export async function claimBuildWorkflow(
     await buildClaimSources(artistId, ownership, guessed);
   }
   await buildClaimAbout(artistId, ownership);
+  await queueClaimStories(artistId);
   return { built: true };
 }

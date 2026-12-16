@@ -1,11 +1,11 @@
 /**
- * The tables this API reads and writes, copied from MusicNerdWeb's
- * `src/server/db/schema.ts`. MusicNerdWeb owns the schema and its migrations;
- * this file declares only the columns this API uses. Keep them in step.
+ * The tables this API reads and writes, declaring only the columns it uses.
+ * The schema and its migrations live in xdjs/MusicNerdDatabase; this file is
+ * updated by hand to match each merged migration, until it is generated.
  *
  * Row-level-security policies (`pgPolicy`, `enableRLS`) are left out: they
- * only matter to the migrations, which MusicNerdWeb owns. Private evidence
- * sidecars explicitly mirror the security boundary in both schemas.
+ * live in the migrations. Private evidence sidecars explicitly mirror the
+ * security boundary.
  */
 import { relations, sql } from "drizzle-orm";
 import {

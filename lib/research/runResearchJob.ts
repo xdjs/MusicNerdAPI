@@ -11,6 +11,7 @@ import { runSourceSearchJob } from "@/lib/research/runSourceSearchJob";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { queueUnitSyncAfterJob } from "@/lib/units/queueUnitSyncAfterJob";
 import { runUnitSync } from "@/lib/units/runUnitSync";
+import { runStoriesGenerate } from "@/lib/stories/generate/runStoriesGenerate";
 
 /**
  * Runs one slice of a claimed job with the runner for its kind. When a text-producing job finishes,
@@ -51,5 +52,7 @@ function runKind(job: ResearchJob, deadline: number): Promise<SliceOutcome> {
       return runLatestRefresh(job, deadline);
     case "unit_sync":
       return runUnitSync(job, deadline);
+    case "stories_generate":
+      return runStoriesGenerate(job, deadline);
   }
 }

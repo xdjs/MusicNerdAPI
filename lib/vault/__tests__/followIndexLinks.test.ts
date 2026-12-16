@@ -194,3 +194,16 @@ it("does not insert a followed catalog page after its identity check exhausts th
     clock.mockRestore();
   }
 });
+
+it("does not follow or write a profile URL, even if an index redirect ends there", async () => {
+  const discogs = "https://www.discogs.com/artist/537324-Too-Much-Joy";
+  const channel = "https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/videos";
+  const redirect = "https://example.com/redirect";
+  h.fetchPageContent.mockResolvedValue({ ...goodPage, resolvedUrl: channel });
+  h.judgeSourceRelevance.mockImplementation(affirm([discogs, channel]));
+  await followIndexLinks(searchRun({ indexLinks: new Set([discogs, redirect]) }), anchor);
+  expect(h.fetchPageContent).toHaveBeenCalledTimes(1);
+  expect(h.fetchPageContent).toHaveBeenCalledWith(redirect, expect.anything());
+  expect(h.judgeSourceRelevance).not.toHaveBeenCalled();
+  expect(h.insertVaultSource).not.toHaveBeenCalled();
+});
