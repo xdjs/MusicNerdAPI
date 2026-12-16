@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshAllDueLatestSnapshots } from "@/lib/latestProviders/refreshAllDueLatestSnapshots";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { pruneOAuthTokens } from "@/lib/oauth/pruneOAuthTokens";
 import { advanceResearch } from "@/lib/research/advanceResearch";
@@ -9,9 +10,9 @@ import type { AdvanceResult } from "@/lib/research/types";
  * Handles GET /api/research/advance, the scheduler's entry point. First
  * prunes spent OAuth tokens, so the API keeps one cron. Then takes slices
  * until the budget runs out, and stops the moment the queue is empty, so an
- * idle tick costs two database round trips. A job that is waiting on Apify
- * is set aside for the rest of the tick, or the loop would poll the same
- * scrape until the invocation expired.
+ * idle tick stays short. A job that is waiting on Apify is set aside for the
+ * rest of the tick, or the loop would poll the same scrape until the
+ * invocation expired. Time left over saves releases for artists due a check.
  *
  * @param request - The request; must carry `Bearer $CRON_SECRET` when one is set.
  * @returns 200 with every slice taken, or 401 without the secret.
@@ -46,6 +47,7 @@ export async function getResearchAdvanceHandler(request: Request): Promise<NextR
       if (result.waiting && result.jobId) waiting.push(result.jobId);
       slices.push(result);
     }
+    if (Date.now() < deadline - MIN_SLICE_MS) await refreshAllDueLatestSnapshots(deadline);
     console.debug(
       `[research/advance] cron ran ${slices.length} slice(s) in ${Date.now() - started}ms`,
     );
