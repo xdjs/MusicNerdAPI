@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addAnswerSources } from "@/lib/answerSources/addAnswerSources";
 import { getArtistById } from "@/lib/artists/getArtistById";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { readArtistLatest } from "./readArtistLatest";
@@ -18,7 +19,10 @@ export async function getArtistLatestHandler(id: string) {
       id,
       artist.name ?? "the artist",
     );
-    return Response.json({ status: "ok", items, coverage, unavailable }, { headers });
+    return Response.json(
+      { status: "ok", items: await addAnswerSources(artist, items), coverage, unavailable },
+      { headers },
+    );
   } catch {
     return Response.json(
       { status: "error", error: "Latest is temporarily unavailable" },
