@@ -40,3 +40,11 @@ CREATE TABLE IF NOT EXISTS "public"."stories" (
 );
 CREATE UNIQUE INDEX "artist_research_jobs_one_live" ON "public"."artist_research_jobs" USING "btree" ("artist_id", "kind") WHERE ("status" = ANY (ARRAY['pending'::"text", 'running'::"text"]));
 CREATE INDEX "stories_artist_track_album" ON "public"."stories" USING "btree" ("artist_id", "track_key", "album_key", "created_at");
+
+-- Minimal baseline source columns used by the public permission check.
+create table artist_vault_sources(id uuid, artist_id uuid, url text, status text, publication text,
+  origin text, updated_at timestamptz, file_path text, activity_id uuid);
+create table artist_claims(artist_id uuid, status text);
+create table artist_activity_events(id uuid, artist_id uuid, source_id uuid, actor_kind text,
+  actor_user_id uuid, trigger text, action text);
+create table artist_social_posts(artist_id uuid, url text, is_own_post boolean, raw jsonb);

@@ -1,43 +1,31 @@
-import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
-import { rowsOf } from "@/lib/db/rowsOf";
-import { STORIES_JOB_KIND } from "@/lib/stories/const";
-import { readLevelStories } from "@/lib/stories/readLevelStories";
-import { toStory } from "@/lib/stories/toStory";
-import type { StoriesView, StoryTarget } from "@/lib/stories/types";
+import { readLevelStories } from "./readLevelStories";
+import { isGeneratingStories } from "./read/isGeneratingStories";
+import { presentTitleStories } from "./read/presentTitleStories";
+import type { ReadQuery } from "./read/schemas";
+import type { StoriesView, StoryTarget } from "./types";
 
-/**
- * The stories for a target, newest first: the track's, or if it has none the album's, or if that
- * has none the artist's, so there is always something when the artist has stories. Also whether
- * a stories job is pending or running. Reads only: no research, model call or write.
- *
- * @param artistId - The artist.
- * @param target - The track and album, either null for the artist's stories.
- * @returns The stories, and whether more are being generated.
- */
+/** Existing public and MCP reads keep the full track → album → artist cascade by default. */
 export async function readArtistStories(
   artistId: string,
   target: StoryTarget,
+  query?: ReadQuery,
 ): Promise<StoriesView> {
-  // saveStories commits the new rows and job completion together. Check the job first
-  // so a commit during the story lookups keeps the caller polling for one more read.
-  const live = rowsOf(
-    await db.execute(sql`
-      select id from artist_research_jobs
-      where artist_id = ${artistId}::uuid and kind = ${STORIES_JOB_KIND}
-        and status in ('pending', 'running')
-      limit 1`),
-  );
-  const levels: StoryTarget[] = [target];
-  if (target.track && target.album) levels.push({ track: null, album: target.album });
-  if (target.track || target.album) levels.push({ track: null, album: null });
-  let rows = await readLevelStories(artistId, levels[0]);
-  for (const next of levels.slice(1)) {
-    if (rows.length) break;
-    rows = await readLevelStories(artistId, next);
+  const generating = await isGeneratingStories(db, artistId);
+  const levels = [target];
+  if (!query?.fallback && target.track && target.album)
+    levels.push({ track: null, album: target.album });
+  if (query?.fallback !== "none" && (target.track || target.album))
+    levels.push({ track: null, album: null });
+  for (const level of levels) {
+    const all = await readLevelStories(artistId, level);
+    const substitute = level !== target && query?.fallback === "artist";
+    const cards = all.filter(c =>
+      substitute ? c.card.kind === "artist" : !query?.kinds || query.kinds.includes(c.card.kind),
+    );
+    if (!cards.length) continue;
+    const stories = presentTitleStories(cards, query);
+    return { generating, stories: substitute ? stories.slice(0, 1) : stories };
   }
-  return {
-    generating: live.length > 0,
-    stories: rows.map(toStory),
-  };
+  return { generating, stories: [] };
 }

@@ -1,9 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SQL } from "drizzle-orm";
+import { readQuerySchema } from "../read/schemas";
 import { renderSql } from "@/lib/db/__tests__/renderSql";
 
 const execute = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/db/db", () => ({ db: { execute } }));
+vi.mock("@/lib/db/db", () => ({
+  db: {
+    execute,
+    transaction: (fn: (tx: { execute: typeof execute }) => unknown) => fn({ execute }),
+  },
+}));
+vi.mock("../read/hasStoryReviews", () => ({ hasStoryReviews: async () => false }));
 const NONE = { track: null, album: null };
 const { readArtistStories } = await import("@/lib/stories/readArtistStories");
 
@@ -84,4 +91,34 @@ describe("readArtistStories", () => {
     expect(view.stories).toHaveLength(1);
     expect(renderSql(execute.mock.calls[2][0] as SQL).text).toMatch(/and album_key is null /);
   });
+});
+it("does not substitute for a story excluded by seen, and allows explicitly turning fallback off", async () => {
+  execute
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([
+      { ...row(1, undefined, "track"), id: "11111111-1111-4111-8111-111111111111" },
+    ]);
+  const target = { track: "Song", album: null };
+  const result = await readArtistStories(
+    "a1",
+    target,
+    readQuerySchema.parse({ track: "Song", seen: "11111111-1111-4111-8111-111111111111" }),
+  );
+  expect(result.stories).toEqual([]);
+  expect(execute).toHaveBeenCalledTimes(2);
+  execute
+    .mockReset()
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([row(2)]);
+  expect(
+    (
+      await readArtistStories(
+        "a1",
+        target,
+        readQuerySchema.parse({ track: "Song", fallback: "none" }),
+      )
+    ).stories,
+  ).toEqual([]);
+  expect(execute).toHaveBeenCalledTimes(2);
 });
