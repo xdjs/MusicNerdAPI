@@ -62,3 +62,11 @@ it("passes a conversation of model messages through as the prompt", async () => 
   await generateText({ prompt });
   expect(sdkGenerateText.mock.calls[0][0].prompt).toBe(prompt);
 });
+
+it("keeps reasoning settings when adding Gateway tags", async () => {
+  await generateText({ prompt: "p", gatewayTags: ["feature:stories"], thinkingBudget: 0 });
+  expect(sdkGenerateText.mock.calls[0][0].providerOptions).toMatchObject({
+    gateway: { tags: ["feature:stories"] },
+    google: { thinkingConfig: { thinkingBudget: 0 } },
+  });
+});

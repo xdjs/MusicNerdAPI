@@ -1,8 +1,10 @@
+import { currentPassages } from "./currentPassages";
 import type { ArtistRow } from "@/lib/artists/types";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
 import { orderStories } from "@/lib/stories/generate/orderStories";
 import { saveStories } from "@/lib/stories/generate/saveStories";
+import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import { storyPhotoOf } from "@/lib/stories/generate/storyPhotoOf";
 import { toNewStory } from "@/lib/stories/generate/toNewStory";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
@@ -26,12 +28,23 @@ export async function checkStoriesPhase(
 ): Promise<SliceOutcome> {
   const target = state.research.target ?? { track: null, album: null };
   const level = storyLevelOf(target);
-  const checked = orderStories(
-    await verifyStoryDrafts(state.drafts, state.research.citations),
-    level,
-  );
+  const audit = storyDiagnostics(state.drafts, state.storyDiagnostics);
+  const pages = await currentPassages(artist.id, state.research.citations);
+  const eligible = state.drafts.filter(draft => {
+    if (pages.some(p => p.index === draft.citIndex)) return true;
+    const hadPage = state.research.citations.some(p => p.index === draft.citIndex);
+    audit.reject(draft, hadPage ? "source_changed" : "missing_citation");
+    return false;
+  });
+  const verified = await verifyStoryDrafts(eligible, pages, audit.reject);
+  const checked = orderStories(verified, level);
+  for (const entry of verified) {
+    if (checked.includes(entry)) continue;
+    const repeated = checked.some(c => c.page.url === entry.page.url);
+    audit.reject(entry.draft, repeated ? "duplicate_source" : "not_selected");
+  }
   if (!checked.length) {
-    await saveStories(artist.id, job.id, null);
+    await saveStories(artist.id, job.id, null, target, audit);
     return { done: true, progress: "No story passed its source check; kept the existing stories" };
   }
   const photo = await storyPhotoOf(artist, artist.id);
@@ -39,14 +52,15 @@ export async function checkStoriesPhase(
   const drafted = await Promise.all(
     checked.map(({ draft, page }) => toNewStory(draft, page, artist, photo)),
   );
+  drafted.forEach((story, i) => audit.photo(checked[i].draft, story));
   const stories = drafted.filter(story => story !== null);
   if (!stories.length) {
-    await saveStories(artist.id, job.id, null);
+    await saveStories(artist.id, job.id, null, target, audit);
     return { done: true, progress: "No checked story had a photo; kept the existing stories" };
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
-  const added = await saveStories(artist.id, job.id, stories, target);
+  const added = await saveStories(artist.id, job.id, stories, target, audit);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,

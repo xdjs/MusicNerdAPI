@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { acceptDraft } from "@/lib/stories/generate/acceptDraft";
 
 const citations = [{ index: 3, url: "https://a.com", title: "", text: "", image: null }];
@@ -42,4 +42,45 @@ describe("acceptDraft", () => {
         ?.recommendedArtist,
     ).toBeNull();
   });
+});
+
+it("explains each writing rule with a fixed reason", () => {
+  const draft = { ...base, recommendedArtist: null };
+  const reasons: string[] = [];
+  const reject = (_: unknown, reason: string) => {
+    reasons.push(reason);
+    return null;
+  };
+  for (const d of [
+    { ...draft, text: " " },
+    draft,
+    { ...draft, recommendedArtist: "Missing" },
+    { ...draft, recommendedArtist: "Ritmo", text: "Hear Ritmo." },
+  ]) {
+    expect(acceptDraft(d, citations, "Bio Ritmo", reject)).toBeNull();
+  }
+  expect(reasons).toEqual([
+    "empty_copy",
+    "missing_recommendation",
+    "recommendation_not_named",
+    "recommendation_overlaps_artist",
+  ]);
+});
+
+it("records a failed writer separately from an editor that abstained", () => {
+  const record = vi.fn();
+  acceptDraft(
+    {
+      kind: "artist",
+      headline: "",
+      text: "",
+      recommendedArtist: null,
+      citIndex: 1,
+      writerFailed: true,
+    },
+    [],
+    "Low",
+    record,
+  );
+  expect(record).toHaveBeenCalledWith(expect.anything(), "writer_failed");
 });

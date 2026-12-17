@@ -53,7 +53,13 @@ describe("checkStoriesPhase", () => {
   it("keeps the existing stories when nothing passes", async () => {
     m.verifyStoryDrafts.mockResolvedValue([]);
     expect((await checkStoriesPhase(job, artist, state)).done).toBe(true);
-    expect(m.saveStories).toHaveBeenCalledWith("a1", "j1", null);
+    expect(m.saveStories).toHaveBeenCalledWith(
+      "a1",
+      "j1",
+      null,
+      { track: null, album: null },
+      expect.anything(),
+    );
     expect(m.buildSupportStory).not.toHaveBeenCalled();
   });
 
@@ -69,7 +75,13 @@ describe("checkStoriesPhase", () => {
     m.toNewStory.mockResolvedValue(null);
     const out = await checkStoriesPhase(job, artist, state);
     expect(out.progress).toBe("No checked story had a photo; kept the existing stories");
-    expect(m.saveStories).toHaveBeenLastCalledWith("a1", "j1", null);
+    expect(m.saveStories).toHaveBeenLastCalledWith(
+      "a1",
+      "j1",
+      null,
+      { track: null, album: null },
+      expect.anything(),
+    );
   });
 
   it("adds the stories to the track's when the research was about a track", async () => {

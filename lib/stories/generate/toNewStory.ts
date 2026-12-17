@@ -34,6 +34,7 @@ export async function toNewStory(
   const imageUrl = copied ?? fallback;
   if (!imageUrl) return null;
   return {
+    ...(page.origin ? { origin: page.origin } : {}),
     kind: draft.kind,
     headline: draft.headline,
     text: draft.text,
