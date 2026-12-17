@@ -4,12 +4,13 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { getLoreClaimGeneration } from "@/lib/ownership/getLoreClaimGeneration";
 import { deleteVaultSources } from "@/lib/vault/deleteVaultSources";
 import { queueSourceChangeRefresh } from "@/lib/vaultSources/queueSourceChangeRefresh";
+import { removeSourceFiles } from "@/lib/vaultSources/removeSourceFiles";
 import { validateDeleteVaultSourcesBody } from "@/lib/vaultSources/validateDeleteVaultSourcesBody";
 
 /**
  * Handles DELETE /api/artist/{id}/knowledge/sources: the artist's claimant or
- * an admin deletes several sources at once, all or nothing, and a Lore refresh
- * is queued.
+ * an admin deletes several sources and their uploaded files at once, all or
+ * nothing, and a Lore refresh is queued.
  *
  * @param request - The request; a claimant or admin Privy token and `{ sourceIds }`.
  * @param id - The artist id from the path.
@@ -32,6 +33,7 @@ export async function deleteVaultSourcesHandler(
         { status: "error", error: "One or more sources not found" },
         { status: 404, headers },
       );
+    await removeSourceFiles(auth.artistId, deleted);
     await queueSourceChangeRefresh(auth.artistId, claimId, auth.userId);
     return NextResponse.json({ status: "ok", count: deleted.length }, { status: 200, headers });
   } catch (error) {

@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { deleteVaultSources } from "@/lib/vault/deleteVaultSources";
 import { queueSourceChangeRefresh } from "@/lib/vaultSources/queueSourceChangeRefresh";
+import { removeSourceFiles } from "@/lib/vaultSources/removeSourceFiles";
 import { validateSourceEditRequest } from "@/lib/vaultSources/validateSourceEditRequest";
 
 /**
  * Handles DELETE /api/artist/{id}/knowledge/sources/{sourceId}: the artist's
- * claimant or an admin deletes a source, which queues a Lore refresh.
+ * claimant or an admin deletes a source and its uploaded file, which queues a Lore refresh.
  *
  * @param request - The request; a claimant or admin Privy token.
  * @param id - The artist id from the path.
@@ -22,11 +23,13 @@ export async function deleteVaultSourceHandler(
   try {
     const auth = await validateSourceEditRequest(request, id, sourceId);
     if (auth instanceof NextResponse) return auth;
-    if (!(await deleteVaultSources(auth.artistId, [auth.sourceId])))
+    const deleted = await deleteVaultSources(auth.artistId, [auth.sourceId]);
+    if (!deleted)
       return NextResponse.json(
         { status: "error", error: "Source not found" },
         { status: 404, headers },
       );
+    await removeSourceFiles(auth.artistId, deleted);
     await queueSourceChangeRefresh(auth.artistId, auth.claimId, auth.userId);
     return NextResponse.json({ status: "ok" }, { status: 200, headers });
   } catch (error) {
