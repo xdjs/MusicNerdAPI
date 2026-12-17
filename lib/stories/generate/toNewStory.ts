@@ -1,6 +1,5 @@
 import type { ArtistRow } from "@/lib/artists/types";
-import { fetchOgPreview } from "@/lib/pages/fetchOgPreview";
-import { copyStoryImage } from "@/lib/stories/generate/copyStoryImage";
+import { storyPagePhoto } from "./storyPagePhoto";
 import { findArtistByName } from "@/lib/stories/generate/findArtistByName";
 import { recommendationLink } from "@/lib/stories/generate/recommendationLink";
 import { storyPhotoOf } from "@/lib/stories/generate/storyPhotoOf";
@@ -15,23 +14,27 @@ import type { NewStory, StoryCitation, StoryDraft } from "@/lib/stories/generate
  * @param draft - The supported draft.
  * @param page - Its cited page.
  * @param artist - The artist the stories are about.
- * @param artistPhoto - The artist's own photo, already copied (`storyPhotoOf`), or null.
+ * @param artistPhoto - The artist's own photo, copied once for all stories.
+ * @param photos - Only shared by checked drafts of this job.
  * @returns The story, or null.
  */
 export async function toNewStory(
   draft: StoryDraft,
   page: StoryCitation,
   artist: ArtistRow,
-  artistPhoto: string | null,
+  artistPhoto: string | null | Promise<string | null>,
+  photos = new Map<string, Promise<string | null>>(),
 ): Promise<NewStory | null> {
-  // The vault and Exa often hold no image for a page that has one; read the page's own.
-  const image = page.image ?? (await fetchOgPreview(page.url)).imageUrl;
-  const copied = image ? await copyStoryImage(image, artist.id) : null;
+  const copied = await storyPagePhoto(page, artist.id, photos);
   const pick = draft.recommendedArtist;
   const found = pick ? await findArtistByName(pick) : null;
-  const fallback =
-    draft.kind !== "discovery" ? artistPhoto : found ? await storyPhotoOf(found, artist.id) : null;
-  const imageUrl = copied ?? fallback;
+  const imageUrl =
+    copied ??
+    (draft.kind !== "discovery"
+      ? await artistPhoto
+      : found
+        ? await storyPhotoOf(found, artist.id)
+        : null);
   if (!imageUrl) return null;
   return {
     ...(page.origin ? { origin: page.origin } : {}),

@@ -2,7 +2,7 @@ import { getArtistById } from "@/lib/artists/getArtistById";
 import { saveJobProgress } from "@/lib/research/saveJobProgress";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { jobTargetOf } from "./jobTargetOf";
-import { ARTIST_WRITE_MIN_SLICE_MS, STORIES_MIN_SLICE_MS } from "@/lib/stories/generate/const";
+import { ARTIST_MIN_SLICE_MS, STORIES_MIN_SLICE_MS } from "@/lib/stories/generate/const";
 import { checkStoriesPhase } from "@/lib/stories/generate/checkStoriesPhase";
 import { saveStories } from "@/lib/stories/generate/saveStories";
 import { storiesJobStateSchema } from "@/lib/stories/generate/schemas";
@@ -23,8 +23,10 @@ export async function runStoriesGenerate(
 ): Promise<SliceOutcome> {
   const state = storiesJobStateSchema.safeParse(job.state);
   const target = jobTargetOf(job.state);
-  const artistWrite = !state.success && !target.track && !target.album;
-  if (deadline - Date.now() < (artistWrite ? ARTIST_WRITE_MIN_SLICE_MS : STORIES_MIN_SLICE_MS)) {
+  const artistRun = state.success
+    ? state.data.research.passageCount !== undefined
+    : !target.track && !target.album;
+  if (deadline - Date.now() < (artistRun ? ARTIST_MIN_SLICE_MS : STORIES_MIN_SLICE_MS)) {
     await saveJobProgress(job.id, job.cursor);
     return { done: false, waiting: true, progress: "Waiting for a slice long enough for stories" };
   }

@@ -1,11 +1,11 @@
+import { storyPassageKey } from "./storyPassageKey";
+import { ARTIST_WINDOW_CHARS as windowSize } from "./const";
 import { createHash } from "node:crypto";
 import { publicKnowledgeUrl } from "@/lib/knowledge/publicKnowledgeUrl";
 import { isEvidenceUrl } from "./isEvidenceUrl";
 import { namesArtist } from "./namesArtist";
 import { MIN_EXCERPT_CHARS } from "./const";
 import type { ArtistDocument, ArtistPassage } from "./types";
-
-const windowSize = 1600;
 
 // Prefer paragraph and sentence breaks. Each candidate, including overlap, is
 // one original interval. No ellipses, reconstructed sentences or joined facts.
@@ -44,7 +44,12 @@ function score(text: string, name: string) {
 }
 
 /** Scan every supplied page before allocating a bounded set of passages across sources. */
-export function artistPassages(name: string, documents: ArtistDocument[], bytes = 48000) {
+export function artistPassages(
+  name: string,
+  documents: ArtistDocument[],
+  bytes = 48000,
+  used = new Set<string>(),
+) {
   const ranked: { passage: ArtistPassage; score: number }[] = [];
   const seen = new Set<string>();
   for (const { text, url, title, image, locator, vault } of documents) {
@@ -62,6 +67,8 @@ export function artistPassages(name: string, documents: ArtistDocument[], bytes 
         start: part.start,
         end: part.start + part.text.length,
       };
+      if (used.has(storyPassageKey(origin))) continue;
+      if (used.size && new Set(part.text.toLowerCase().match(/[\p{L}\p{N}]+/gu)).size < 5) continue;
       const passage = { index: 0, title: title.slice(0, 180), url, image, text: part.text, origin };
       ranked.push({ passage, score: score(part.text, name) });
     }

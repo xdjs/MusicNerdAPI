@@ -42,6 +42,8 @@ export const storyDiagnosticsSchema = z.object({
           "short_excerpt",
           "non_verbatim_excerpt",
           "duplicate_source",
+          "duplicate_event",
+          "editorial_hold",
           "not_selected",
           "missing_image",
           "source_changed",

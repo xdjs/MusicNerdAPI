@@ -1,3 +1,4 @@
+import { ARTIST_WINDOW_CHARS } from "./const";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db/db";
@@ -7,13 +8,16 @@ import { savedStoryEvidenceSql } from "../savedStoryEvidenceSql";
 import { storyPageSql } from "../storyPageSql";
 import type { ArtistDocument } from "./types";
 
-/** Apply the feed's public-source veto before a model sees a passage. Filter
- * already-covered artist URLs before ranking so they don't take a new story's slot. */
+/** Apply the feed's public-source veto before a model sees a passage. A longer article or indexed PDF
+ * may still have unused passages. Retain the URL gate for single-window sources. */
 export async function publicStoryDocuments(artistId: string, documents: ArtistDocument[]) {
   const urls = [...new Set(documents.map(p => p.url))];
   if (!urls.length) return [];
+  const multi = new Set(
+    documents.filter(d => d.locator || d.text.length > ARTIST_WINDOW_CHARS).map(d => d.url),
+  );
   const keys = sql.join(
-    urls.map(url => sql`(${url}::text)`),
+    urls.map(url => sql`(${url}::text,${multi.has(url)}::boolean)`),
     sql`,`,
   );
   const rows = rowsOf(
@@ -24,12 +28,12 @@ export async function publicStoryDocuments(artistId: string, documents: ArtistDo
         and source_url is not null and ${savedStoryEvidenceSql()}
     )
     select stories.source_url from (
-      select ${artistId}::uuid as artist_id,link as source_url,now() as created_at
-      from (values ${keys}) as candidate(link)
+      select ${artistId}::uuid as artist_id,link as source_url,can_reuse,now() as created_at
+      from (values ${keys}) as candidate(link,can_reuse)
     ) stories
-    where ${publicStorySourceSql()} and not exists (
+    where ${publicStorySourceSql()} and (can_reuse or not exists (
       select 1 from used where used.page=${storyPageSql(sql`stories.source_url`)}
-    )
+    ))
   `),
   );
   const allowed = new Set(

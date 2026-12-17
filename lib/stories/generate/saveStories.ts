@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { storyPassageKey } from "./storyPassageKey";
 import { trackStoryResearch } from "@/lib/analytics/trackStoryResearch";
 import { currentPassageSql } from "./currentPassageSql";
 import { savedStoryEvidenceSql } from "../savedStoryEvidenceSql";
@@ -33,11 +35,12 @@ export async function saveStories(
   let editorial = 0;
   const count = await db.transaction(async tx => {
     let added = 0;
+    const evidence: Record<string, string> = {};
     if (stories) {
       const { where, columns, values } = storyScopeOf(artistId, target);
       const known = rowsOf(
         await tx.execute(
-          sql`select source_url, cta_url from stories where ${where} and ${savedStoryEvidenceSql()}`,
+          sql`select source_url, cta_url,headline,text from stories where ${where} and ${savedStoryEvidenceSql()}`,
         ),
       ) as KnownStory[];
       const fresh = withoutKnownStories(stories, known);
@@ -53,6 +56,8 @@ export async function saveStories(
           where ${eligible} returning id`);
         if (s.origin && !rowsOf(inserted).length) audit?.sourceChanged(s);
         else {
+          const row = z.object({ id: z.uuid() }).safeParse(rowsOf(inserted)[0]);
+          if (s.origin && row.success) evidence[row.data.id] = storyPassageKey(s.origin);
           added++;
           if (s.kind !== "support") editorial++;
         }
@@ -61,7 +66,7 @@ export async function saveStories(
     await tx.execute(sql`
       update artist_research_jobs
          set status = 'done', claimed_at = null, last_error = null, updated_at = now(),
-             state = state || ${JSON.stringify({ storyDiagnostics: audit?.report })}::jsonb
+             state = state || ${JSON.stringify({ storyDiagnostics: audit?.report, ...(Object.keys(evidence).length ? { storyEvidence: evidence } : {}) })}::jsonb
        where id = ${jobId}::uuid`);
     return added;
   });

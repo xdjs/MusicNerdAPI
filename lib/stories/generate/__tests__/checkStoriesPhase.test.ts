@@ -71,7 +71,7 @@ describe("checkStoriesPhase", () => {
     expect((await checkStoriesPhase(job, artist, state)).progress).toBe(
       "Added 1 new stories of 1 (2 checked, 1 without a photo)",
     );
-    expect(m.toNewStory.mock.calls[0][3]).toBe("stored:artist.jpg");
+    await expect(m.toNewStory.mock.calls[0][3]).resolves.toBe("stored:artist.jpg");
     m.toNewStory.mockResolvedValue(null);
     const out = await checkStoriesPhase(job, artist, state);
     expect(out.progress).toBe("No checked story had a photo; kept the existing stories");

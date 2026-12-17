@@ -1,3 +1,4 @@
+import { checkArtistBatches } from "./checkArtistBatches";
 import { EXA_TEXT_CHARS } from "@/lib/exa/const";
 import { MIN_EXCERPT_CHARS } from "@/lib/stories/generate/const";
 import { checkStorySupport } from "@/lib/stories/generate/checkStorySupport";
@@ -42,15 +43,15 @@ export async function verifyStoryDrafts(
     return false;
   });
   if (!candidates.length) return [];
-  const checks = await checkStorySupport(
-    candidates.map((d, index) => ({
-      index,
-      headline: d.headline,
-      text: d.text,
-      document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
-    })),
-    candidates.every(d => !!pages.get(d.citIndex)?.origin),
-  );
+  const inputs = candidates.map((d, index) => ({
+    index,
+    headline: d.headline,
+    text: d.text,
+    document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
+  }));
+  const checks = candidates.every(d => !!pages.get(d.citIndex)?.origin)
+    ? await checkArtistBatches(inputs)
+    : await checkStorySupport(inputs, false);
   return candidates.flatMap((draft, index) => {
     const page = pages.get(draft.citIndex)!;
     const check = checks.find(c => c.index === index);

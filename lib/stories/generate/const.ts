@@ -35,5 +35,11 @@ export const STORY_IMAGE_TIMEOUT_MS = 12_000;
 export const MODEL_STORY_SELECTION = "openai/gpt-6-luna";
 export const MODEL_STORY_EDIT = "openai/gpt-6.1-terra";
 
-/** Leave time for search, selection and parallel artist edits in a scheduler tick. */
-export const ARTIST_WRITE_MIN_SLICE_MS = 46000;
+/** Allow a full tick for search and writing, or evidence, editorial review and photos. */
+export const ARTIST_MIN_SLICE_MS = 50000;
+export const ARTIST_WINDOW_CHARS = 1600;
+/** Artist runs should have six distinct stories when the material allows, never a minimum. */
+export const ARTIST_STORY_LIMIT = 12;
+export const ARTIST_STORY_TARGET = 6;
+/** A verifier response has room for four independent excerpts. */
+export const ARTIST_CHECK_BATCH = 4;

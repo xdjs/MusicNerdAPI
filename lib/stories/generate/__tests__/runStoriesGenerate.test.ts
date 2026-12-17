@@ -78,3 +78,10 @@ it("defers the artist search if the remaining tick cannot also fit selection and
       .progress,
   ).toBe("w");
 });
+
+it("allows time for verification, editorial review and photos together", async () => {
+  const pending = job({ ...saved, research: { ...saved.research, passageCount: 19 } });
+  expect((await runStoriesGenerate(pending, Date.now() + 39000)).waiting).toBe(true);
+  expect(m.checkStoriesPhase).not.toHaveBeenCalled();
+  expect((await runStoriesGenerate(pending, Date.now() + 51000)).progress).toBe("c");
+});

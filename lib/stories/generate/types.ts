@@ -23,6 +23,7 @@ export type StoriesJobState = z.infer<typeof storiesJobStateSchema>;
 
 /** A story ready to save, in `stories` column order. */
 export interface NewStory {
+  independent?: boolean;
   origin?: PassageOrigin;
   kind: "artist" | "track" | "album" | "discovery" | "support";
   headline: string;
@@ -36,6 +37,8 @@ export interface NewStory {
 
 /** A story the artist already has: the page it cites and its button link. */
 export interface KnownStory {
+  headline?: string;
+  text?: string;
   source_url: string | null;
   cta_url: string | null;
 }
