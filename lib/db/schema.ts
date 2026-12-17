@@ -623,8 +623,8 @@ export const artistBioVersions = pgTable(
     }).onDelete("cascade"),
   ],
 );
-
-// Evidence manifests are never columns on publicly exposed artist/history rows.
+export * from "./articleSchema";
+export * from "./articleContentSchema";
 export const mnPrivate = pgSchema("mn_private");
 export const artistBioProvenance = mnPrivate
   .table(
