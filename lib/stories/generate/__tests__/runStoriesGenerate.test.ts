@@ -67,3 +67,14 @@ describe("runStoriesGenerate", () => {
     expect(m.writeStoriesPhase).not.toHaveBeenCalled();
   });
 });
+
+it("defers the artist search if the remaining tick cannot also fit selection and writing", async () => {
+  const result = await runStoriesGenerate(job(), Date.now() + 41000);
+  expect(result.waiting).toBe(true);
+  expect(m.writeStoriesPhase).not.toHaveBeenCalled();
+  expect((await runStoriesGenerate(job(saved), Date.now() + 41000)).progress).toBe("c");
+  expect(
+    (await runStoriesGenerate(job({ target: { track: "Song", album: null } }), Date.now() + 41000))
+      .progress,
+  ).toBe("w");
+});

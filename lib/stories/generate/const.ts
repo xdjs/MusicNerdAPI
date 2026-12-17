@@ -1,6 +1,6 @@
 /** Max per-job draft diagnostics. Excess drops count towards omitted. */
 export const MAX_STORY_REJECTIONS = 32;
-/** MNTV's writer and checker model (`MODELS.fast`). */
+/** Checker and song/album writer. */
 export const MODEL_STORIES = "google/gemini-3.5-flash-lite";
 /** Up to two of each kind, as MNTV writes at the Curious tier. */
 export const STORIES_PER_KIND = 2;
@@ -10,7 +10,7 @@ export const STORIES_MODEL_TIMEOUT_MS = 30_000;
 export const STORIES_MIN_SLICE_MS = 35_000;
 /** Pages asked of each Exa search. */
 export const STORIES_SEARCH_RESULTS = 6;
-/** Characters of each searched page the writer reads. */
+/** Song and album prompt prefix. Artist jobs select passages across the source. */
 export const STORIES_PAGE_PROMPT_CHARS = 3_000;
 /** A checker excerpt shorter than this proves nothing (MNTV's floor). */
 export const MIN_EXCERPT_CHARS = 40;
@@ -30,3 +30,10 @@ export const STORY_IMAGE_MAX_BYTES = 5_000_000;
 
 /** How long to wait for a photo: an image CDN resizing on first request can take several seconds. */
 export const STORY_IMAGE_TIMEOUT_MS = 12_000;
+
+/** Artist research via the same AI Gateway. The selector returns IDs, never copy. */
+export const MODEL_STORY_SELECTION = "openai/gpt-6-luna";
+export const MODEL_STORY_EDIT = "openai/gpt-6.1-terra";
+
+/** Leave time for search, selection and parallel artist edits in a scheduler tick. */
+export const ARTIST_WRITE_MIN_SLICE_MS = 46000;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generateObject } from "@/lib/ai/generateObject";
+import { generateStoryObject } from "./generateStoryObject";
 import { MODEL_STORIES, STORIES_MODEL_TIMEOUT_MS } from "@/lib/stories/generate/const";
 import { storySupportIssueSchema } from "@/lib/stories/generate/schemas";
 
@@ -26,18 +26,22 @@ const INSTRUCTIONS = `Check each music fact against ONLY its supplied document. 
  */
 export async function checkStorySupport(
   inputs: { index: number; headline: string; text: string; document: string }[],
+  artistPassages = false,
 ) {
-  const { output } = await generateObject({
+  const { output } = await generateStoryObject("check", {
     model: MODEL_STORIES,
     schema: checksSchema,
     instructions:
       INSTRUCTIONS +
+      (artistPassages
+        ? " Give one continuous excerpt copied exactly. Never join lines with ellipses. Check who did what, especially an individual versus a band, and preserve qualifications. If a headline and body describe unrelated subjects with no documented link, reject the combination. For a true verdict use the shortest sufficient passage of at least 40 characters."
+        : "") +
       " After deciding the verdict, for false give one issue with the affected field (headline, body or both) and the closest category in the schema. Use uncertain if the cause is unclear. For true leave issue null. Never quote the draft or document in issue.",
     prompt: JSON.stringify(inputs),
     temperature: 0,
     thinkingBudget: 0,
     abortSignal: AbortSignal.timeout(STORIES_MODEL_TIMEOUT_MS),
-    maxRetries: 1,
+    ...(artistPassages ? { maxRetries: 0, maxOutputTokens: 1800 } : { maxRetries: 1 }),
   });
   return output.checks;
 }

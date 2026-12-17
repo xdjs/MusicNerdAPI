@@ -49,6 +49,7 @@ export async function verifyStoryDrafts(
       text: d.text,
       document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
     })),
+    candidates.every(d => !!pages.get(d.citIndex)?.origin),
   );
   return candidates.flatMap((draft, index) => {
     const page = pages.get(draft.citIndex)!;

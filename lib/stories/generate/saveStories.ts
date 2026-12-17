@@ -1,3 +1,5 @@
+import { trackStoryResearch } from "@/lib/analytics/trackStoryResearch";
+import { currentPassageSql } from "./currentPassageSql";
 import { savedStoryEvidenceSql } from "../savedStoryEvidenceSql";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
@@ -28,7 +30,8 @@ export async function saveStories(
   target: StoryTarget = { track: null, album: null },
   audit?: ReturnType<typeof storyDiagnostics>,
 ): Promise<number> {
-  return db.transaction(async tx => {
+  let editorial = 0;
+  const count = await db.transaction(async tx => {
     let added = 0;
     if (stories) {
       const { where, columns, values } = storyScopeOf(artistId, target);
@@ -40,12 +43,19 @@ export async function saveStories(
       const fresh = withoutKnownStories(stories, known);
       for (const story of stories) if (!fresh.includes(story)) audit?.alreadySaved(story);
       for (const s of fresh) {
-        await tx.execute(sql`
+        const eligible =
+          s.origin && s.sourceUrl ? currentPassageSql(artistId, s.sourceUrl, s.origin) : sql`true`;
+        const inserted = await tx.execute(sql`
           insert into stories
             (${columns}, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
-          values (${values}, ${s.kind}, ${s.headline},
-                  ${s.text}, ${s.sourceUrl}, ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl})`);
-        added++;
+          select ${values}, ${s.kind}, ${s.headline},
+                  ${s.text}, ${s.sourceUrl}, ${s.sourceTitle}, ${s.imageUrl}, ${s.ctaLabel}, ${s.ctaUrl}
+          where ${eligible} returning id`);
+        if (s.origin && !rowsOf(inserted).length) audit?.sourceChanged(s);
+        else {
+          added++;
+          if (s.kind !== "support") editorial++;
+        }
       }
     }
     await tx.execute(sql`
@@ -55,4 +65,10 @@ export async function saveStories(
        where id = ${jobId}::uuid`);
     return added;
   });
+  trackStoryResearch({
+    phase: "finish",
+    result: editorial ? "saved" : "empty",
+    stories: editorial,
+  });
+  return count;
 }

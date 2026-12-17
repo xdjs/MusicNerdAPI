@@ -1,3 +1,4 @@
+import { currentPassages } from "./currentPassages";
 import type { ArtistRow } from "@/lib/artists/types";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
@@ -28,7 +29,14 @@ export async function checkStoriesPhase(
   const target = state.research.target ?? { track: null, album: null };
   const level = storyLevelOf(target);
   const audit = storyDiagnostics(state.drafts, state.storyDiagnostics);
-  const verified = await verifyStoryDrafts(state.drafts, state.research.citations, audit.reject);
+  const pages = await currentPassages(artist.id, state.research.citations);
+  const eligible = state.drafts.filter(draft => {
+    if (pages.some(p => p.index === draft.citIndex)) return true;
+    const hadPage = state.research.citations.some(p => p.index === draft.citIndex);
+    audit.reject(draft, hadPage ? "source_changed" : "missing_citation");
+    return false;
+  });
+  const verified = await verifyStoryDrafts(eligible, pages, audit.reject);
   const checked = orderStories(verified, level);
   for (const entry of verified) {
     if (checked.includes(entry)) continue;

@@ -27,6 +27,7 @@ export function acceptDraft(
     reject?.(draft, reason);
     return null;
   };
+  if (draft.writerFailed) return drop("writer_failed");
   const headline = draft.headline.trim();
   const text = draft.text.trim();
   if (!headline || !text) return drop("empty_copy");

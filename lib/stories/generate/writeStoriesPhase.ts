@@ -26,7 +26,11 @@ export async function writeStoriesPhase(
   const written = await writeStoryDrafts(research);
   const audit = storyDiagnostics(written);
   if (!written.length)
-    audit.report.emptyReason = research.citations.length ? "no_drafts" : "no_sources";
+    audit.report.emptyReason = research.citations.length
+      ? "no_drafts"
+      : research.passageCount
+        ? "no_leads"
+        : "no_sources";
   const drafts = written.flatMap((d, draftIndex) => {
     const kept = acceptDraft(d, research.citations, name, audit.reject);
     return kept ? [{ ...kept, draftIndex }] : [];

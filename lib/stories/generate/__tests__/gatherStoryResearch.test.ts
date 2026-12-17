@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const artistResearch = vi.hoisted(() => vi.fn());
+vi.mock("../researchArtistStories", () => ({ researchArtistStories: artistResearch }));
 const getArtistDoc = vi.hoisted(() => vi.fn());
 const searchExa = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/lore/getArtistDoc", () => ({ getArtistDoc }));
@@ -17,7 +19,7 @@ beforeEach(() => {
 });
 
 describe("gatherStoryResearch", () => {
-  it("uses the Lore's sources and adds discovery pages that name the artist", async () => {
+  it("for a release uses the Lore's sources and adds discovery pages that name the artist", async () => {
     getArtistDoc.mockResolvedValue({
       content: "Formed in 1991 [2].",
       sources: [
@@ -30,8 +32,8 @@ describe("gatherStoryResearch", () => {
       page("https://b.com", "Bio Ritmo and Orquesta Akokán"),
       page("https://c.com", "someone else"),
     ]);
-    const r = await gatherStoryResearch("a1", "Bio Ritmo");
-    expect(searchExa).toHaveBeenCalledOnce();
+    const r = await gatherStoryResearch("a1", "Bio Ritmo", { track: null, album: "Release" });
+    expect(searchExa).toHaveBeenCalledTimes(2);
     expect(r.lore).toBe("Formed in 1991 [2].");
     expect(r.citations.map(c => [c.index, c.url])).toEqual([
       [2, "https://npr.org/a"],
@@ -39,12 +41,11 @@ describe("gatherStoryResearch", () => {
     ]);
   });
 
-  it("searches for the artist too when there is no Lore", async () => {
-    getArtistDoc.mockResolvedValue(undefined);
-    searchExa.mockResolvedValueOnce([page("https://a.com", "Bio Ritmo")]).mockResolvedValueOnce([]);
-    const r = await gatherStoryResearch("a1", "Bio Ritmo");
-    expect(searchExa).toHaveBeenCalledTimes(2);
-    expect(r.citations).toEqual([{ index: 1, ...page("https://a.com", "Bio Ritmo") }]);
+  it("routes untargeted requests to the single-source artist flow", async () => {
+    await gatherStoryResearch("a1", "Bio Ritmo");
+    expect(artistResearch).toHaveBeenCalledWith("a1", "Bio Ritmo");
+    expect(searchExa).not.toHaveBeenCalled();
+    expect(getArtistDoc).not.toHaveBeenCalled();
   });
 
   it("also searches for the track, and carries it in the research", async () => {

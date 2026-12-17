@@ -12,6 +12,8 @@ type TextOutput = ReturnType<typeof Output.text>;
 export type GenerateTextOptions<OUTPUT extends OutputInterface = TextOutput> = {
   /** Gateway model id; defaults to Flash. */
   model?: string;
+  /** Anonymous production Gateway reporting dimensions. */
+  gatewayTags?: string[];
   /** The system instruction. */
   instructions?: string;
   /** A text prompt, or a conversation as model messages (e.g. one carrying a file part). */
@@ -53,7 +55,10 @@ export function generateText<OUTPUT extends OutputInterface = TextOutput>(
     maxOutputTokens,
     maxRetries,
   } = options;
-  const providerOptions = buildProviderOptions({ thinkingBudget, thinkingLevel, anthropicEffort });
+  const reasoning = buildProviderOptions({ thinkingBudget, thinkingLevel, anthropicEffort });
+  const providerOptions = options.gatewayTags?.length
+    ? { ...reasoning, gateway: { tags: options.gatewayTags } }
+    : reasoning;
   return sdkGenerateText({
     model,
     instructions,

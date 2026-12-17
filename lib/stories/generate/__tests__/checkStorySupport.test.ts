@@ -24,3 +24,12 @@ it("requests an optional, bounded reason in the existing call and accepts older 
   expect(schema.parse({ checks: [{ ...denied, issue: "free text" }] }).checks[0]).toEqual(denied);
   expect(schema.parse({ checks: [{ ...denied, issue: null }] }).checks[0].supported).toBe(false);
 });
+
+it("asks for contiguous quotes and bounds the single check for an artist run", async () => {
+  generateObject.mockResolvedValueOnce({ output: { checks: [] } });
+  await checkStorySupport([], true);
+  const options = generateObject.mock.calls.at(-1)![0];
+  expect(options.instructions).toContain("one continuous");
+  expect(options.maxOutputTokens).toBe(1800);
+  expect(options.maxRetries).toBe(0);
+});

@@ -48,6 +48,10 @@ export function storyDiagnostics(drafts: StoriesJobState["drafts"], previous?: S
       if (story) origins.set(story, draft);
       else reject(draft, "missing_image");
     },
+    sourceChanged(story: NewStory) {
+      const draft = origins.get(story);
+      if (draft) reject(draft, "source_changed");
+    },
     alreadySaved(story: NewStory) {
       const draft = origins.get(story);
       if (draft) reject(draft, "already_saved");

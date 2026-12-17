@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { acceptDraft } from "@/lib/stories/generate/acceptDraft";
 
 const citations = [{ index: 3, url: "https://a.com", title: "", text: "", image: null }];
@@ -65,4 +65,22 @@ it("explains each writing rule with a fixed reason", () => {
     "recommendation_not_named",
     "recommendation_overlaps_artist",
   ]);
+});
+
+it("records a failed writer separately from an editor that abstained", () => {
+  const record = vi.fn();
+  acceptDraft(
+    {
+      kind: "artist",
+      headline: "",
+      text: "",
+      recommendedArtist: null,
+      citIndex: 1,
+      writerFailed: true,
+    },
+    [],
+    "Low",
+    record,
+  );
+  expect(record).toHaveBeenCalledWith(expect.anything(), "writer_failed");
 });
