@@ -60,3 +60,22 @@ it("uses an answer from deep in a saved article, cites the publisher and drops i
   expect(safe.prior).toHaveLength(0);
   expect(JSON.stringify(safe)).not.toContain("tape recorder");
 });
+it("includes the listener’s exact clue when the model rewrites a first question", async () => {
+  const docs = createChatDocuments(() => 1);
+  m.search.mockResolvedValue([]);
+  const tool = createSearchPassagesTool("artist", docs, {
+    search: async () => ({
+      hits: [],
+      weak: true,
+      signals: { textMatched: false, anyTextMatched: false, bestVectorScore: null },
+    }),
+    names: ["Low"],
+    question: "Where did they play the banjolele?",
+    budget: { remainingTokens: 1000 },
+    archived: articleResults,
+  });
+  await tool.execute!({ query: "rehearsal location" }, { toolCallId: "s", messages: [] } as never);
+  const [, q] = m.search.mock.calls.at(-1)!;
+  expect(q).toContain("banjolele");
+  expect(q).toContain("rehearsal location");
+});

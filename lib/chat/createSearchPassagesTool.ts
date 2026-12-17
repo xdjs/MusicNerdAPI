@@ -61,7 +61,11 @@ export function createSearchPassagesTool(
       } else {
         ({ hits, weak } = await searchOne(query));
       }
-      const archive = await opts.archived?.(artistId, query, documents, opts.budget, opts.names);
+      const terms =
+        first && question
+          ? (opts.followUp ? [query, question] : [question, query]).join(" ")
+          : query;
+      const archive = await opts.archived?.(artistId, terms, documents, opts.budget, opts.names);
       // One article can also have a legacy partial vault or evidence copy.
       // Do not stream its body under a second document number.
       const articleUrls = new Set(

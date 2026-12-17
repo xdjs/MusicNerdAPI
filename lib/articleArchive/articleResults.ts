@@ -26,9 +26,18 @@ export async function articleResults(
     };
     const tokens = Math.ceil(hit.passage.length / 4);
     if (tokens > budget.remainingTokens) continue;
-    const old = docs.all().find(d => d.ref.url === hit.url);
-    if (old && old.ref.sourceKind !== "article") continue;
-    if (old && (old.ref.revision !== ref.revision || old.ref.sourceId !== ref.sourceId)) continue;
+    const old = docs
+      .all()
+      .find(
+        d => d.ref.sourceKind === "article" && (d.ref.url === hit.url || d.ref.sourceId === hit.id),
+      );
+    if (
+      old &&
+      (old.ref.url !== ref.url ||
+        old.ref.revision !== ref.revision ||
+        old.ref.sourceId !== ref.sourceId)
+    )
+      continue;
     const n = docs.register(ref);
     budget.remainingTokens -= tokens;
     articles.push({ n, title: hit.title, passage: hit.passage });

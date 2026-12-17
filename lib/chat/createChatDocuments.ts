@@ -40,7 +40,12 @@ export function createChatDocuments(
     const synthetic = `musicnerd://${ref.sourceKind}/${ref.sourceId}`;
     let n = cite({ url: ref.url ?? synthetic, title: ref.title });
     // Another document already holds this URL's number; cite by the synthetic URL instead.
-    if (byNumber.has(n)) n = cite({ url: synthetic, title: ref.title });
+    if (byNumber.has(n))
+      n = cite({
+        url: synthetic,
+        title: ref.title,
+        ...(ref.sourceKind === "article" && ref.url ? { publisherUrl: ref.url } : {}),
+      });
     if (expected !== undefined && n !== expected) {
       throw new Error(`prior document n expected ${expected}, cite returned ${n}`);
     }
