@@ -52,7 +52,7 @@ export function artistPassages(
 ) {
   const ranked: { passage: ArtistPassage; score: number }[] = [];
   const seen = new Set<string>();
-  for (const { text, url, title, image, locator, vault } of documents) {
+  for (const { text, url, title, image, locator, vault, article } of documents) {
     if (!publicKnowledgeUrl(url) || !isEvidenceUrl(url)) continue;
     const named = !!vault || namesArtist(title, name);
     const digest = createHash("sha256").update(text).digest("hex");
@@ -64,6 +64,7 @@ export function artistPassages(
         digest,
         locator,
         vault,
+        ...(article ? { article } : {}),
         start: part.start,
         end: part.start + part.text.length,
       };

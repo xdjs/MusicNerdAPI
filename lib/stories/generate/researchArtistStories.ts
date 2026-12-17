@@ -1,3 +1,5 @@
+import { articleStorySources } from "@/lib/articleArchive/articleStorySources";
+import { queueArticles } from "@/lib/articleArchive/queueArticles";
 import { artistStoryHistory } from "./artistStoryHistory";
 import { searchExa } from "@/lib/exa/searchExa";
 import { artistPassages } from "./artistPassages";
@@ -14,10 +16,14 @@ export async function researchArtistStories(
   artistName: string,
 ): Promise<StoryResearch> {
   const started = Date.now();
-  const documents = await publicStoryDocuments(artistId, await artistStorySources(artistId));
+  const documents = await publicStoryDocuments(
+    artistId,
+    await articleStorySources(artistId, await artistStorySources(artistId)),
+  );
   const history = await artistStoryHistory(artistId);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
   const saved = new Set(documents.map(d => d.url));
+  const urls = documents.filter(d => !d.locator).map(d => d.url);
   let passages = artistPassages(artistName, documents, undefined, used);
   if (passages.length < 2 * STORIES_PER_KIND) {
     const pages = await searchExa(
@@ -29,8 +35,10 @@ export async function researchArtistStories(
       artistId,
       pages.filter(p => !saved.has(p.url)),
     );
+    urls.push(...additional.map(d => d.url));
     passages = artistPassages(artistName, [...documents, ...additional], undefined, used);
   }
+  await queueArticles(artistId, urls);
   const citations = await selectArtistLeads(
     artistName,
     passages,

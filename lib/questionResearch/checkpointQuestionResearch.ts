@@ -1,3 +1,4 @@
+import { queueArticles } from "@/lib/articleArchive/queueArticles";
 import { getQuestionResearchBudget } from "./getQuestionResearchBudget";
 import { ResearchQuotaError } from "./ResearchQuotaError";
 import { parseQuestionResearchState } from "./parseQuestionResearchState";
@@ -18,6 +19,17 @@ export async function checkpointQuestionResearch(
   write?: (tx: TransactionDb) => Promise<void>,
   reserveOutside = false,
 ): Promise<boolean> {
+  // The write clears originals. Queue their public URLs only after the lease and commit succeed.
+  const articles = write
+    ? (state.originals ?? [])
+        .filter(
+          o =>
+            o.destination === "lore" &&
+            o.identity === "confirmed" &&
+            o.provenance.kind === "original_text",
+        )
+        .map(o => o.url)
+    : [];
   const committed = await db.transaction(async tx => {
     if (reserveOutside)
       await tx.execute(
@@ -56,6 +68,7 @@ export async function checkpointQuestionResearch(
     return { updatedAt: saved.updated_at, outsideReservedAt };
   });
   if (!committed) return false;
+  if (articles.length) await queueArticles(job.artistId, articles);
   job.updatedAt = committed.updatedAt;
   if (committed.outsideReservedAt) state.outsideReservedAt = committed.outsideReservedAt;
   job.state = state as unknown as Record<string, unknown>;

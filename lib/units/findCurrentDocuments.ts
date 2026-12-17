@@ -1,3 +1,4 @@
+import { publicArticleSql } from "@/lib/articleArchive/publicArticleSql";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
 import { publicEvidenceSql } from "@/lib/sourcePublication/publicEvidenceSql";
@@ -22,13 +23,19 @@ import type { UnitSourceKind } from "@/lib/units/types";
  */
 export async function findCurrentDocuments(
   artistId: string,
-  refs: { sourceKind: UnitSourceKind; sourceId: string; revision: string }[],
+  refs: { sourceKind: UnitSourceKind | "article"; sourceId: string; revision: string }[],
 ): Promise<Set<string>> {
   if (refs.length === 0) return new Set();
   const values = sql.join(
     refs.map(ref => sql`(${ref.sourceKind}::text, ${ref.sourceId}::uuid, ${ref.revision}::text)`),
     sql`, `,
   );
+  const article = refs.some(r => r.sourceKind === "article")
+    ? sql`or (r.source_kind='article' and exists (
+    select 1 from mn_private.article_editions a join mn_private.article_queue q on q.id=a.queue_id
+     where q.artist_id=${artistId}::uuid and a.id=r.source_id and a.digest=r.revision
+     and ${publicArticleSql()}))`
+    : sql``;
   const rows = await db.execute<{ source_kind: string; source_id: string; revision: string }>(sql`
     select r.source_kind, r.source_id::text as source_id, r.revision
       from (values ${values}) as r(source_kind, source_id, revision)
@@ -41,6 +48,6 @@ export async function findCurrentDocuments(
         or (r.source_kind = 'evidence' and exists (select 1 from artist_research_evidence e
              join artist_research_candidates c on c.id = e.candidate_id and c.artist_id = e.artist_id
              where e.id = r.source_id and e.artist_id = ${artistId}::uuid and ${publicEvidenceSql()}
-               and e.revision = r.revision))`);
+               and e.revision = r.revision)) ${article}`);
   return new Set(rows.map(row => `${row.source_kind}:${row.source_id}:${row.revision}`));
 }

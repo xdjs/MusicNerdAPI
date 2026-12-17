@@ -82,3 +82,9 @@ describe("buildArtistAnchor", () => {
     expect((await buildArtistAnchor({ spotify: "sp1" }, "Grimes")).catalog).toEqual([]);
   });
 });
+
+it("preserves distinct names for tracks and releases when an archive needs them", async () => {
+  const a = await buildArtistAnchor({ spotify: "verified" }, "Grimes", true);
+  expect(a.topTracks).toEqual(["Oblivion"]);
+  expect(a.releases).toEqual(["Miss Anthropocene"]);
+});

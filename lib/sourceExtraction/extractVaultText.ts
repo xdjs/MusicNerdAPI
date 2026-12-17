@@ -3,7 +3,7 @@ import { parse, type DefaultTreeAdapterMap } from "parse5";
 type Node = DefaultTreeAdapterMap["node"];
 
 /** Parse original HTML without executing scripts; retain a bounded article/main/body text region. */
-export function extractVaultText(html: string) {
+export function extractVaultText(html: string, limit = 50_000) {
   const document = parse(html);
   const ignored = new Set([
     "head",
@@ -80,7 +80,7 @@ export function extractVaultText(html: string) {
     .sort((a, b) => b.text.length - a.text.length)[0] ??
     candidates.find(r => r.scope === "main") ??
     candidates.find(r => r.scope === "body") ?? { scope: "body" as const, text: "" };
-  let end = Math.min(50_000, selected.text.length);
+  let end = Math.min(limit, selected.text.length);
   if (end < selected.text.length && /[\uD800-\uDBFF]/.test(selected.text[end - 1])) end--;
   return {
     text: selected.text.slice(0, end),

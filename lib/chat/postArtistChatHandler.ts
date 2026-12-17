@@ -4,6 +4,8 @@ import {
   createUIMessageStreamResponse,
   isStepCount,
 } from "ai";
+import { articleResults } from "@/lib/articleArchive/articleResults";
+import { publicArticleStream } from "@/lib/articleArchive/publicArticleStream";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MODEL_CHAT } from "@/lib/ai/const";
@@ -33,18 +35,7 @@ import { reserveQuestionPlanning } from "@/lib/questionResearch/reserveQuestionP
 import { assertDocumentsCurrent } from "@/lib/units/assertDocumentsCurrent";
 import { READ_UNITS_TOKEN_BUDGET } from "@/lib/units/types";
 
-/**
- * One chat turn about an artist: spends one question from the hourly
- * allowance, then streams the answer as an AI SDK UI message stream. The
- * model searches and reads the artist's documents page by page (`searchPassages`, `readUnits`,
- * `listDocuments`), keeps the numbers earlier answers gave their documents, and cites pages as
- * `[n, p.N]`, matching the `source-url` parts. `searchSources` and `readSource` serve only the
- * latest releases and published answers; `webSearch` covers what the documents can't answer.
- *
- * @param request - `{ messages: UIMessage[] }`, with an optional Privy bearer token.
- * @param artistId - The artist's id from the path.
- * @returns The stream, or a 400, 404, 429 or 503 error.
- */
+/** Stream a cited artist answer. Recheck every document before each model step. */
 export async function postArtistChatHandler(request: Request, artistId: string) {
   const headers = { ...getCorsHeaders(), "Cache-Control": "private, no-store" };
   const fail = (error: string, status: number) =>
@@ -92,6 +83,7 @@ export async function postArtistChatHandler(request: Request, artistId: string) 
           tools: {
             searchPassages: createSearchPassagesTool(artistId, documents, {
               // The real name only: the "This artist" fallback is not a name to match in passages.
+              archived: articleResults,
               names: artist.name ? [artist.name] : [],
               question: getLatestUserText(body.messages),
               // An earlier user message means the latest one may lean on context the query spells out.
@@ -110,7 +102,8 @@ export async function postArtistChatHandler(request: Request, artistId: string) 
           // Planning narration before a tool call never reaches the fan.
           writer: {
             write: part => writer.write(part),
-            merge: stream => writer.merge(stream.pipeThrough(gateStepText())),
+            merge: stream =>
+              writer.merge(stream.pipeThrough(gateStepText()).pipeThrough(publicArticleStream())),
             onError: writer.onError,
           },
         }).catch(error => {

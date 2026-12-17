@@ -32,6 +32,7 @@ import type {
 export async function judgeSourceRelevance(
   anchor: ArtistAnchor,
   candidates: RelevanceCandidate[],
+  generate: typeof generateArray = generateArray,
 ): Promise<Map<string, RelevanceVerdict>> {
   const verdicts = new Map<string, RelevanceVerdict>();
   for (const c of candidates) verdicts.set(c.url, "undecided");
@@ -50,7 +51,7 @@ export async function judgeSourceRelevance(
   let rows: RelevanceRow[];
   try {
     const response = await withTimeout(
-      generateArray({
+      generate({
         prompt: `ARTIST ANCHOR:\n${anchorBlock(anchor)}\n\nPAGES:\n${pages}`,
         instructions: RELEVANCE_INSTRUCTION,
         temperature: 0,

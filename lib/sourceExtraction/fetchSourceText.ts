@@ -1,132 +1,42 @@
 import { extractOgImage } from "@/lib/pages/extractOgImage";
-import { lookup } from "node:dns/promises";
-import { request as httpRequest, type IncomingMessage } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { isIP } from "node:net";
-import { extractPublicationDate } from "@/lib/sourceExtraction/extractPublicationDate";
-import { extractVaultText } from "@/lib/sourceExtraction/extractVaultText";
-import { isChallengeText } from "@/lib/sourceExtraction/isChallengeText";
-import { isPublicAddress } from "@/lib/sourceExtraction/isPublicAddress";
-import type { FetchedSource } from "@/lib/sourceExtraction/types";
+import { fetchPublicBytes } from "@/lib/articleArchive/fetchPublicBytes";
+import { extractPublicationDate } from "./extractPublicationDate";
+import { extractVaultText } from "./extractVaultText";
+import { isChallengeText } from "./isChallengeText";
+import type { FetchedSource } from "./types";
 
-/** Bounded public HTML fetch with DNS pinning and independent redirect validation. */
+/** The existing vault extraction remains bounded. Archive capture reads the whole article separately. */
 export async function fetchSourceText(input: string, budgetMs: number): Promise<FetchedSource> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), Math.max(1, Math.min(15_000, budgetMs)));
-  let httpStatus: number | null = null;
+  const file = await fetchPublicBytes(input, budgetMs, "source");
   const result = (
     status: FetchedSource["status"],
     extra: Partial<FetchedSource> = {},
   ): FetchedSource => ({
     status,
     capturedAt: new Date().toISOString(),
-    httpStatus,
+    httpStatus: file.httpStatus,
     truncated: false,
     ...extra,
   });
+  if (file.status !== "ready") return result(file.status);
+  let html: string;
   try {
-    let url = new URL(input);
-    for (let hop = 0; hop <= 3; hop++) {
-      const host = url.hostname.replace(/^\[|\]$/g, "");
-      if (
-        !["http:", "https:"].includes(url.protocol) ||
-        url.username ||
-        url.password ||
-        url.port ||
-        (isIP(host) && !isPublicAddress(host))
-      )
-        return result("blocked");
-      const addresses = isIP(host)
-        ? [{ address: host, family: isIP(host) }]
-        : await new Promise<{ address: string; family: number }[]>((resolve, reject) => {
-            const onAbort = () => reject(new Error("Fetch timeout"));
-            abort.signal.addEventListener("abort", onAbort, { once: true });
-            lookup(host, { all: true })
-              .then(resolve, reject)
-              .finally(() => abort.signal.removeEventListener("abort", onAbort));
-          });
-      if (!addresses.length || addresses.some(a => !isPublicAddress(a.address)))
-        return result("blocked");
-      abort.signal.throwIfAborted();
-      const address = addresses[0];
-      const response = await new Promise<IncomingMessage>((resolve, reject) => {
-        const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(
-          url,
-          {
-            agent: false,
-            signal: abort.signal,
-            headers: {
-              "User-Agent": "MusicNerdSourceReader/1.0",
-              Accept: "text/html, application/xhtml+xml",
-              "Accept-Encoding": "identity",
-            },
-            lookup: (_hostname, options, callback) => {
-              if (options.all) callback(null, [address]);
-              else callback(null, address.address, address.family);
-            },
-          },
-          resolve,
-        );
-        req.on("error", reject);
-        req.end();
-      });
-      httpStatus = response.statusCode ?? null;
-      if ([301, 302, 303, 307, 308].includes(httpStatus ?? 0)) {
-        const location = response.headers.location;
-        response.destroy();
-        if (!location || hop === 3) return result("unavailable");
-        url = new URL(location, url);
-        continue;
-      }
-      if (httpStatus !== 200) {
-        response.destroy();
-        return result([401, 403, 429].includes(httpStatus ?? 0) ? "blocked" : "unavailable");
-      }
-      if (
-        !/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(
-          response.headers["content-type"] ?? "",
-        ) ||
-        (response.headers["content-encoding"] &&
-          response.headers["content-encoding"] !== "identity")
-      ) {
-        response.destroy();
-        return result("unsupported");
-      }
-      const chunks: Buffer[] = [];
-      let bytes = 0;
-      for await (const chunk of response) {
-        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        bytes += buffer.length;
-        if (bytes > 2 * 1024 * 1024) {
-          response.destroy();
-          return result("too_large");
-        }
-        chunks.push(buffer);
-      }
-      const charset =
-        /charset\s*=\s*["']?([^\s;"']+)/i.exec(response.headers["content-type"] ?? "")?.[1] ??
-        "utf-8";
-      let html: string;
-      try {
-        html = new TextDecoder(charset, { fatal: true }).decode(Buffer.concat(chunks));
-      } catch {
-        return result("unsupported");
-      }
-      const extracted = extractVaultText(html);
-      if (!extracted.text) return result("empty");
-      if (isChallengeText(extracted.text)) return result("blocked");
-      return result("ready", {
-        text: extracted.text,
-        truncated: extracted.truncated,
-        resolvedUrl: url.href,
-        publishedAt: extractPublicationDate(html),
-        ogImage: extractOgImage(html),
-      });
-    }
-    return result("unavailable");
+    html = new TextDecoder(file.charset, { fatal: true }).decode(file.data);
+  } catch {
+    return result("unsupported");
+  }
+  try {
+    const extracted = extractVaultText(html);
+    if (!extracted.text) return result("empty");
+    if (isChallengeText(extracted.text)) return result("blocked");
+    return result("ready", {
+      text: extracted.text,
+      truncated: extracted.truncated,
+      resolvedUrl: file.finalUrl,
+      publishedAt: extractPublicationDate(html),
+      ogImage: extractOgImage(html),
+    });
   } catch {
     return result("unavailable");
-  } finally {
-    clearTimeout(timer);
   }
 }

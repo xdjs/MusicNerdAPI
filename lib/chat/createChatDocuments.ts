@@ -2,7 +2,7 @@ import type { UnitSourceKind } from "@/lib/units/types";
 import type { CiteSource } from "./createChatCitations";
 
 export type ChatDocumentRef = {
-  sourceKind: UnitSourceKind;
+  sourceKind: UnitSourceKind | "article";
   sourceId: string;
   revision: string;
   title: string;
