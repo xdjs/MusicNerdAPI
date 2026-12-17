@@ -25,7 +25,7 @@ const isPdfRead = (part: { type: string }) =>
  * present or not, and are dropped. */
 const documentRef = z.object({
   n: z.number().int().min(1).max(MAX_DOCUMENT_N),
-  sourceKind: z.enum(["vault", "social", "evidence"]),
+  sourceKind: z.enum(["vault", "social", "evidence", "article"]),
   sourceId: z.uuid(),
   revision: z.string().min(1).max(300),
   title: z.string().min(1).max(300),

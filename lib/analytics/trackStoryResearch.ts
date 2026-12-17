@@ -3,7 +3,7 @@ import { storyAnalyticsEnabled } from "./storyAnalyticsEnabled";
 
 type Event =
   | {
-      phase: "select" | "write" | "check" | "review" | "search" | "contents";
+      phase: "select" | "write" | "check" | "review" | "search" | "contents" | "archive";
       result: "ok" | "failed";
       cost: unknown;
     }

@@ -1,3 +1,4 @@
+import { advanceArticleArchive } from "@/lib/articleArchive/advanceArticleArchive";
 import { NextResponse } from "next/server";
 import { refreshAllDueLatestSnapshots } from "@/lib/latestProviders/refreshAllDueLatestSnapshots";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
@@ -48,6 +49,7 @@ export async function getResearchAdvanceHandler(request: Request): Promise<NextR
       slices.push(result);
     }
     if (Date.now() < deadline - MIN_SLICE_MS) await refreshAllDueLatestSnapshots(deadline);
+    if (secret) await advanceArticleArchive(deadline);
     console.debug(
       `[research/advance] cron ran ${slices.length} slice(s) in ${Date.now() - started}ms`,
     );

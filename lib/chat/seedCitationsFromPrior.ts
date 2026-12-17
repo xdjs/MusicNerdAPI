@@ -11,7 +11,7 @@ import type { ChatDocumentRef } from "@/lib/chat/createChatDocuments";
  */
 export function seedCitationsFromPrior(
   prior: { n: number; ref: ChatDocumentRef }[],
-): { n: number; url: string; title: string }[] {
+): { n: number; url: string; title: string; publisherUrl?: string }[] {
   const used = new Set<string>();
   return [...prior]
     .sort((a, b) => a.n - b.n)
@@ -21,6 +21,13 @@ export function seedCitationsFromPrior(
           ? `musicnerd://${ref.sourceKind}/${ref.sourceId}`
           : ref.url;
       used.add(url);
-      return { n, url, title: ref.title };
+      return {
+        n,
+        url,
+        title: ref.title,
+        ...(ref.sourceKind === "article" && ref.url && url !== ref.url
+          ? { publisherUrl: ref.url }
+          : {}),
+      };
     });
 }

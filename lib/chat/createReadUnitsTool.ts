@@ -32,6 +32,8 @@ export function createReadUnitsTool(
     execute: async ({ n, locators }) => {
       const ref = documents.get(n);
       if (!ref) return { error: "Unknown document number" };
+      if (ref.sourceKind === "article")
+        return { error: "Use searchPassages for article evidence." };
       const read = await readUnits(
         artistId,
         { sourceKind: ref.sourceKind, sourceId: ref.sourceId },

@@ -32,3 +32,10 @@ describe("extractVaultText", () => {
     expect(r.truncated).toBe(true);
   });
 });
+
+it("keeps the complete readable region for private indexing only", () => {
+  const text = "Word ".repeat(12000).trim();
+  const html = "<article>" + text + "</article>";
+  expect(extractVaultText(html).truncated).toBe(true);
+  expect(extractVaultText(html, Infinity).text).toBe(text);
+});

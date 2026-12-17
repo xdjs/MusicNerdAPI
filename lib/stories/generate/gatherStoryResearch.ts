@@ -1,3 +1,4 @@
+import { queueArticles } from "@/lib/articleArchive/queueArticles";
 import { researchArtistStories } from "./researchArtistStories";
 import { searchExa } from "@/lib/exa/searchExa";
 import type { ExaPage } from "@/lib/exa/types";
@@ -45,6 +46,11 @@ export async function gatherStoryResearch(
   searches.push(searchExa(`${release} recording producer story interview`, STORIES_SEARCH_RESULTS));
   const pages = (await Promise.all(searches)).flat();
   const cited = addPages(citations, pages, artistName);
+  await queueArticles(
+    artistId,
+    cited.map(c => c.url),
+    target,
+  );
   return { artistName, lore, citations: cited, target };
 }
 

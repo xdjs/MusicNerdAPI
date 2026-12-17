@@ -10,7 +10,7 @@ import type { UnitSourceKind } from "@/lib/units/types";
  */
 export async function assertDocumentsCurrent(
   artistId: string,
-  refs: { sourceKind: UnitSourceKind; sourceId: string; revision: string }[],
+  refs: { sourceKind: UnitSourceKind | "article"; sourceId: string; revision: string }[],
 ): Promise<void> {
   if (refs.length === 0) return;
   const current = await findCurrentDocuments(artistId, refs);

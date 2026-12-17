@@ -8,6 +8,7 @@ export const passageOriginSchema = z.object({
   end: z.number().int().positive(),
   digest: z.string().length(64),
   locator: z.string().optional(),
+  article: z.object({ sourceId: z.uuid(), revision: z.string().length(64) }).optional(),
   vault: z.object({ sourceId: z.uuid(), revision: z.string() }).optional(),
 });
 

@@ -1,3 +1,4 @@
+import { queueArticles } from "@/lib/articleArchive/queueArticles";
 import {
   corroboratesArtistHomepage,
   websiteDestinationKey,
@@ -19,10 +20,6 @@ import { recordSavedSource } from "@/lib/vault/recordSavedSource";
  * Files a page as a vault source, or drops it. Only readable pages with an
  * affirmative identity verdict retain extracted source text. Name matches
  * may retain an unverified lead, but cannot establish the artist's identity.
- *
- * @param run - The run; saved sources and counts are updated.
- * @param candidate - The search hit and its page.
- * @param verdict - The judge's verdict on the page.
  * @returns "stop" when out of time before inserting. Throws a failed write for a durable run.
  */
 export async function saveCandidateSource(
@@ -112,6 +109,8 @@ export async function saveCandidateSource(
     });
     if (source) {
       recordSavedSource(run, source);
+      if (identityAssessed && !officialHomepage && !music)
+        await queueArticles(run.artistId, [source.url]);
       const key = officialHomepage ? websiteDestinationKey(result.url) : null;
       if (key) run.websiteDestinationKeys?.add(key);
     }
