@@ -5,11 +5,17 @@ import type {
   storyDraftSchema,
   storyDiagnosticsSchema,
   storyResearchSchema,
+  storySupportIssueSchema,
 } from "@/lib/stories/generate/schemas";
 
 export type StoryDiagnostics = z.infer<typeof storyDiagnosticsSchema>;
 export type RejectionReason = StoryDiagnostics["rejections"][number]["reason"];
-export type RejectStory = (draft: StoryDraft, reason: RejectionReason) => void;
+export type StorySupportIssue = z.infer<typeof storySupportIssueSchema>;
+export type RejectStory = (
+  draft: StoryDraft,
+  reason: RejectionReason,
+  issue?: StorySupportIssue,
+) => void;
 export type StoryCitation = z.infer<typeof storyCitationSchema>;
 export type StoryDraft = z.infer<typeof storyDraftSchema>;
 export type StoryResearch = z.infer<typeof storyResearchSchema>;

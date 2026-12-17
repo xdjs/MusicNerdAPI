@@ -1,4 +1,5 @@
 import { MAX_STORY_REJECTIONS } from "@/lib/stories/generate/const";
+import { storySupportIssueSchema } from "@/lib/stories/generate/schemas";
 import type {
   NewStory,
   RejectStory,
@@ -23,7 +24,7 @@ export function storyDiagnostics(drafts: StoriesJobState["drafts"], previous?: S
   };
   const positions = new Map(drafts.map((d, i) => [d, d.draftIndex ?? i]));
   const origins = new Map<NewStory, StoryDraft>();
-  const reject: RejectStory = (draft, reason) => {
+  const reject: RejectStory = (draft, reason, issue) => {
     const draftIndex = positions.get(draft);
     if (draftIndex === undefined) return;
     if (report.rejections.length >= MAX_STORY_REJECTIONS) {
@@ -31,7 +32,14 @@ export function storyDiagnostics(drafts: StoriesJobState["drafts"], previous?: S
       return;
     }
     const { kind, citIndex } = draft;
-    report.rejections.push({ draftIndex, kind, citIndex, reason });
+    const detail = reason === "unsupported" && storySupportIssueSchema.safeParse(issue);
+    report.rejections.push({
+      draftIndex,
+      kind,
+      citIndex,
+      reason,
+      ...(detail && detail.success ? { issue: detail.data } : {}),
+    });
   };
   return {
     report,

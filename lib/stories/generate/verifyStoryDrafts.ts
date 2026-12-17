@@ -61,7 +61,8 @@ export async function verifyStoryDrafts(
     else if (excerpt.length < MIN_EXCERPT_CHARS) reason = "short_excerpt";
     else if (!normalize(page.text).includes(excerpt)) reason = "non_verbatim_excerpt";
     if (!reason) return [{ draft, page }];
-    reject?.(draft, reason);
+    if (reason === "unsupported" && check?.issue) reject?.(draft, reason, check.issue);
+    else reject?.(draft, reason);
     return [];
   });
 }

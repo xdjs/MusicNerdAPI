@@ -35,9 +35,25 @@ export const storyResearchSchema = z.object({
   citations: z.array(storyCitationSchema),
 });
 
+/** A model's assessment, kept separately from the observed failure of a check. */
+export const storySupportIssueSchema = z.object({
+  field: z.enum(["headline", "body", "both"]),
+  category: z.enum([
+    "identity",
+    "date_or_number",
+    "attribution",
+    "causation",
+    "motive",
+    "opinion",
+    "contradiction",
+    "missing_evidence",
+    "uncertain",
+  ]),
+});
+
 /** Internal job metadata. Never add model text, source addresses or free-form errors. */
 export const storyDiagnosticsSchema = z.object({
-  emptyReason: z.enum(["no_sources", "no_drafts"]).optional(),
+  emptyReason: z.enum(["no_sources", "no_drafts", "missing_artist_name"]).optional(),
   omitted: z.number().int().nonnegative(),
   rejections: z
     .array(
@@ -45,6 +61,7 @@ export const storyDiagnosticsSchema = z.object({
         draftIndex: z.number().int().nonnegative(),
         kind: storyDraftSchema.shape.kind,
         citIndex: storyDraftSchema.shape.citIndex,
+        issue: storySupportIssueSchema.optional().catch(undefined),
         reason: z.enum([
           "empty_copy",
           "missing_citation",

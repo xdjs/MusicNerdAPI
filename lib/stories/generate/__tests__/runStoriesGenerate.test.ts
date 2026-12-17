@@ -55,6 +55,15 @@ describe("runStoriesGenerate", () => {
   it("finishes without stories for an artist with no name", async () => {
     m.getArtistById.mockResolvedValue({ id: "a1", name: " " });
     expect((await runStoriesGenerate(job(), later())).done).toBe(true);
-    expect(m.saveStories).toHaveBeenCalledWith("a1", "j1", null);
+    expect(m.saveStories).toHaveBeenCalledWith(
+      "a1",
+      "j1",
+      null,
+      undefined,
+      expect.objectContaining({
+        report: { emptyReason: "missing_artist_name", omitted: 0, rejections: [] },
+      }),
+    );
+    expect(m.writeStoriesPhase).not.toHaveBeenCalled();
   });
 });

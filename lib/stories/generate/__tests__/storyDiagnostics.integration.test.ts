@@ -96,3 +96,29 @@ it.each(["unsupported", "missing_image"])("saves even if all drafts fail from %s
   const rejections = [{ draftIndex: 0, kind: "artist", citIndex: 2, reason }];
   expect((await read()).state.storyDiagnostics).toEqual({ rejections, omitted: 0 });
 });
+
+it("keeps a checker category and location for a rejected claim, never its words", async () => {
+  const { read, run } = await job();
+  const stories = [
+    { ...copy, citIndex: 1 },
+    { ...copy, citIndex: 3 },
+  ];
+  model.mockResolvedValueOnce({ output: { stories } });
+  const issue = { field: "headline", category: "causation" };
+  const checks = [
+    { index: 0, supported: false, excerpt: "", issue: { ...issue, quote: "private" } },
+    { index: 1, supported: false, excerpt: "", issue: { field: "text", category: "private" } },
+  ];
+  model.mockResolvedValueOnce({ output: { checks } });
+  const calls = model.mock.calls.length;
+  await run();
+  await run();
+  expect(model.mock.calls.length - calls).toBe(2);
+  expect((await read()).state.storyDiagnostics).toEqual({
+    omitted: 0,
+    rejections: [
+      { draftIndex: 0, kind: "artist", citIndex: 1, reason: "unsupported", issue },
+      { draftIndex: 1, kind: "artist", citIndex: 3, reason: "unsupported" },
+    ],
+  });
+});
