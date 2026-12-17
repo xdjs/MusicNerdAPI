@@ -1,3 +1,5 @@
+/** Max per-job draft diagnostics. Excess drops count towards omitted. */
+export const MAX_STORY_REJECTIONS = 32;
 /** MNTV's writer and checker model (`MODELS.fast`). */
 export const MODEL_STORIES = "google/gemini-3.5-flash-lite";
 /** Up to two of each kind, as MNTV writes at the Curious tier. */

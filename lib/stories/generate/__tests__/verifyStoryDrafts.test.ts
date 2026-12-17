@@ -53,3 +53,33 @@ describe("verifyStoryDrafts", () => {
     expect(checkStorySupport).not.toHaveBeenCalled();
   });
 });
+
+it("distinguishes unreadable, ineligible, unsupported and excerpt failures without changing checks", async () => {
+  fetchExaContents.mockResolvedValue([]);
+  const drafts = [draft(1), draft(3), draft(99), ...Array.from({ length: 6 }, () => draft(2))];
+  const reject = vi.fn();
+  checkStorySupport.mockResolvedValue([
+    { index: 0, supported: false, excerpt: "" },
+    { index: 1, supported: true, excerpt: "    " },
+    { index: 2, supported: true, excerpt: "a" },
+    {
+      index: 3,
+      supported: true,
+      excerpt: "This long excerpt is fabricated and absent from the page.",
+    },
+    { index: 5, supported: true, excerpt: proof.replace("formed", "formed  ") },
+  ]);
+  const kept = await verifyStoryDrafts(drafts, citations, reject);
+  expect(kept.map(entry => entry.draft)).toEqual([drafts[8]]);
+  expect(checkStorySupport.mock.calls[0][0]).toHaveLength(6);
+  expect(reject.mock.calls).toEqual([
+    [drafts[1], "ineligible_source"],
+    [drafts[2], "missing_citation"],
+    [drafts[0], "unreadable_source"],
+    [drafts[3], "unsupported"],
+    [drafts[4], "missing_excerpt"],
+    [drafts[5], "short_excerpt"],
+    [drafts[6], "non_verbatim_excerpt"],
+    [drafts[7], "missing_check"],
+  ]);
+});

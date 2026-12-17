@@ -4,6 +4,7 @@ import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { acceptDraft } from "@/lib/stories/generate/acceptDraft";
 import { gatherStoryResearch } from "@/lib/stories/generate/gatherStoryResearch";
 import { jobTargetOf } from "@/lib/stories/generate/jobTargetOf";
+import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
 import { writeStoryDrafts } from "@/lib/stories/generate/writeStoryDrafts";
 
@@ -23,12 +24,20 @@ export async function writeStoriesPhase(
   const name = artist.name?.trim() ?? "";
   const research = await gatherStoryResearch(artist.id, name, jobTargetOf(job.state));
   const written = await writeStoryDrafts(research);
-  const drafts = written.flatMap(d => {
-    const kept = acceptDraft(d, research.citations, name);
-    return kept ? [kept] : [];
+  const audit = storyDiagnostics(written);
+  if (!written.length)
+    audit.report.emptyReason = research.citations.length ? "no_drafts" : "no_sources";
+  const drafts = written.flatMap((d, draftIndex) => {
+    const kept = acceptDraft(d, research.citations, name, audit.reject);
+    return kept ? [{ ...kept, draftIndex }] : [];
   });
-  const state: StoriesJobState = { phase: "check", research, drafts };
-  await saveJobProgress(job.id, 1, { state: state as Record<string, unknown> });
+  const state: StoriesJobState = {
+    phase: "check",
+    research,
+    drafts,
+    storyDiagnostics: audit.report,
+  };
+  await saveJobProgress(job.id, 1, { state });
   return {
     done: false,
     progress: `Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,

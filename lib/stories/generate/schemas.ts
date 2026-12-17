@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_STORY_REJECTIONS } from "@/lib/stories/generate/const";
 
 /** A page a story may cite, numbered as the writer sees it. `text` is empty until read. */
 export const storyCitationSchema = z.object({
@@ -34,11 +35,50 @@ export const storyResearchSchema = z.object({
   citations: z.array(storyCitationSchema),
 });
 
+/** Internal job metadata. Never add model text, source addresses or free-form errors. */
+export const storyDiagnosticsSchema = z.object({
+  emptyReason: z.enum(["no_sources", "no_drafts"]).optional(),
+  omitted: z.number().int().nonnegative(),
+  rejections: z
+    .array(
+      z.object({
+        draftIndex: z.number().int().nonnegative(),
+        kind: storyDraftSchema.shape.kind,
+        citIndex: storyDraftSchema.shape.citIndex,
+        reason: z.enum([
+          "empty_copy",
+          "missing_citation",
+          "missing_recommendation",
+          "recommendation_not_named",
+          "recommendation_overlaps_artist",
+          "ineligible_source",
+          "unreadable_source",
+          "missing_check",
+          "unsupported",
+          "missing_excerpt",
+          "short_excerpt",
+          "non_verbatim_excerpt",
+          "duplicate_source",
+          "not_selected",
+          "missing_image",
+          "already_saved",
+        ]),
+      }),
+    )
+    .max(MAX_STORY_REJECTIONS),
+});
+
 /** A `stories_generate` job's state between its two slices. */
 export const storiesJobStateSchema = z.object({
   phase: z.literal("check"),
   research: storyResearchSchema,
-  drafts: z.array(storyDraftSchema),
+  drafts: z.array(
+    storyDraftSchema.extend({
+      draftIndex: z.number().int().nonnegative().optional().catch(undefined),
+    }),
+  ),
+  // An old or malformed diagnostic must never trigger another paid writer call.
+  storyDiagnostics: storyDiagnosticsSchema.optional().catch(undefined),
 });
 
 /** One Lore source we can cite: numbered, with a web page (an interview answer has none). */

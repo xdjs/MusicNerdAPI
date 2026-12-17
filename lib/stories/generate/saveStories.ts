@@ -2,6 +2,7 @@ import { savedStoryEvidenceSql } from "../savedStoryEvidenceSql";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
+import type { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import type { KnownStory, NewStory } from "@/lib/stories/generate/types";
 import { withoutKnownStories } from "@/lib/stories/generate/withoutKnownStories";
 import { storyScopeOf } from "@/lib/stories/storyScopeOf";
@@ -17,6 +18,7 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param jobId - The `stories_generate` job.
  * @param stories - The new stories, in order; null adds nothing.
  * @param target - The track and album the stories are about; neither for the artist's.
+ * @param audit - Saves only bounded reasons when this job finishes.
  * @returns How many stories were added; throws on a database error, so the job retries.
  */
 export async function saveStories(
@@ -24,6 +26,7 @@ export async function saveStories(
   jobId: string,
   stories: NewStory[] | null,
   target: StoryTarget = { track: null, album: null },
+  audit?: ReturnType<typeof storyDiagnostics>,
 ): Promise<number> {
   return db.transaction(async tx => {
     let added = 0;
@@ -34,7 +37,9 @@ export async function saveStories(
           sql`select source_url, cta_url from stories where ${where} and ${savedStoryEvidenceSql()}`,
         ),
       ) as KnownStory[];
-      for (const s of withoutKnownStories(stories, known)) {
+      const fresh = withoutKnownStories(stories, known);
+      for (const story of stories) if (!fresh.includes(story)) audit?.alreadySaved(story);
+      for (const s of fresh) {
         await tx.execute(sql`
           insert into stories
             (${columns}, kind, headline, text, source_url, source_title, image_url, cta_label, cta_url)
@@ -45,7 +50,8 @@ export async function saveStories(
     }
     await tx.execute(sql`
       update artist_research_jobs
-         set status = 'done', claimed_at = null, last_error = null, updated_at = now()
+         set status = 'done', claimed_at = null, last_error = null, updated_at = now(),
+             state = state || ${JSON.stringify({ storyDiagnostics: audit?.report })}::jsonb
        where id = ${jobId}::uuid`);
     return added;
   });
