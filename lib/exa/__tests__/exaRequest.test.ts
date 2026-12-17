@@ -33,3 +33,15 @@ describe("exaRequest", () => {
     await expect(exaRequest("search", {})).rejects.toThrow("EXA_API_KEY");
   });
 });
+
+it("records only the reported search total and does not confuse missing cost with zero", async () => {
+  const track = vi.spyOn(await import("@/lib/analytics/trackStoryResearch"), "trackStoryResearch");
+  for (const total of [0.007, undefined]) {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ results: [], costDollars: { total } })),
+    );
+    await exaRequest("search", { query: "artist" });
+    expect(track).toHaveBeenLastCalledWith({ phase: "search", cost: total, result: "ok" });
+  }
+  track.mockRestore();
+});

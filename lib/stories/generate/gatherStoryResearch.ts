@@ -1,3 +1,4 @@
+import { researchArtistStories } from "./researchArtistStories";
 import { searchExa } from "@/lib/exa/searchExa";
 import type { ExaPage } from "@/lib/exa/types";
 import { getArtistDoc } from "@/lib/lore/getArtistDoc";
@@ -9,7 +10,7 @@ import type { StoryCitation, StoryResearch } from "@/lib/stories/generate/types"
 import type { StoryTarget } from "@/lib/stories/types";
 
 /**
- * What the writer works from: the artist's Lore (the onboarding research), plus MNTV's two
+ * Artist requests select individual passages. Releases use the artist's Lore plus MNTV's two
  * searches. The artist search runs only when there is no Lore. The discovery search asks for
  * real links (MNTV's asked for "similar sound", against its own no-similar-vibe rule). Stories
  * about a track or album add a search for it (MNTV's track search, without its long prompt).
@@ -24,6 +25,7 @@ export async function gatherStoryResearch(
   artistName: string,
   target: StoryTarget = { track: null, album: null },
 ): Promise<StoryResearch> {
+  if (!target.track && !target.album) return researchArtistStories(artistId, artistName);
   const doc = await getArtistDoc(artistId);
   const lore = doc?.content ?? "";
   const citations = lore.trim() ? await fillFromVault(artistId, loreCitations(doc?.sources)) : [];
@@ -40,15 +42,10 @@ export async function gatherStoryResearch(
   const release = target.track
     ? `"${target.track}" ${quoted} song`
     : target.album && `"${target.album}" ${quoted} album`;
-  if (release)
-    searches.push(
-      searchExa(`${release} recording producer story interview`, STORIES_SEARCH_RESULTS),
-    );
+  searches.push(searchExa(`${release} recording producer story interview`, STORIES_SEARCH_RESULTS));
   const pages = (await Promise.all(searches)).flat();
   const cited = addPages(citations, pages, artistName);
-  return release
-    ? { artistName, lore, citations: cited, target }
-    : { artistName, lore, citations: cited };
+  return { artistName, lore, citations: cited, target };
 }
 
 function addPages(citations: StoryCitation[], pages: ExaPage[], artistName: string) {

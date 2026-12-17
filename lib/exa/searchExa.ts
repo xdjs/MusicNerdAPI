@@ -7,15 +7,20 @@ import type { ExaPage } from "@/lib/exa/types";
  *
  * @param query - The query.
  * @param numResults - How many pages to ask for.
+ * @param maxCharacters - Requested page length before passage selection.
  * @returns The pages found.
  */
-export function searchExa(query: string, numResults: number): Promise<ExaPage[]> {
+export function searchExa(
+  query: string,
+  numResults: number,
+  maxCharacters = EXA_TEXT_CHARS,
+): Promise<ExaPage[]> {
   return exaRequest("search", {
     query,
     type: "auto",
     numResults,
     livecrawl: "fallback",
-    contents: { text: { maxCharacters: EXA_TEXT_CHARS } },
+    contents: { text: { maxCharacters } },
     excludeDomains: EXA_EXCLUDED_DOMAINS,
   });
 }

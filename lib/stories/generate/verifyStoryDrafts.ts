@@ -1,9 +1,15 @@
+import { checkArtistBatches } from "./checkArtistBatches";
 import { EXA_TEXT_CHARS } from "@/lib/exa/const";
 import { MIN_EXCERPT_CHARS } from "@/lib/stories/generate/const";
 import { checkStorySupport } from "@/lib/stories/generate/checkStorySupport";
 import { isEvidenceUrl } from "@/lib/stories/generate/isEvidenceUrl";
 import { readCitedPages } from "@/lib/stories/generate/readCitedPages";
-import type { StoryCitation, StoryDraft } from "@/lib/stories/generate/types";
+import type {
+  RejectStory,
+  RejectionReason,
+  StoryCitation,
+  StoryDraft,
+} from "@/lib/stories/generate/types";
 
 const normalize = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim();
 
@@ -14,34 +20,51 @@ const normalize = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim()
  *
  * @param drafts - Drafts that passed `acceptDraft`.
  * @param citations - The research's citations.
+ * @param reject - Records why a draft did not pass the existing evidence check.
  * @returns The supported drafts, each with its read page.
  */
 export async function verifyStoryDrafts(
   drafts: StoryDraft[],
   citations: StoryCitation[],
+  reject?: RejectStory,
 ): Promise<{ draft: StoryDraft; page: StoryCitation }[]> {
   const cited = (d: StoryDraft) => citations.find(c => c.index === d.citIndex);
-  const eligible = drafts.filter(d => isEvidenceUrl(cited(d)?.url ?? ""));
+  const eligible = drafts.filter(d => {
+    const page = cited(d);
+    if (page && isEvidenceUrl(page.url)) return true;
+    reject?.(d, page ? "ineligible_source" : "missing_citation");
+    return false;
+  });
   const used = [...new Set(eligible.map(d => cited(d)!))];
   const pages = new Map((await readCitedPages(used)).map(p => [p.index, p]));
-  const candidates = eligible.filter(d => pages.get(d.citIndex)?.text.trim());
+  const candidates = eligible.filter(d => {
+    if (pages.get(d.citIndex)?.text.trim()) return true;
+    reject?.(d, "unreadable_source");
+    return false;
+  });
   if (!candidates.length) return [];
-  const checks = await checkStorySupport(
-    candidates.map((d, index) => ({
-      index,
-      headline: d.headline,
-      text: d.text,
-      document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
-    })),
-  );
+  const inputs = candidates.map((d, index) => ({
+    index,
+    headline: d.headline,
+    text: d.text,
+    document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
+  }));
+  const checks = candidates.every(d => !!pages.get(d.citIndex)?.origin)
+    ? await checkArtistBatches(inputs)
+    : await checkStorySupport(inputs, false);
   return candidates.flatMap((draft, index) => {
     const page = pages.get(draft.citIndex)!;
     const check = checks.find(c => c.index === index);
     const excerpt = normalize(check?.excerpt ?? "");
-    const proven =
-      check?.supported === true &&
-      excerpt.length >= MIN_EXCERPT_CHARS &&
-      normalize(page.text).includes(excerpt);
-    return proven ? [{ draft, page }] : [];
+    let reason: RejectionReason | undefined;
+    if (!check) reason = "missing_check";
+    else if (check.supported !== true) reason = "unsupported";
+    else if (!excerpt) reason = "missing_excerpt";
+    else if (excerpt.length < MIN_EXCERPT_CHARS) reason = "short_excerpt";
+    else if (!normalize(page.text).includes(excerpt)) reason = "non_verbatim_excerpt";
+    if (!reason) return [{ draft, page }];
+    if (reason === "unsupported" && check?.issue) reject?.(draft, reason, check.issue);
+    else reject?.(draft, reason);
+    return [];
   });
 }
