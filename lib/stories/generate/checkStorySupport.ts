@@ -40,7 +40,7 @@ export async function checkStorySupport(
     prompt: JSON.stringify(inputs),
     temperature: 0,
     thinkingBudget: 0,
-    abortSignal: AbortSignal.timeout(STORIES_MODEL_TIMEOUT_MS),
+    abortSignal: AbortSignal.timeout(artistPassages ? 14000 : STORIES_MODEL_TIMEOUT_MS),
     ...(artistPassages ? { maxRetries: 0, maxOutputTokens: 1800 } : { maxRetries: 1 }),
   });
   return output.checks;

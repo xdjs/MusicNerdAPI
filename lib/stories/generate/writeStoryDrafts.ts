@@ -1,4 +1,4 @@
-import { writeArtistPassage } from "./writeArtistPassage";
+import { writeArtistBatch } from "./writeArtistBatch";
 import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
 import { MODEL_STORIES, STORIES_MODEL_TIMEOUT_MS } from "@/lib/stories/generate/const";
@@ -13,28 +13,15 @@ const draftsSchema = z.object({ stories: z.array(storyDraftSchema) });
  * for the recommended artist, so its "Open artist" button depended on luck). MNTV's 0.9.
  *
  * @param research - What the writer works from.
+ * @param deadline - Current slice end. The artist writer shares remaining time across batches.
  * @returns The drafts, unchecked.
  */
-export async function writeStoryDrafts(research: StoryResearch): Promise<StoryDraft[]> {
+export async function writeStoryDrafts(
+  research: StoryResearch,
+  deadline?: number,
+): Promise<StoryDraft[]> {
   if (!research.citations.length) return [];
-  if (research.passageCount !== undefined) {
-    const results = await Promise.allSettled(
-      research.citations.map(p => writeArtistPassage(research.artistName, p)),
-    );
-    if (results.every(r => r.status === "rejected")) throw results[0].reason;
-    return results.map((r, i) => {
-      if (r.status === "fulfilled") return r.value;
-      const page = research.citations[i];
-      return {
-        kind: page.focus ?? "artist",
-        citIndex: page.index,
-        headline: "",
-        text: "",
-        recommendedArtist: null,
-        writerFailed: true,
-      };
-    });
-  }
+  if (research.passageCount !== undefined) return writeArtistBatch(research, deadline);
   const { output } = await generateStoryObject("write", {
     model: MODEL_STORIES,
     schema: draftsSchema,

@@ -44,3 +44,20 @@ describe("withoutKnownStories", () => {
     ).toHaveLength(1);
   });
 });
+
+it("permits a reviewed independent passage on the same URL, retaining text and legacy vetoes", () => {
+  const prior = {
+    source_url: "https://a.example",
+    cta_url: null,
+    headline: "old",
+    text: "old story",
+  };
+  const s = {
+    ...story("artist", prior.source_url, null),
+    origin: { start: 0, end: 140, digest: "a".repeat(64) },
+    independent: true,
+  };
+  expect(withoutKnownStories([s], [prior])).toEqual([s]);
+  expect(withoutKnownStories([{ ...s, text: "old story" }], [prior])).toEqual([]);
+  expect(withoutKnownStories([{ ...s, independent: false }], [prior])).toEqual([]);
+});

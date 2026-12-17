@@ -7,7 +7,7 @@ const metadata = z.object({ gateway: z.object({ cost: z.union([z.number(), z.str
 
 /** Report the Gateway receipt once per logical step. Never tag a person or a source. */
 export async function generateStoryObject<T>(
-  phase: "select" | "write" | "check",
+  phase: "select" | "write" | "check" | "review",
   options: GenerateObjectOptions<T>,
 ) {
   const tagged = storyAnalyticsEnabled()

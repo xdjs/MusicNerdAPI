@@ -14,13 +14,13 @@ const pages = artistPassages(
   })),
 );
 
-it("selects only real IDs, prioritizes artists, preserves the per-page rule and binds the URL in code", async () => {
+it("selects only real IDs, prioritizes artists, rejects overlapping passages and binds the URL in code", async () => {
   call.mockResolvedValueOnce({ output: { artist: [999, 1, 1, 4, 2, 3], discovery: [1, 2, 3, 6] } });
   const result = await selectArtistLeads("Low", pages);
   expect(result.map(p => [p.index, p.focus])).toEqual([
     [1, "artist"],
     [2, "artist"],
-    [3, "discovery"],
+    [3, "artist"],
   ]);
   expect(result[0]).toMatchObject(pages[0]);
   expect(call.mock.calls[0][0].prompt).not.toContain("https://");

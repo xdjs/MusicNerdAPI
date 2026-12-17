@@ -22,13 +22,20 @@ do not tell one story. Keep the point of view consistent. If the passage has no 
 detail, pick another moment or abstain. Never force an explanation or a cause.
 Do not describe how the track sounds. Skip listening cues and a reviewer's opinions. A review
 can still document what someone did, how a record was made, or what appears on its sleeve.
+Name the record or refer to its place in the artist's catalog. Never call it new, latest or upcoming.
+If the source says first credit, keep the word credit. A first credit is not proof of a first performance.
+Prefer the concrete event to an alias, job title or credit list. Do not repeat the headline in the body.
 No filler, hype, direct quotes, recaps or lifted sentences.
 For discovery name the other musician in the copy and recommendedArtist. State only the documented
 connection. Shared credits cannot establish influence. For artist set recommendedArtist to null.
 If this passage cannot stand alone about this musician, return empty headline and text.`;
 
 /** The writer sees one passage. Only our code chooses the citation, kind and link. */
-export async function writeArtistPassage(artist: string, page: StoryCitation): Promise<StoryDraft> {
+export async function writeArtistPassage(
+  artist: string,
+  page: StoryCitation,
+  timeoutMs = 16000,
+): Promise<StoryDraft> {
   const { focus, text: passage } = page;
   if (!page.origin || !focus || !passage.trim()) throw new Error("Incomplete artist passage");
   const { output } = await generateStoryObject("write", {
@@ -38,7 +45,7 @@ export async function writeArtistPassage(artist: string, page: StoryCitation): P
     prompt: JSON.stringify({ artist, focus, passage }),
     maxOutputTokens: 1000,
     maxRetries: 0,
-    abortSignal: AbortSignal.timeout(16000),
+    abortSignal: AbortSignal.timeout(timeoutMs),
   });
   const pick = output.recommendedArtist?.trim();
   return {

@@ -1,3 +1,4 @@
+import { artistStoryHistory } from "./artistStoryHistory";
 import { searchExa } from "@/lib/exa/searchExa";
 import { artistPassages } from "./artistPassages";
 import { artistStorySources } from "./artistStorySources";
@@ -12,10 +13,13 @@ export async function researchArtistStories(
   artistId: string,
   artistName: string,
 ): Promise<StoryResearch> {
+  const started = Date.now();
   const documents = await publicStoryDocuments(artistId, await artistStorySources(artistId));
+  const history = await artistStoryHistory(artistId);
+  const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
   const saved = new Set(documents.map(d => d.url));
-  let passages = artistPassages(artistName, documents);
-  if (new Set(passages.map(p => p.url)).size < 2 * STORIES_PER_KIND) {
+  let passages = artistPassages(artistName, documents, undefined, used);
+  if (passages.length < 2 * STORIES_PER_KIND) {
     const pages = await searchExa(
       `"${artistName}" musician interview profile recording stories collaborators`,
       10,
@@ -25,8 +29,14 @@ export async function researchArtistStories(
       artistId,
       pages.filter(p => !saved.has(p.url)),
     );
-    passages = artistPassages(artistName, [...documents, ...additional]);
+    passages = artistPassages(artistName, [...documents, ...additional], undefined, used);
   }
-  const citations = await selectArtistLeads(artistName, passages);
+  const citations = await selectArtistLeads(
+    artistName,
+    passages,
+    history.map(s => s.headline),
+    // One 51s tick. Reuse spare search time for slow selection, leaving 21s for edits.
+    Math.max(1000, Math.min(26000, 29000 - (Date.now() - started))),
+  );
   return { artistName, lore: "", citations, passageCount: passages.length };
 }

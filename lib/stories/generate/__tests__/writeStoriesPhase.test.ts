@@ -47,3 +47,9 @@ it("distinguishes an empty writer response from missing sources", async () => {
     omitted: 0,
   });
 });
+
+it("passes the scheduler deadline to the writers after the search", async () => {
+  const deadline = Date.now() + 51000;
+  await writeStoriesPhase({ id: "j1", state: {} } as never, artist, deadline);
+  expect(m.write).toHaveBeenCalledWith(research, deadline);
+});
