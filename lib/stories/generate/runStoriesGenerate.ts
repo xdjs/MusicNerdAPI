@@ -39,5 +39,5 @@ export async function runStoriesGenerate(
   }
   return state.success
     ? checkStoriesPhase(job, artist, state.data)
-    : writeStoriesPhase(job, artist);
+    : writeStoriesPhase(job, artist, deadline);
 }

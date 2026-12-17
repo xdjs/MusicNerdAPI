@@ -1,17 +1,25 @@
 import { writeArtistPassage } from "./writeArtistPassage";
 import type { StoryDraft, StoryResearch } from "./types";
 
-/** At most two waves for twelve stories and two recommendations. Leave time
- * for the search and selector (29s combined) and a durable write in one tick. */
-export async function writeArtistBatch(research: StoryResearch): Promise<StoryDraft[]> {
+/** Split the remaining tick between at most two groups. The second group
+ * inherits unused time from the first. Always leave time to persist. */
+export async function writeArtistBatch(
+  research: StoryResearch,
+  deadline = Date.now() + 41000,
+): Promise<StoryDraft[]> {
   const width = 7;
-  const timeout = research.citations.length > width ? 10500 : 16000;
   const results: PromiseSettledResult<StoryDraft>[] = [];
   for (let i = 0; i < research.citations.length; i += width) {
     const group = research.citations.slice(i, i + width);
+    const waves = Math.ceil((research.citations.length - i) / width);
+    const timeout = Math.min(20000, Math.floor((deadline - Date.now() - 1000) / waves));
     results.push(
       ...(await Promise.allSettled(
-        group.map(p => writeArtistPassage(research.artistName, p, timeout)),
+        group.map(p =>
+          timeout < 1000
+            ? Promise.reject(new Error("No time for another writer call"))
+            : writeArtistPassage(research.artistName, p, timeout),
+        ),
       )),
     );
   }

@@ -15,15 +15,17 @@ import { writeStoryDrafts } from "@/lib/stories/generate/writeStoryDrafts";
  *
  * @param job - The claimed job.
  * @param artist - The artist.
+ * @param deadline - End of this worker slice, including time already spent gathering evidence.
  * @returns The slice's outcome.
  */
 export async function writeStoriesPhase(
   job: ResearchJob,
   artist: ArtistRow,
+  deadline?: number,
 ): Promise<SliceOutcome> {
   const name = artist.name?.trim() ?? "";
   const research = await gatherStoryResearch(artist.id, name, jobTargetOf(job.state));
-  const written = await writeStoryDrafts(research);
+  const written = await writeStoryDrafts(research, deadline);
   const audit = storyDiagnostics(written);
   if (!written.length)
     audit.report.emptyReason = research.citations.length
