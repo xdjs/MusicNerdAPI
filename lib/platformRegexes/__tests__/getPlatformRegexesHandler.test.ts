@@ -10,18 +10,23 @@ beforeEach(() => vi.clearAllMocks());
 describe("getPlatformRegexesHandler", () => {
   it("returns every pattern except ens and wallets, in the envelope", async () => {
     getAllLinks.mockResolvedValue([
-      { siteName: "instagram", regex: "^ig", cardPlatformName: "Instagram" },
+      {
+        siteName: "instagram",
+        regex: "^ig",
+        example: "ig.com/NAME",
+        cardPlatformName: "Instagram",
+      },
       { siteName: "ens", regex: "^ens" },
       { siteName: "wallets", regex: "^0x" },
-      { siteName: "soundcloud", regex: "^sc" },
+      { siteName: "soundcloud", regex: "^sc", example: "sc.com/NAME" },
     ]);
     const res = await getPlatformRegexesHandler();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       status: "ok",
       regexes: [
-        { siteName: "instagram", regex: "^ig" },
-        { siteName: "soundcloud", regex: "^sc" },
+        { siteName: "instagram", regex: "^ig", example: "ig.com/NAME" },
+        { siteName: "soundcloud", regex: "^sc", example: "sc.com/NAME" },
       ],
     });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
