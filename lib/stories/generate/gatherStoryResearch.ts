@@ -6,7 +6,7 @@ import { STORIES_SEARCH_RESULTS } from "@/lib/stories/generate/const";
 import { fillFromVault } from "@/lib/stories/generate/fillFromVault";
 import { loreCitations } from "@/lib/stories/generate/loreCitations";
 import { namesArtist } from "@/lib/stories/generate/namesArtist";
-import type { StoryCitation, StoryResearch } from "@/lib/stories/generate/types";
+import type { ArtistPassage, StoryCitation, StoryResearch } from "@/lib/stories/generate/types";
 import type { StoryTarget } from "@/lib/stories/types";
 
 /**
@@ -18,14 +18,16 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param artistId - The artist.
  * @param artistName - Their name.
  * @param target - The track and album, if the stories are about one.
+ * @param first - Tells an artist's first story during the selection; see `researchArtistStories`.
  * @returns The Lore, the numbered citations and the target.
  */
 export async function gatherStoryResearch(
   artistId: string,
   artistName: string,
   target: StoryTarget = { track: null, album: null },
+  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number | undefined>,
 ): Promise<StoryResearch> {
-  if (!target.track && !target.album) return researchArtistStories(artistId, artistName);
+  if (!target.track && !target.album) return researchArtistStories(artistId, artistName, first);
   const doc = await getArtistDoc(artistId);
   const lore = doc?.content ?? "";
   const citations = lore.trim() ? await fillFromVault(artistId, loreCitations(doc?.sources)) : [];

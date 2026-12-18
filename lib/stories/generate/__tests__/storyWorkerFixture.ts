@@ -13,6 +13,10 @@ vi.mock("@/lib/ai/generateObject", () => ({ generateObject: completion }));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: async () => artist }));
 vi.mock("@/lib/exa/fetchExaContents", () => ({ fetchExaContents: async () => [] }));
 vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: async () => null }));
+// These jobs follow the full run. The first-story shortcut has its own tests.
+vi.mock("@/lib/stories/generate/writeFirstStory", () => ({
+  writeFirstStory: async () => undefined,
+}));
 vi.mock("@/lib/stories/generate/copyStoryImage", () => ({
   copyStoryImage: async (url: string) => (url === "missing" ? null : url),
 }));

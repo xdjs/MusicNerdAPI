@@ -6,12 +6,14 @@ import { gatherStoryResearch } from "@/lib/stories/generate/gatherStoryResearch"
 import { jobTargetOf } from "@/lib/stories/generate/jobTargetOf";
 import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
+import { type FirstStory, writeFirstStory } from "@/lib/stories/generate/writeFirstStory";
 import { writeStoryDrafts } from "@/lib/stories/generate/writeStoryDrafts";
 
 /**
  * Slice one: gather the research and write the drafts, then hand the job back for the checks.
  * Saved before checking so a slow source check never costs a second writer call. A job queued
- * for a track or album researches it, and the research carries it to the save.
+ * for a track or album researches it, and the research carries it to the save. An artist with
+ * no stories gets one told and saved while the leads are chosen; its receipt stays with the job.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -24,7 +26,17 @@ export async function writeStoriesPhase(
   deadline?: number,
 ): Promise<SliceOutcome> {
   const name = artist.name?.trim() ?? "";
-  const research = await gatherStoryResearch(artist.id, name, jobTargetOf(job.state));
+  let first: FirstStory | undefined;
+  const research = await gatherStoryResearch(
+    artist.id,
+    name,
+    jobTargetOf(job.state),
+    async (passages, timeoutMs) => {
+      first = await writeFirstStory(artist, passages, timeoutMs);
+      return first?.index;
+    },
+  );
+  const told = first as FirstStory | undefined;
   const written = await writeStoryDrafts(research, deadline);
   const audit = storyDiagnostics(written);
   if (!written.length)
@@ -42,10 +54,11 @@ export async function writeStoriesPhase(
     research,
     drafts,
     storyDiagnostics: audit.report,
+    ...(told ? { storyEvidence: { [told.id]: told.key } } : {}),
   };
   await saveJobProgress(job.id, 1, { state });
   return {
     done: false,
-    progress: `Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,
+    progress: `${told ? "Saved a first story. " : ""}Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,
   };
 }

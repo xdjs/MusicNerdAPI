@@ -80,3 +80,16 @@ describe("saveStories", () => {
       expect(i.params).toEqual(expect.arrayContaining(["Bilongo", "bilongo"]));
   });
 });
+
+it("adds its receipts to the ones an earlier slice kept", async () => {
+  const origin = { start: 0, end: 9, digest: "d".repeat(64) };
+  execute
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ id: "11111111-2222-4333-8444-555555555555" }]);
+  await saveStories("a1", "j1", [
+    { ...story("artist", "https://a.example/9"), origin, independent: true },
+  ]);
+  expect(statements().at(-1)?.text).toMatch(
+    /coalesce\(state->'storyEvidence', '\{\}'::jsonb\) \|\|/,
+  );
+});
