@@ -13,6 +13,8 @@ import type {
   StoryDraft,
 } from "@/lib/stories/generate/types";
 
+// An Instagram link is evidence only as the artist's own saved caption, which carries its origin.
+const instagram = (url: string) => /(^|\.)instagram\.com$/i.test(new URL(url).hostname);
 const normalize = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim();
 
 /**
@@ -33,7 +35,8 @@ export async function verifyStoryDrafts(
   const cited = (d: StoryDraft) => citations.find(c => c.index === d.citIndex);
   const eligible = drafts.filter(d => {
     const page = cited(d);
-    if (page && isEvidenceUrl(page.url)) return true;
+    if (page && isEvidenceUrl(page.url) && (!instagram(page.url) || page.origin?.instagram))
+      return true;
     reject?.(d, page ? "ineligible_source" : "missing_citation");
     return false;
   });

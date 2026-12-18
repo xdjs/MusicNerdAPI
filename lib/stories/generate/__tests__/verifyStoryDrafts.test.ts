@@ -83,3 +83,15 @@ it("distinguishes unreadable, ineligible, unsupported and excerpt failures witho
     [drafts[7], "missing_check"],
   ]);
 });
+
+it("never checks an Instagram link that is not the artist's own saved caption", async () => {
+  const pages = [
+    { index: 1, url: "https://www.instagram.com/p/Code1/", title: "IG", text: proof, image: null },
+    { index: 2, url: "https://instagram.com/someone", title: "IG", text: proof, image: null },
+  ];
+  const reject = vi.fn();
+  expect(await verifyStoryDrafts([draft(1), draft(2)], pages, reject)).toEqual([]);
+  expect(reject.mock.calls.map(c => c[1])).toEqual(["ineligible_source", "ineligible_source"]);
+  expect(fetchExaContents.mock.calls.flat(2)).toEqual([]);
+  expect(checkStorySupport).not.toHaveBeenCalled();
+});
