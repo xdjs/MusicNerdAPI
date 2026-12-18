@@ -1,3 +1,5 @@
+import { X_PLATFORM } from "@/lib/validateLink/xPlatform";
+
 /** A platform `validateLink` can check: its built-in URL pattern and the phrases its not-found page shows. */
 export type ValidatedPlatform = { name: string; regex: RegExp; errorPhrases: string[] };
 
@@ -93,4 +95,5 @@ export const VALIDATED_PLATFORMS: ValidatedPlatform[] = [
     regex: /^https?:\/\/(www\.)?mintsongs\.com\/[A-Za-z0-9_-]+/,
     errorPhrases: NOT_FOUND_PAGE_PHRASES,
   },
+  X_PLATFORM,
 ];
