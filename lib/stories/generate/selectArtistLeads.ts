@@ -1,7 +1,10 @@
 import { distinctPassage } from "./distinctPassage";
 import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
+import { instagramContext } from "./instagramContext";
 import {
+  INSTAGRAM_CAPTION_RULES,
+  INSTAGRAM_SELECT_RULES,
   MODEL_STORY_SELECTION,
   STORIES_PER_KIND,
   ARTIST_STORY_LIMIT,
@@ -34,14 +37,23 @@ export async function selectArtistLeads(
 ): Promise<StoryCitation[]> {
   if (!passages.length) return [];
   const sources = [...new Set(passages.map(p => p.url))];
+  const notes = passages.map(instagramContext);
   const { output } = await generateStoryObject("select", {
     model: MODEL_STORY_SELECTION,
     schema,
-    instructions,
+    instructions: notes.some(Boolean)
+      ? instructions + INSTAGRAM_CAPTION_RULES + INSTAGRAM_SELECT_RULES
+      : instructions,
     prompt: JSON.stringify({
       artist,
       previous: previous.slice(0, 80).map(s => s.slice(0, 160)),
-      passages: passages.map(p => [p.index, sources.indexOf(p.url) + 1, p.title, p.text]),
+      passages: passages.map((p, i) => [
+        p.index,
+        sources.indexOf(p.url) + 1,
+        p.title,
+        p.text,
+        ...(notes[i] ? [notes[i]] : []),
+      ]),
     }),
     maxOutputTokens: 2400,
     maxRetries: 0,

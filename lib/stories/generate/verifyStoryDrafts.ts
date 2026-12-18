@@ -2,8 +2,10 @@ import { checkArtistBatches } from "./checkArtistBatches";
 import { EXA_TEXT_CHARS } from "@/lib/exa/const";
 import { MIN_EXCERPT_CHARS } from "@/lib/stories/generate/const";
 import { checkStorySupport } from "@/lib/stories/generate/checkStorySupport";
+import { instagramContext } from "@/lib/stories/generate/instagramContext";
 import { isEvidenceUrl } from "@/lib/stories/generate/isEvidenceUrl";
 import { readCitedPages } from "@/lib/stories/generate/readCitedPages";
+import { recheckCaptionsAlone } from "@/lib/stories/generate/recheckCaptionsAlone";
 import type {
   RejectStory,
   RejectionReason,
@@ -11,6 +13,8 @@ import type {
   StoryDraft,
 } from "@/lib/stories/generate/types";
 
+// An Instagram link is evidence only as the artist's own saved caption, which carries its origin.
+const instagram = (url: string) => /(^|\.)instagram\.com$/i.test(new URL(url).hostname);
 const normalize = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim();
 
 /**
@@ -31,7 +35,8 @@ export async function verifyStoryDrafts(
   const cited = (d: StoryDraft) => citations.find(c => c.index === d.citIndex);
   const eligible = drafts.filter(d => {
     const page = cited(d);
-    if (page && isEvidenceUrl(page.url)) return true;
+    if (page && isEvidenceUrl(page.url) && (!instagram(page.url) || page.origin?.instagram))
+      return true;
     reject?.(d, page ? "ineligible_source" : "missing_citation");
     return false;
   });
@@ -48,9 +53,10 @@ export async function verifyStoryDrafts(
     headline: d.headline,
     text: d.text,
     document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
+    sourceNote: instagramContext(pages.get(d.citIndex)!),
   }));
   const checks = candidates.every(d => !!pages.get(d.citIndex)?.origin)
-    ? await checkArtistBatches(inputs)
+    ? await recheckCaptionsAlone(inputs, await checkArtistBatches(inputs))
     : await checkStorySupport(inputs, false);
   return candidates.flatMap((draft, index) => {
     const page = pages.get(draft.citIndex)!;

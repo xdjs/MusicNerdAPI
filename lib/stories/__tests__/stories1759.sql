@@ -48,4 +48,7 @@ create table artist_vault_source_versions(source_id uuid, artist_id uuid, captur
 create table artist_claims(artist_id uuid, status text);
 create table artist_activity_events(id uuid, artist_id uuid, source_id uuid, actor_kind text,
   actor_user_id uuid, trigger text, action text);
-create table artist_social_posts(artist_id uuid, url text, is_own_post boolean, raw jsonb);
+create table artist_social_posts(artist_id uuid, url text, is_own_post boolean, raw jsonb,
+  platform text, platform_post_id text, owner_username text, caption text, posted_at timestamptz);
+-- The profile's current handle decides which saved Instagram captions are the artist's own.
+create table artists(id uuid, name text, instagram text);

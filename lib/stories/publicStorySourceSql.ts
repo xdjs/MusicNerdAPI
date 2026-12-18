@@ -2,6 +2,7 @@ import { savedStoryEvidenceSql } from "./savedStoryEvidenceSql";
 import { sql } from "drizzle-orm";
 import { publicSocialPostSql } from "@/lib/sourcePublication/publicSocialPostSql";
 import { publicVaultSourceSql } from "@/lib/sourcePublication/publicVaultSourceSql";
+import { instagramStorySourceSql } from "./instagramStorySourceSql";
 import { storyPageSql } from "./storyPageSql";
 
 /**
@@ -10,6 +11,7 @@ import { storyPageSql } from "./storyPageSql";
  * Publication governs citations, including PDFs. Storage metadata is never selected.
  * Keep history as a per-row check. Joining it into the list can reorder tied cards.
  * Compare the original link without changing the URL returned to the listener.
+ * An Instagram post link is the exception to standing alone: see `instagramStorySourceSql`.
  */
 export function publicStorySourceSql() {
   const page = storyPageSql(sql`stories.source_url`);
@@ -27,5 +29,5 @@ export function publicStorySourceSql() {
         and coalesce(s.raw->>'isRetweet','false')='false'
         and coalesce(s.raw->>'private','false')='false'
         and coalesce(s.raw->>'isPrivate','false')='false') is not true
-  )`;
+  ) and ${instagramStorySourceSql()}`;
 }

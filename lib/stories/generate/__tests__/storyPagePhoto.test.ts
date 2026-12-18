@@ -46,3 +46,24 @@ it("never downloads a whole PDF for HTML metadata but can use a verified image",
   await storyPagePhoto({ ...pdf, image: "https://example.org/bio.jpg" }, "one", seen);
   expect(m.copy).toHaveBeenCalledWith("https://example.org/bio.jpg", "one");
 });
+it("never asks Instagram for a photo behind a caption", async () => {
+  vi.clearAllMocks();
+  const caption = {
+    ...page,
+    url: "https://www.instagram.com/p/Code1/",
+    origin: {
+      start: 0,
+      end: 100,
+      digest: "1".repeat(64),
+      instagram: {
+        postId: "1",
+        handle: "low",
+        postedAt: "2024-05-01T12:00:00.000000Z",
+        revision: "1".repeat(64),
+      },
+    },
+  };
+  expect(await storyPagePhoto(caption, "one", new Map())).toBeNull();
+  expect(m.preview).not.toHaveBeenCalled();
+  expect(m.copy).not.toHaveBeenCalled();
+});
