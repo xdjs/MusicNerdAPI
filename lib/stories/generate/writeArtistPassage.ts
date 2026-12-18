@@ -50,11 +50,14 @@ export async function writeArtistPassage(
     abortSignal: AbortSignal.timeout(timeoutMs),
   });
   const pick = output.recommendedArtist?.trim();
+  const named = focus === "discovery" && !!pick && namesArtist(passage, pick);
   return {
-    kind: focus,
+    // A caption tags a collaborator by handle, so the name is rarely spelled out. Such a story
+    // cannot recommend anyone, but it is still the artist's own account of their work.
+    kind: focus === "discovery" && sourceNote && !named ? "artist" : focus,
     citIndex: page.index,
     headline: output.headline,
     text: output.text,
-    recommendedArtist: focus === "discovery" && pick && namesArtist(passage, pick) ? pick : null,
+    recommendedArtist: named ? pick : null,
   };
 }

@@ -7,7 +7,7 @@ const input = (index: number, sourceNote?: string) => ({
   index,
   headline: "H" + index,
   text: "T",
-  document: "D",
+  document: "D proof",
   ...(sourceNote ? { sourceNote } : {}),
 });
 const inputs = [input(0, "Caption"), input(1, "Caption"), input(2), input(3, "Caption")];
@@ -35,4 +35,12 @@ it("makes no call when every caption draft passed", async () => {
   const first = [yes(0), yes(1), no(2), yes(3)];
   expect(await recheckCaptionsAlone(inputs, first)).toBe(first);
   expect(check).not.toHaveBeenCalled();
+});
+
+it("checks again a supported caption draft whose proof is not in the caption word for word", async () => {
+  const stitched = { index: 0, supported: true, excerpt: "D... proof" };
+  check.mockResolvedValueOnce([yes(0)]);
+  expect(await recheckCaptionsAlone([inputs[0]], [stitched])).toEqual([yes(0)]);
+  check.mockRejectedValueOnce(new Error("down"));
+  expect(await recheckCaptionsAlone([inputs[0]], [stitched])).toEqual([stitched]);
 });

@@ -65,6 +65,7 @@ it("settles identity for the checker and lets the proof cover the headline", () 
   expect(INSTAGRAM_CHECK_RULES).toMatch(/identity only when the caption says someone else/i);
   expect(INSTAGRAM_CHECK_RULES).toMatch(/body against the whole caption/i);
   expect(INSTAGRAM_CHECK_RULES).toMatch(/excerpt has to back the headline only/i);
+  expect(INSTAGRAM_CHECK_RULES).toMatch(/one name can be an event, a release and a song/i);
 });
 
 it("steers selection away from teasers and lists", () => {
@@ -104,6 +105,31 @@ it("gives the writer the same note and rules", async () => {
   await writeArtistPassage("Low", web);
   expect(JSON.parse(sent().prompt)).toEqual({ artist: "Low", focus: "artist", passage: article });
   expect(sent().instructions).not.toContain("Instagram");
+});
+
+it("keeps a caption story about a tagged collaborator as the artist's own story", async () => {
+  const output = {
+    headline: "Low co-produced Nia Sultana's In the Morning",
+    text: "Low also shared recording duties on the track.",
+    recommendedArtist: "Nia Sultana",
+  };
+  call.mockResolvedValue({ output });
+  const tagged = { ...post, focus: "discovery" as const };
+  expect(await writeArtistPassage("Low", tagged)).toMatchObject({
+    kind: "artist",
+    recommendedArtist: null,
+    headline: output.headline,
+  });
+  // A caption that spells the name out still recommends, and an article never changes kind.
+  const named = { ...tagged, text: caption + " Produced with Nia Sultana." };
+  expect(await writeArtistPassage("Low", named)).toMatchObject({
+    kind: "discovery",
+    recommendedArtist: "Nia Sultana",
+  });
+  expect(await writeArtistPassage("Low", { ...web, focus: "discovery" as const })).toMatchObject({
+    kind: "discovery",
+    recommendedArtist: null,
+  });
 });
 
 it("gives the checker the same note and rules, and keeps the verbatim excerpt floor", async () => {

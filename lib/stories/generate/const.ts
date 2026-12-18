@@ -48,7 +48,7 @@ export const INSTAGRAM_CAPTION_RULES = ` A source note beginning "Caption posted
 /** A verifier response has room for four independent excerpts. */
 /** Checker only. The account settles whose words a caption is, and one caption can back a
  * headline and a body from different paragraphs. */
-export const INSTAGRAM_CHECK_RULES = ` For a caption, the source note settles whose account it is: I, we, my and our are the named artist, so a draft that tells a first-person statement about the artist by name matches on identity. Reject a caption draft for identity only when the caption says someone else did it. Judge the body against the whole caption; the excerpt has to back the headline only.`;
+export const INSTAGRAM_CHECK_RULES = ` For a caption, the source note settles whose account it is: I, we, my and our are the named artist, so a draft that tells a first-person statement about the artist by name matches on identity. Reject a caption draft for identity only when the caption says someone else did it. Judge the body against the whole caption; the excerpt has to back the headline only. One name can be an event, a release and a song at once; a draft that uses it the way the caption does is not a contradiction.`;
 /** Selector only. Leads the writer would decline. */
 export const INSTAGRAM_SELECT_RULES = ` Among captions, skip a teaser for something told elsewhere, such as an episode, video or newsletter, and a list of activities with no single moment.`;
 
