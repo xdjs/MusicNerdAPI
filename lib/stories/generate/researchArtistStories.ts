@@ -6,13 +6,16 @@ import { artistStorySources } from "./artistStorySources";
 import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
 import { STORIES_PER_KIND } from "./const";
-import type { StoryResearch } from "./types";
+import type { ArtistPassage, StoryResearch } from "./types";
 
 /** Prefer approved sources, then one search for remaining coverage.
- * No profile summary or unrelated source can leak into a writer prompt. */
+ * No profile summary or unrelated source can leak into a writer prompt.
+ * `first` tells one story while the leads are chosen, for an artist with none. It gets the
+ * passages and the selection's time, and returns the passage it saved, which is not selected again. */
 export async function researchArtistStories(
   artistId: string,
   artistName: string,
+  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number | undefined>,
 ): Promise<StoryResearch> {
   const started = Date.now();
   const documents = await publicStoryDocuments(artistId, [
@@ -36,12 +39,21 @@ export async function researchArtistStories(
     );
     passages = artistPassages(artistName, [...documents, ...additional], undefined, used);
   }
-  const citations = await selectArtistLeads(
+  // One 51s tick. Reuse spare search time for slow selection, leaving 21s for edits.
+  const budget = Math.max(1000, Math.min(26000, 29000 - (Date.now() - started)));
+  const [citations, told] = await Promise.all([
+    selectArtistLeads(
+      artistName,
+      passages,
+      history.map(s => s.headline),
+      budget,
+    ),
+    first && !history.length ? first(passages, budget).catch(() => undefined) : undefined,
+  ]);
+  return {
     artistName,
-    passages,
-    history.map(s => s.headline),
-    // One 51s tick. Reuse spare search time for slow selection, leaving 21s for edits.
-    Math.max(1000, Math.min(26000, 29000 - (Date.now() - started))),
-  );
-  return { artistName, lore: "", citations, passageCount: passages.length };
+    lore: "",
+    citations: citations.filter(c => c.index !== told),
+    passageCount: passages.length,
+  };
 }

@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   captions: vi.fn(),
   search: vi.fn(),
   choose: vi.fn(),
+  history: vi.fn(),
 }));
 vi.mock("../artistStorySources", () => ({ artistStorySources: m.saved }));
 vi.mock("../artistInstagramSources", () => ({ artistInstagramSources: m.captions }));
@@ -13,7 +14,7 @@ vi.mock("../publicStoryDocuments", () => ({
   publicStoryDocuments: async (_: string, docs: unknown) => docs,
 }));
 vi.mock("@/lib/exa/searchExa", () => ({ searchExa: m.search }));
-vi.mock("../artistStoryHistory", () => ({ artistStoryHistory: async () => [] }));
+vi.mock("../artistStoryHistory", () => ({ artistStoryHistory: m.history }));
 vi.mock("../selectArtistLeads", () => ({ selectArtistLeads: m.choose }));
 const page = (id: number) => ({
   title: "Low",
@@ -26,6 +27,7 @@ beforeEach(() => {
   m.saved.mockResolvedValue([]);
   m.captions.mockResolvedValue([]);
   m.search.mockResolvedValue([]);
+  m.history.mockResolvedValue([]);
   m.choose.mockImplementation((_: string, ps: unknown[]) => ps.slice(0, 1));
 });
 
@@ -106,4 +108,25 @@ it("still searches for articles when captions are the only saved material", asyn
   const found = await researchArtistStories("a1", "Low");
   expect(m.search).toHaveBeenCalledTimes(1);
   expect(found.passageCount).toBe(7);
+});
+
+it("tells a first story while leads are chosen, and never selects that passage again", async () => {
+  m.saved.mockResolvedValue([1, 2, 3, 4].map(page));
+  m.choose.mockImplementation((_: string, ps: unknown[]) => ps.slice(0, 2));
+  const first = vi.fn(async (ps: { index: number }[], _ms: number) => ps[0].index);
+  const found = await researchArtistStories("a1", "Low", first);
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(first.mock.calls[0][1]).toBe(m.choose.mock.calls[0][3]);
+  expect(found.citations.map(c => c.index)).toEqual([2]);
+});
+
+it("skips the first story for an artist who already has stories, and survives its failure", async () => {
+  m.saved.mockResolvedValue([1, 2, 3, 4].map(page));
+  m.history.mockResolvedValue([{ headline: "H", text: "T" }]);
+  const first = vi.fn();
+  await researchArtistStories("a1", "Low", first);
+  expect(first).not.toHaveBeenCalled();
+  m.history.mockResolvedValue([]);
+  first.mockRejectedValue(new Error("down"));
+  expect((await researchArtistStories("a1", "Low", first)).citations).toHaveLength(1);
 });

@@ -66,7 +66,11 @@ export async function saveStories(
     await tx.execute(sql`
       update artist_research_jobs
          set status = 'done', claimed_at = null, last_error = null, updated_at = now(),
-             state = state || ${JSON.stringify({ storyDiagnostics: audit?.report, ...(Object.keys(evidence).length ? { storyEvidence: evidence } : {}) })}::jsonb
+             state = state || ${JSON.stringify({ storyDiagnostics: audit?.report })}::jsonb${
+               Object.keys(evidence).length
+                 ? sql` || jsonb_build_object('storyEvidence', coalesce(state->'storyEvidence', '{}'::jsonb) || ${JSON.stringify(evidence)}::jsonb)`
+                 : sql``
+             }
        where id = ${jobId}::uuid`);
     return added;
   });

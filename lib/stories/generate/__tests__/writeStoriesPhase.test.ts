@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const m = vi.hoisted(() => ({ gather: vi.fn(), write: vi.fn(), save: vi.fn() }));
+const m = vi.hoisted(() => ({ gather: vi.fn(), write: vi.fn(), save: vi.fn(), first: vi.fn() }));
+vi.mock("@/lib/stories/generate/writeFirstStory", () => ({ writeFirstStory: m.first }));
 vi.mock("@/lib/stories/generate/gatherStoryResearch", () => ({ gatherStoryResearch: m.gather }));
 vi.mock("@/lib/stories/generate/writeStoryDrafts", () => ({ writeStoryDrafts: m.write }));
 vi.mock("@/lib/research/saveJobProgress", () => ({ saveJobProgress: m.save }));
@@ -20,7 +21,7 @@ describe("writeStoriesPhase", () => {
     const target = { track: "Bilongo", album: null };
     const job = { id: "j1", state: { target } } as never;
     const out = await writeStoriesPhase(job, artist);
-    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target);
+    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target, expect.any(Function));
     expect(m.save).toHaveBeenCalledWith("j1", 1, {
       state: {
         phase: "check",
@@ -34,7 +35,12 @@ describe("writeStoriesPhase", () => {
 
   it("researches the artist for a job with no target", async () => {
     await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
-    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", { track: null, album: null });
+    expect(m.gather).toHaveBeenCalledWith(
+      "a1",
+      "Bio Ritmo",
+      { track: null, album: null },
+      expect.any(Function),
+    );
   });
 });
 
@@ -52,4 +58,16 @@ it("passes the scheduler deadline to the writers after the search", async () => 
   const deadline = Date.now() + 51000;
   await writeStoriesPhase({ id: "j1", state: {} } as never, artist, deadline);
   expect(m.write).toHaveBeenCalledWith(research, deadline);
+});
+
+it("keeps the first story's receipt with the job and reports its passage as told", async () => {
+  m.first.mockResolvedValue({ index: 4, id: "s1", key: "d:0:9" });
+  m.gather.mockImplementation(async (_a, _n, _t, first) => {
+    expect(await first([{ index: 4 }], 9000)).toBe(4);
+    return research;
+  });
+  const out = await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
+  expect(m.first).toHaveBeenCalledWith(artist, [{ index: 4 }], 9000);
+  expect(m.save.mock.calls[0][2].state.storyEvidence).toEqual({ s1: "d:0:9" });
+  expect(out.progress).toMatch(/first story/i);
 });

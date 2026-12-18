@@ -69,6 +69,8 @@ export const storiesJobStateSchema = z.object({
   ),
   // An old or malformed diagnostic must never trigger another paid writer call.
   storyDiagnostics: storyDiagnosticsSchema.optional().catch(undefined),
+  /** Receipts of stories saved before the check, by story ID; `saveStories` adds its own. */
+  storyEvidence: z.record(z.string(), z.string()).optional().catch(undefined),
 });
 
 /** One Lore source we can cite: numbered, with a web page (an interview answer has none). */

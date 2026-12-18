@@ -43,7 +43,7 @@ describe("gatherStoryResearch", () => {
 
   it("routes untargeted requests to the single-source artist flow", async () => {
     await gatherStoryResearch("a1", "Bio Ritmo");
-    expect(artistResearch).toHaveBeenCalledWith("a1", "Bio Ritmo");
+    expect(artistResearch).toHaveBeenCalledWith("a1", "Bio Ritmo", undefined);
     expect(searchExa).not.toHaveBeenCalled();
     expect(getArtistDoc).not.toHaveBeenCalled();
   });
