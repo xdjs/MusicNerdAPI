@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextResponse } from "next/server";
 
-const { getAllLinks, checkLinkPage } = vi.hoisted(() => ({
+const { authenticateRequest, getAllLinks, checkLinkPage } = vi.hoisted(() => ({
+  authenticateRequest: vi.fn(),
   getAllLinks: vi.fn(),
   checkLinkPage: vi.fn(),
 }));
+vi.mock("@/lib/auth/authenticateRequest", () => ({ authenticateRequest }));
 vi.mock("@/lib/artists/getAllLinks", () => ({ getAllLinks }));
 vi.mock("@/lib/validateLink/checkLinkPage", () => ({ checkLinkPage }));
 const { postValidateLinkHandler } = await import("@/lib/validateLink/postValidateLinkHandler");
@@ -18,10 +21,18 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authenticateRequest.mockResolvedValue({ userId: "u1" });
   getAllLinks.mockResolvedValue([]);
 });
 
 describe("postValidateLinkHandler", () => {
+  it("401s a caller who isn't signed in, without fetching the page", async () => {
+    const denied = NextResponse.json({ status: "error", error: "Not signed in" }, { status: 401 });
+    authenticateRequest.mockResolvedValue(denied);
+    expect(await post({ url: "https://x.com/musicnerd" })).toBe(denied);
+    expect(checkLinkPage).not.toHaveBeenCalled();
+  });
+
   it("checks the page of the first platform whose pattern matches", async () => {
     checkLinkPage.mockResolvedValue({ valid: false, reason: "mintsongs error page" });
     const res = await post({ url: "https://mintsongs.com/pete" });

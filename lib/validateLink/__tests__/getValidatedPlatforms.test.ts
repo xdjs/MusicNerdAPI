@@ -8,7 +8,7 @@ const { VALIDATED_PLATFORMS } = await import("@/lib/validateLink/const");
 beforeEach(() => vi.clearAllMocks());
 
 describe("getValidatedPlatforms", () => {
-  it("lists MusicNerdWeb's eleven platforms in order, mintsongs included", async () => {
+  it("lists MusicNerdWeb's eleven platforms in order, then X", async () => {
     getAllLinks.mockResolvedValue([]);
     const names = (await getValidatedPlatforms()).map(p => p.name);
     expect(names).toEqual([
@@ -23,6 +23,7 @@ describe("getValidatedPlatforms", () => {
       "catalog",
       "supercollector",
       "mintsongs",
+      "x",
     ]);
   });
 
@@ -44,8 +45,11 @@ describe("getValidatedPlatforms", () => {
     log.mockRestore();
   });
 
-  it("never applies an ens or wallets pattern, and keeps the built-ins when urlmap fails", async () => {
-    getAllLinks.mockResolvedValue([{ siteName: "wallets", regex: "^x" }]);
+  it("never applies an ens, wallets or x pattern, and keeps the built-ins when urlmap fails", async () => {
+    getAllLinks.mockResolvedValue([
+      { siteName: "wallets", regex: "^x" },
+      { siteName: "x", regex: "https://[^/]*x\\.[^/]+/" },
+    ]);
     expect(await getValidatedPlatforms()).toEqual(VALIDATED_PLATFORMS);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     getAllLinks.mockRejectedValue(new Error("db down"));
