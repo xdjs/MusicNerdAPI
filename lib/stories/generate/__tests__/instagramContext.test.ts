@@ -46,11 +46,13 @@ it("describes the account, handle and post date, and nothing for any other sourc
 });
 
 it("states what an account caption cannot prove", () => {
-  expect(INSTAGRAM_CAPTION_RULES).toMatch(/does not prove .*personally wrote/i);
+  expect(INSTAGRAM_CAPTION_RULES).toMatch(/first-person .*is the artist speaking.* by name/i);
+  expect(INSTAGRAM_CAPTION_RULES).toMatch(
+    /never mention Instagram, the caption, the post or the account/i,
+  );
   expect(INSTAGRAM_CAPTION_RULES).toMatch(/tag,? .*mention.* (does not|never) prove.* credit/i);
   expect(INSTAGRAM_CAPTION_RULES).toMatch(/post date does not prove .*event/i);
   expect(INSTAGRAM_CAPTION_RULES).toMatch(/every claim .*must be backed by the passage itself/i);
-  expect(INSTAGRAM_CAPTION_RULES).toMatch(/first-person .*attribute it to the caption/i);
 });
 
 it("gives selection the note beside the caption only", async () => {
