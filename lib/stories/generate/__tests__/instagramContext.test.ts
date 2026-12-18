@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 import { artistPassages } from "../artistPassages";
-import { INSTAGRAM_CAPTION_RULES, MIN_EXCERPT_CHARS } from "../const";
+import {
+  INSTAGRAM_CAPTION_RULES,
+  INSTAGRAM_CHECK_RULES,
+  INSTAGRAM_SELECT_RULES,
+  MIN_EXCERPT_CHARS,
+} from "../const";
 import { instagramContext } from "../instagramContext";
 import { reviewArtistBatch } from "../reviewArtistBatch";
 import { selectArtistLeads } from "../selectArtistLeads";
@@ -55,6 +60,18 @@ it("states what an account caption cannot prove", () => {
   expect(INSTAGRAM_CAPTION_RULES).toMatch(/every claim .*must be backed by the passage itself/i);
 });
 
+it("settles identity for the checker and lets the proof cover the headline", () => {
+  expect(INSTAGRAM_CHECK_RULES).toMatch(/I, we, my and our are the named artist/);
+  expect(INSTAGRAM_CHECK_RULES).toMatch(/identity only when the caption says someone else/i);
+  expect(INSTAGRAM_CHECK_RULES).toMatch(/body against the whole caption/i);
+  expect(INSTAGRAM_CHECK_RULES).toMatch(/excerpt has to back the headline only/i);
+});
+
+it("steers selection away from teasers and lists", () => {
+  expect(INSTAGRAM_SELECT_RULES).toMatch(/teaser .*told elsewhere/i);
+  expect(INSTAGRAM_SELECT_RULES).toMatch(/list of activities with no single moment/i);
+});
+
 it("gives selection the note beside the caption only", async () => {
   call.mockResolvedValue({ output: { artist: [], discovery: [] } });
   await selectArtistLeads("Low", [post, web]);
@@ -67,7 +84,7 @@ it("gives selection the note beside the caption only", async () => {
     note,
   ]);
   expect(rows.find((r: unknown[]) => r[0] === web.index)).toHaveLength(4);
-  expect(sent().instructions).toContain(INSTAGRAM_CAPTION_RULES);
+  expect(sent().instructions).toContain(INSTAGRAM_CAPTION_RULES + INSTAGRAM_SELECT_RULES);
   await selectArtistLeads("Low", [web]);
   expect(sent().instructions).not.toContain("Instagram");
 });
@@ -82,6 +99,8 @@ it("gives the writer the same note and rules", async () => {
     sourceNote: note,
   });
   expect(sent().instructions).toContain(INSTAGRAM_CAPTION_RULES);
+  expect(sent().instructions).not.toContain(INSTAGRAM_CHECK_RULES);
+  expect(sent().instructions).not.toContain(INSTAGRAM_SELECT_RULES);
   await writeArtistPassage("Low", web);
   expect(JSON.parse(sent().prompt)).toEqual({ artist: "Low", focus: "artist", passage: article });
   expect(sent().instructions).not.toContain("Instagram");
@@ -102,7 +121,7 @@ it("gives the checker the same note and rules, and keeps the verbatim excerpt fl
   const inputs = JSON.parse(sent().prompt);
   expect(inputs[0]).toMatchObject({ document: caption, sourceNote: note });
   expect(inputs[1]).not.toHaveProperty("sourceNote");
-  expect(sent().instructions).toContain(INSTAGRAM_CAPTION_RULES);
+  expect(sent().instructions).toContain(INSTAGRAM_CAPTION_RULES + INSTAGRAM_CHECK_RULES);
   expect(sent().instructions).toContain("at least 40 characters");
 
   const reject = vi.fn();
@@ -121,6 +140,21 @@ it("gives the checker the same note and rules, and keeps the verbatim excerpt fl
 
   await verifyStoryDrafts([drafts[1]], [web]);
   expect(sent().instructions).not.toContain("Instagram");
+});
+
+it("saves a caption draft that the grouped check rejected and a check alone supports", async () => {
+  const denied = { index: 0, supported: false, excerpt: "" };
+  call
+    .mockResolvedValueOnce({ output: { checks: [denied, { ...denied, index: 1 }] } })
+    .mockResolvedValueOnce({
+      output: { checks: [{ ...denied, supported: true, excerpt: caption }] },
+    });
+  const reject = vi.fn();
+  const kept = await verifyStoryDrafts([draft(post.index), draft(web.index)], [post, web], reject);
+  expect(kept.map(k => k.page.index)).toEqual([post.index]);
+  expect(call).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(sent().prompt)).toHaveLength(1);
+  expect(reject).toHaveBeenCalledTimes(1);
 });
 
 it("gives the editor the same note and rules", async () => {

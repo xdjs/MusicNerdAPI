@@ -2,6 +2,7 @@ import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
 import {
   INSTAGRAM_CAPTION_RULES,
+  INSTAGRAM_CHECK_RULES,
   MODEL_STORIES,
   STORIES_MODEL_TIMEOUT_MS,
 } from "@/lib/stories/generate/const";
@@ -27,6 +28,7 @@ const INSTRUCTIONS = `Check each music fact against ONLY its supplied document. 
  *
  * @param inputs - Each story's headline, text and page text, with `instagramContext` for a caption.
  * @param artistPassages - Whether every document is one selected passage of an artist run.
+ * @param timeoutMs - The time an artist run's check may take.
  * @returns The model's verdicts, by input index.
  */
 export async function checkStorySupport(
@@ -38,6 +40,7 @@ export async function checkStorySupport(
     sourceNote?: string;
   }[],
   artistPassages = false,
+  timeoutMs = 14000,
 ) {
   const { output } = await generateStoryObject("check", {
     model: MODEL_STORIES,
@@ -47,12 +50,14 @@ export async function checkStorySupport(
       (artistPassages
         ? " Give one continuous excerpt copied exactly. Never join lines with ellipses. Check who did what, especially an individual versus a band, and preserve qualifications. If a headline and body describe unrelated subjects with no documented link, reject the combination. For a true verdict use the shortest sufficient passage of at least 40 characters."
         : "") +
-      (inputs.some(input => input.sourceNote) ? INSTAGRAM_CAPTION_RULES : "") +
+      (inputs.some(input => input.sourceNote)
+        ? INSTAGRAM_CAPTION_RULES + INSTAGRAM_CHECK_RULES
+        : "") +
       " After deciding the verdict, for false give one issue with the affected field (headline, body or both) and the closest category in the schema. Use uncertain if the cause is unclear. For true leave issue null. Never quote the draft or document in issue.",
     prompt: JSON.stringify(inputs),
     temperature: 0,
     thinkingBudget: 0,
-    abortSignal: AbortSignal.timeout(artistPassages ? 14000 : STORIES_MODEL_TIMEOUT_MS),
+    abortSignal: AbortSignal.timeout(artistPassages ? timeoutMs : STORIES_MODEL_TIMEOUT_MS),
     ...(artistPassages ? { maxRetries: 0, maxOutputTokens: 1800 } : { maxRetries: 1 }),
   });
   return output.checks;

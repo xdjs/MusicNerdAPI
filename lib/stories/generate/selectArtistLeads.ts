@@ -4,6 +4,7 @@ import { generateStoryObject } from "./generateStoryObject";
 import { instagramContext } from "./instagramContext";
 import {
   INSTAGRAM_CAPTION_RULES,
+  INSTAGRAM_SELECT_RULES,
   MODEL_STORY_SELECTION,
   STORIES_PER_KIND,
   ARTIST_STORY_LIMIT,
@@ -40,7 +41,9 @@ export async function selectArtistLeads(
   const { output } = await generateStoryObject("select", {
     model: MODEL_STORY_SELECTION,
     schema,
-    instructions: notes.some(Boolean) ? instructions + INSTAGRAM_CAPTION_RULES : instructions,
+    instructions: notes.some(Boolean)
+      ? instructions + INSTAGRAM_CAPTION_RULES + INSTAGRAM_SELECT_RULES
+      : instructions,
     prompt: JSON.stringify({
       artist,
       previous: previous.slice(0, 80).map(s => s.slice(0, 160)),

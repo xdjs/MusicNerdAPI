@@ -5,6 +5,7 @@ import { checkStorySupport } from "@/lib/stories/generate/checkStorySupport";
 import { instagramContext } from "@/lib/stories/generate/instagramContext";
 import { isEvidenceUrl } from "@/lib/stories/generate/isEvidenceUrl";
 import { readCitedPages } from "@/lib/stories/generate/readCitedPages";
+import { recheckCaptionsAlone } from "@/lib/stories/generate/recheckCaptionsAlone";
 import type {
   RejectStory,
   RejectionReason,
@@ -52,7 +53,7 @@ export async function verifyStoryDrafts(
     sourceNote: instagramContext(pages.get(d.citIndex)!),
   }));
   const checks = candidates.every(d => !!pages.get(d.citIndex)?.origin)
-    ? await checkArtistBatches(inputs)
+    ? await recheckCaptionsAlone(inputs, await checkArtistBatches(inputs))
     : await checkStorySupport(inputs, false);
   return candidates.flatMap((draft, index) => {
     const page = pages.get(draft.citIndex)!;
