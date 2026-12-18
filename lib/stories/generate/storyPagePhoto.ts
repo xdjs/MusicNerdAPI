@@ -3,13 +3,15 @@ import { copyStoryImage } from "./copyStoryImage";
 import type { StoryCitation } from "./types";
 
 /** Several passages can share a photo. Reuse the pending copy within a job,
- * including a failed lookup, and never fetch a PDF to look for HTML metadata. */
+ * including a failed lookup, and never fetch a PDF to look for HTML metadata.
+ * A caption has no page photo: Instagram's media links expire and it is not ours to scrape. */
 export function storyPagePhoto(
   page: StoryCitation,
   artistId: string,
   photos: Map<string, Promise<string | null>>,
 ): Promise<string | null> {
-  if (!page.image && (page.origin?.locator || /\.pdf(?:[?#]|$)/i.test(page.url)))
+  const { instagram, locator } = page.origin ?? {};
+  if (!page.image && (instagram || locator || /\.pdf(?:[?#]|$)/i.test(page.url)))
     return Promise.resolve(null);
   const key = JSON.stringify([artistId, page.image ? "image" : "page", page.image ?? page.url]);
   const existing = photos.get(key);

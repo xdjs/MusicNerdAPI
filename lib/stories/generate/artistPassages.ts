@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 import { publicKnowledgeUrl } from "@/lib/knowledge/publicKnowledgeUrl";
 import { isEvidenceUrl } from "./isEvidenceUrl";
 import { namesArtist } from "./namesArtist";
-import { MIN_EXCERPT_CHARS } from "./const";
+import { INSTAGRAM_PASSAGE_LIMIT, MIN_EXCERPT_CHARS } from "./const";
+import { promoPenalty } from "./promoPenalty";
+import { INSTAGRAM_POST_URL } from "../const";
 import type { ArtistDocument, ArtistPassage } from "./types";
 
 // Prefer paragraph and sentence breaks. Each candidate, including overlap, is
@@ -52,10 +54,13 @@ export function artistPassages(
 ) {
   const ranked: { passage: ArtistPassage; score: number }[] = [];
   const seen = new Set<string>();
-  for (const { text, url, title, image, locator, vault } of documents) {
+  for (const { text, url, title, image, locator, vault, instagram } of documents) {
     if (!publicKnowledgeUrl(url) || !isEvidenceUrl(url)) continue;
-    const named = !!vault || namesArtist(title, name);
     const digest = createHash("sha256").update(text).digest("hex");
+    // An Instagram post is evidence only as the exact caption the reader returned.
+    const post = new RegExp(INSTAGRAM_POST_URL, "i").test(url);
+    if (post ? instagram?.revision !== digest : instagram) continue;
+    const named = !!vault || !!instagram || namesArtist(title, name);
     for (const part of windows(text)) {
       if (!named && !namesArtist(part.text, name)) continue;
       if (seen.has(part.text)) continue;
@@ -64,13 +69,17 @@ export function artistPassages(
         digest,
         locator,
         vault,
+        instagram,
         start: part.start,
         end: part.start + part.text.length,
       };
       if (used.has(storyPassageKey(origin))) continue;
       if (used.size && new Set(part.text.toLowerCase().match(/[\p{L}\p{N}]+/gu)).size < 5) continue;
       const passage = { index: 0, title: title.slice(0, 180), url, image, text: part.text, origin };
-      ranked.push({ passage, score: score(part.text, name) });
+      const points = score(part.text, name) - (instagram ? promoPenalty(part.text) : 0);
+      // A caption with no sign of an event is an announcement, not a lead.
+      if (instagram && points < 1) continue;
+      ranked.push({ passage, score: points });
     }
   }
   const result: ArtistPassage[] = [];
@@ -81,9 +90,11 @@ export function artistPassages(
     count.set(key, previous + 1);
     entry.score -= Math.min(previous, 3) * 2;
   }
+  let captions = 0;
   for (const { passage } of ranked.sort((a, b) => b.score - a.score)) {
     const size = Buffer.byteLength(passage.text) + Buffer.byteLength(passage.title) + 32;
     if (size > bytes) continue;
+    if (passage.origin.instagram && captions++ >= INSTAGRAM_PASSAGE_LIMIT) continue;
     result.push({ ...passage, index: result.length + 1 });
     bytes -= size;
     if (result.length === 64) break;

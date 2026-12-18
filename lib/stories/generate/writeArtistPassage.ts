@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
-import { MODEL_STORY_EDIT } from "./const";
+import { INSTAGRAM_CAPTION_RULES, MODEL_STORY_EDIT } from "./const";
+import { instagramContext } from "./instagramContext";
 import { namesArtist } from "./namesArtist";
 import type { StoryCitation, StoryDraft } from "./types";
 
@@ -38,11 +39,12 @@ export async function writeArtistPassage(
 ): Promise<StoryDraft> {
   const { focus, text: passage } = page;
   if (!page.origin || !focus || !passage.trim()) throw new Error("Incomplete artist passage");
+  const sourceNote = instagramContext(page);
   const { output } = await generateStoryObject("write", {
     model: MODEL_STORY_EDIT,
     schema,
-    instructions,
-    prompt: JSON.stringify({ artist, focus, passage }),
+    instructions: sourceNote ? instructions + INSTAGRAM_CAPTION_RULES : instructions,
+    prompt: JSON.stringify({ artist, focus, passage, sourceNote }),
     maxOutputTokens: 1000,
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(timeoutMs),

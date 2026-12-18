@@ -28,7 +28,7 @@ export async function publicStoryDocuments(artistId: string, documents: ArtistDo
         and source_url is not null and ${savedStoryEvidenceSql()}
     )
     select stories.source_url from (
-      select ${artistId}::uuid as artist_id,link as source_url,can_reuse,now() as created_at
+      select null::uuid as id,${artistId}::uuid as artist_id,link as source_url,can_reuse,now() as created_at
       from (values ${keys}) as candidate(link,can_reuse)
     ) stories
     where ${publicStorySourceSql()} and (can_reuse or not exists (

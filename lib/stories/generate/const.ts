@@ -41,5 +41,9 @@ export const ARTIST_WINDOW_CHARS = 1600;
 /** Artist runs should have six distinct stories when the material allows, never a minimum. */
 export const ARTIST_STORY_LIMIT = 12;
 export const ARTIST_STORY_TARGET = 6;
+/** Captions are short and plentiful. Most of the 64 passages stay with articles and PDFs. */
+export const INSTAGRAM_PASSAGE_LIMIT = 16;
+/** Added to a model's instructions only when one of its inputs carries `instagramContext`. */
+export const INSTAGRAM_CAPTION_RULES = ` A source note beginning "Caption posted from the artist's own Instagram account" marks its passage as an Instagram caption, and is the only thing that ties the passage to the artist. For such a passage: a first-person statement (I, we, my, our) is what the account's caption says, so attribute it to the caption on the artist's Instagram account. Posting from the account does not prove the artist personally wrote the caption, so never name a person as its writer or speaker unless the passage names them. A tag, mention or hashtag does not prove a credit, a collaboration or a relationship. The post date does not prove when an event happened, so never date an event by it. Promotional lines such as out now, link in bio, tickets or tour dates are not a story. Every claim about what happened must be backed by the passage itself.`;
 /** A verifier response has room for four independent excerpts. */
 export const ARTIST_CHECK_BATCH = 4;

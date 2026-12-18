@@ -2,6 +2,15 @@ import { z } from "zod";
 import { storyDiagnosticsSchema } from "./diagnosticSchemas";
 export { storyDiagnosticsSchema, storySupportIssueSchema } from "./diagnosticSchemas";
 
+/** The saved Instagram post a caption passage was cut from, as it was when read: the post, the
+ * handle it was eligible under, its date and the SHA-256 of the exact caption. */
+export const instagramOriginSchema = z.object({
+  postId: z.string().min(1),
+  handle: z.string().regex(/^[a-z0-9._]{1,30}$/),
+  postedAt: z.iso.datetime(),
+  revision: z.string().length(64),
+});
+
 /** Private link to the exact section of a source used for the artist story. */
 export const passageOriginSchema = z.object({
   start: z.number().int().nonnegative(),
@@ -9,6 +18,7 @@ export const passageOriginSchema = z.object({
   digest: z.string().length(64),
   locator: z.string().optional(),
   vault: z.object({ sourceId: z.uuid(), revision: z.string() }).optional(),
+  instagram: instagramOriginSchema.optional(),
 });
 
 /** A page a story may cite, numbered as the writer sees it. `text` is empty until read. */

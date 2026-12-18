@@ -2,6 +2,7 @@ import { checkArtistBatches } from "./checkArtistBatches";
 import { EXA_TEXT_CHARS } from "@/lib/exa/const";
 import { MIN_EXCERPT_CHARS } from "@/lib/stories/generate/const";
 import { checkStorySupport } from "@/lib/stories/generate/checkStorySupport";
+import { instagramContext } from "@/lib/stories/generate/instagramContext";
 import { isEvidenceUrl } from "@/lib/stories/generate/isEvidenceUrl";
 import { readCitedPages } from "@/lib/stories/generate/readCitedPages";
 import type {
@@ -48,6 +49,7 @@ export async function verifyStoryDrafts(
     headline: d.headline,
     text: d.text,
     document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
+    sourceNote: instagramContext(pages.get(d.citIndex)!),
   }));
   const checks = candidates.every(d => !!pages.get(d.citIndex)?.origin)
     ? await checkArtistBatches(inputs)

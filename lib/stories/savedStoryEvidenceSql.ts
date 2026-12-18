@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { instagramStoryEvidenceSql } from "./instagramStoryEvidenceSql";
 import { storyPageSql } from "./storyPageSql";
 
 /**
@@ -6,6 +7,7 @@ import { storyPageSql } from "./storyPageSql";
  * its lifetime with the current page. The vault keeps the previous approved snapshot
  * when evidence changes. A timestamp or a classification edit alone says nothing about
  * the text. An older version cannot invalidate a newly verified replacement.
+ * A caption has no retained versions, so `instagramStoryEvidenceSql` compares its receipt.
  */
 export function savedStoryEvidenceSql() {
   return sql`not exists (
@@ -18,5 +20,5 @@ export function savedStoryEvidenceSql() {
         or ${storyPageSql(sql`current_source.url`)} is distinct from ${storyPageSql(sql`stories.source_url`)}
         or coalesce(nullif(r.snapshot->>'extractedText',''),r.snapshot->>'snippet')
           is distinct from coalesce(nullif(current_source.extracted_text,''),current_source.snippet))
-  )`;
+  ) and ${instagramStoryEvidenceSql()}`;
 }

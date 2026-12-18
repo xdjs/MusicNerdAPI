@@ -45,5 +45,5 @@ export interface KnownStory {
 
 export type PassageOrigin = NonNullable<StoryCitation["origin"]>;
 export type ArtistDocument = Pick<StoryCitation, "url" | "text" | "title" | "image"> &
-  Pick<PassageOrigin, "locator" | "vault">;
+  Pick<PassageOrigin, "locator" | "vault" | "instagram">;
 export type ArtistPassage = StoryCitation & { origin: PassageOrigin };

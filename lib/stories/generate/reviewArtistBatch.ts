@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
-import { MODEL_STORY_SELECTION } from "./const";
+import { INSTAGRAM_CAPTION_RULES, MODEL_STORY_SELECTION } from "./const";
+import { instagramContext } from "./instagramContext";
 import type { StoryDraft, StoryCitation, RejectStory } from "./types";
 
 type Copy = Pick<StoryDraft, "headline" | "text">;
@@ -44,7 +45,9 @@ export async function reviewArtistBatch(
   const { output } = await generateStoryObject("review", {
     model: MODEL_STORY_SELECTION,
     schema,
-    instructions,
+    instructions: fresh.some(({ page }) => instagramContext(page))
+      ? instructions + INSTAGRAM_CAPTION_RULES
+      : instructions,
     prompt: JSON.stringify({
       artist: name,
       previous: history.slice(0, 80).map(h => [h.headline.slice(0, 160), h.text.slice(0, 280)]),
@@ -53,6 +56,7 @@ export async function reviewArtistBatch(
         headline: draft.headline,
         text: draft.text,
         passage: page.text,
+        sourceNote: instagramContext(page),
       })),
     }),
     maxOutputTokens: 2400,

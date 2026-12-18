@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { generateStoryObject } from "./generateStoryObject";
-import { MODEL_STORIES, STORIES_MODEL_TIMEOUT_MS } from "@/lib/stories/generate/const";
+import {
+  INSTAGRAM_CAPTION_RULES,
+  MODEL_STORIES,
+  STORIES_MODEL_TIMEOUT_MS,
+} from "@/lib/stories/generate/const";
 import { storySupportIssueSchema } from "@/lib/stories/generate/schemas";
 
 const checksSchema = z.object({
@@ -21,11 +25,18 @@ const INSTRUCTIONS = `Check each music fact against ONLY its supplied document. 
  * One checker call over every story and its cited page. Throws when the model fails, so the
  * job retries; MNTV swallowed the error and shipped nothing, which read as "no stories".
  *
- * @param inputs - Each story's headline, text and page text.
+ * @param inputs - Each story's headline, text and page text, with `instagramContext` for a caption.
+ * @param artistPassages - Whether every document is one selected passage of an artist run.
  * @returns The model's verdicts, by input index.
  */
 export async function checkStorySupport(
-  inputs: { index: number; headline: string; text: string; document: string }[],
+  inputs: {
+    index: number;
+    headline: string;
+    text: string;
+    document: string;
+    sourceNote?: string;
+  }[],
   artistPassages = false,
 ) {
   const { output } = await generateStoryObject("check", {
@@ -36,6 +47,7 @@ export async function checkStorySupport(
       (artistPassages
         ? " Give one continuous excerpt copied exactly. Never join lines with ellipses. Check who did what, especially an individual versus a band, and preserve qualifications. If a headline and body describe unrelated subjects with no documented link, reject the combination. For a true verdict use the shortest sufficient passage of at least 40 characters."
         : "") +
+      (inputs.some(input => input.sourceNote) ? INSTAGRAM_CAPTION_RULES : "") +
       " After deciding the verdict, for false give one issue with the affected field (headline, body or both) and the closest category in the schema. Use uncertain if the cause is unclear. For true leave issue null. Never quote the draft or document in issue.",
     prompt: JSON.stringify(inputs),
     temperature: 0,

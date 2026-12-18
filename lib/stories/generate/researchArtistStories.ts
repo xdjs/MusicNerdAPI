@@ -1,5 +1,6 @@
 import { artistStoryHistory } from "./artistStoryHistory";
 import { searchExa } from "@/lib/exa/searchExa";
+import { artistInstagramSources } from "./artistInstagramSources";
 import { artistPassages } from "./artistPassages";
 import { artistStorySources } from "./artistStorySources";
 import { publicStoryDocuments } from "./publicStoryDocuments";
@@ -14,12 +15,16 @@ export async function researchArtistStories(
   artistName: string,
 ): Promise<StoryResearch> {
   const started = Date.now();
-  const documents = await publicStoryDocuments(artistId, await artistStorySources(artistId));
+  const documents = await publicStoryDocuments(artistId, [
+    ...(await artistStorySources(artistId)),
+    ...(await artistInstagramSources(artistId)),
+  ]);
   const history = await artistStoryHistory(artistId);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
   const saved = new Set(documents.map(d => d.url));
   let passages = artistPassages(artistName, documents, undefined, used);
-  if (passages.length < 2 * STORIES_PER_KIND) {
+  // Captions never replace the search for articles.
+  if (passages.filter(p => !p.origin.instagram).length < 2 * STORIES_PER_KIND) {
     const pages = await searchExa(
       `"${artistName}" musician interview profile recording stories collaborators`,
       10,

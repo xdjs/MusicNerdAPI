@@ -1,7 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { researchArtistStories } from "../researchArtistStories";
-const m = vi.hoisted(() => ({ saved: vi.fn(), search: vi.fn(), choose: vi.fn() }));
+const m = vi.hoisted(() => ({
+  saved: vi.fn(),
+  captions: vi.fn(),
+  search: vi.fn(),
+  choose: vi.fn(),
+}));
 vi.mock("../artistStorySources", () => ({ artistStorySources: m.saved }));
+vi.mock("../artistInstagramSources", () => ({ artistInstagramSources: m.captions }));
 vi.mock("../publicStoryDocuments", () => ({
   publicStoryDocuments: async (_: string, docs: unknown) => docs,
 }));
@@ -17,6 +24,7 @@ const page = (id: number) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   m.saved.mockResolvedValue([]);
+  m.captions.mockResolvedValue([]);
   m.search.mockResolvedValue([]);
   m.choose.mockImplementation((_: string, ps: unknown[]) => ps.slice(0, 1));
 });
@@ -63,4 +71,39 @@ it("gives selection unused search time while reserving two writer waves", async 
   } finally {
     now.mockRestore();
   }
+});
+
+const caption = (id: number) => {
+  const text = `I wrote verse ${id} in 2019 in my kitchen and recorded it on a borrowed tape deck.`;
+  return {
+    url: `https://www.instagram.com/p/Code${id}/`,
+    title: "@low on Instagram",
+    image: null,
+    text,
+    instagram: {
+      postId: String(id),
+      handle: "low",
+      postedAt: "2024-05-01T12:00:00.000000Z",
+      revision: createHash("sha256").update(text).digest("hex"),
+    },
+  };
+};
+
+it("reads the artist's own captions beside approved sources, for this artist only", async () => {
+  m.saved.mockResolvedValue([1, 2, 3, 4].map(page));
+  m.captions.mockResolvedValue([1, 2].map(caption));
+  const found = await researchArtistStories("a1", "Low");
+  expect(m.captions).toHaveBeenCalledWith("a1");
+  expect(found.passageCount).toBe(6);
+  const offered = m.choose.mock.calls[0][1] as { origin: { instagram?: unknown } }[];
+  expect(offered.filter(p => p.origin.instagram)).toHaveLength(2);
+  expect(m.search).not.toHaveBeenCalled();
+});
+
+it("still searches for articles when captions are the only saved material", async () => {
+  m.captions.mockResolvedValue([1, 2, 3, 4, 5, 6].map(caption));
+  m.search.mockResolvedValue([page(1)]);
+  const found = await researchArtistStories("a1", "Low");
+  expect(m.search).toHaveBeenCalledTimes(1);
+  expect(found.passageCount).toBe(7);
 });
