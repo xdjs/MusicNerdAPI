@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const uploadStorageObject = vi.hoisted(() => vi.fn());
@@ -39,6 +40,20 @@ describe("copyStoryImage", () => {
     expect(await copyStoryImage("https://p.com/a.png", "a1")).toBeNull();
     fetchMock.mockRejectedValueOnce(new Error("down"));
     expect(await copyStoryImage("https://p.com/a.png", "a1")).toBeNull();
+    expect(uploadStorageObject).not.toHaveBeenCalled();
+  });
+
+  it("is null for a nearly black image, however large its file", async () => {
+    const dark = await sharp({
+      create: { width: 1024, height: 533, channels: 3, background: { r: 6, g: 16, b: 24 } },
+    })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    expect(dark.length).toBeGreaterThan(5_000);
+    fetchMock.mockResolvedValueOnce(
+      new Response(new Uint8Array(dark), { headers: { "content-type": "image/png" } }),
+    );
+    expect(await copyStoryImage("https://p.com/share.png", "a1")).toBeNull();
     expect(uploadStorageObject).not.toHaveBeenCalled();
   });
 
