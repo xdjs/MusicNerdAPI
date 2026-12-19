@@ -22,13 +22,14 @@ it("bounds concurrent writes, retaining order and failure positions across both 
     if (index === 8) throw new Error("Timeout");
     return { citIndex: index };
   });
-  const drafts = await writeStoryDrafts({
-    artistName: "Low",
-    lore: "",
-    citations,
-    passageCount: 22,
-  });
+  const offered: number[] = [];
+  const drafts = await writeStoryDrafts(
+    { artistName: "Low", lore: "", citations, passageCount: 22 },
+    undefined,
+    (draft, page) => offered.push(draft.citIndex === page.index ? page.index : -1),
+  );
   expect(peak).toBe(7);
+  expect(offered.sort((a, b) => a - b)).toEqual(citations.map(c => c.index).filter(i => i !== 8));
   expect(drafts.map(d => d.citIndex)).toEqual(citations.map(c => c.index));
   expect(drafts[8].writerFailed).toBe(true);
   expect(write.mock.calls.every(([, , ms]) => ms <= 20000)).toBe(true);

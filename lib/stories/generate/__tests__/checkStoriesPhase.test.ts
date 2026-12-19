@@ -93,3 +93,52 @@ describe("checkStoriesPhase", () => {
     expect(m.saveStories.mock.calls[0][3]).toEqual(target);
   });
 });
+
+describe("stories saved as they were written", () => {
+  const page = (index: number) => ({ index, url: "u" + index, title: "", text: "", image: null });
+  const draft = (citIndex: number, kind: "artist" | "discovery", told?: true) => ({
+    kind,
+    citIndex,
+    headline: "H" + citIndex,
+    text: "T" + citIndex,
+    recommendedArtist: null,
+    ...(told ? { told } : {}),
+  });
+  const early = {
+    ...state,
+    research: { ...state.research, citations: [1, 2, 3, 4].map(page) },
+    drafts: [
+      draft(1, "discovery", true),
+      draft(2, "discovery", true),
+      draft(3, "discovery"),
+      draft(4, "artist"),
+    ],
+    storyEvidence: { s1: "k1", s2: "k2" },
+  };
+
+  it("checks only the open drafts and counts the saved ones towards the limits", async () => {
+    m.verifyStoryDrafts.mockImplementation(async drafts =>
+      drafts.map((d: { citIndex: number }) => ({ draft: d, page: page(d.citIndex) })),
+    );
+    m.buildSupportStory.mockResolvedValue({ kind: "support" });
+    m.saveStories.mockResolvedValue(2);
+    const out = await checkStoriesPhase(job, artist, early);
+    expect(
+      m.verifyStoryDrafts.mock.calls[0][0].map((d: { citIndex: number }) => d.citIndex),
+    ).toEqual([3, 4]);
+    expect(m.saveStories.mock.calls[0][2].map((s: { kind: string }) => s.kind)).toEqual([
+      "artist",
+      "support",
+    ]);
+    expect(m.saveStories.mock.calls[0][5]).toBe(2);
+    expect(out.progress).toMatch(/2 saved earlier/);
+  });
+
+  it("still adds the support story and finishes when nothing else passes", async () => {
+    m.verifyStoryDrafts.mockResolvedValue([]);
+    m.buildSupportStory.mockResolvedValue({ kind: "support" });
+    m.saveStories.mockResolvedValue(1);
+    expect((await checkStoriesPhase(job, artist, early)).done).toBe(true);
+    expect(m.saveStories.mock.calls[0][2]).toEqual([{ kind: "support" }]);
+  });
+});

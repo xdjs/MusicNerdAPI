@@ -12,7 +12,7 @@ vi.mock("../writeArtistPassage", () => ({ writeArtistPassage: m.write }));
 vi.mock("../verifyStoryDrafts", () => ({ verifyStoryDrafts: m.verify }));
 vi.mock("../toNewStory", () => ({ toNewStory: m.story }));
 vi.mock("../storyPhotoOf", () => ({ storyPhotoOf: async () => "https://img.example/a.jpg" }));
-vi.mock("../saveFirstStory", () => ({ saveFirstStory: m.save }));
+vi.mock("../saveStoryNow", () => ({ saveStoryNow: m.save }));
 const { writeFirstStory } = await import("../writeFirstStory");
 
 const artist = { id: "a1", name: "Low" } as never;
@@ -54,7 +54,7 @@ it("picks from articles only, writes, checks and saves one story with its receip
   const told = await writeFirstStory(artist, [caption, article] as never, 20000);
   expect(m.pick.mock.calls[0][1]).toEqual([article]);
   expect(m.write.mock.calls[0][1]).toMatchObject({ index: 3, focus: "artist" });
-  expect(m.save).toHaveBeenCalledWith("a1", expect.objectContaining({ independent: true }));
+  expect(m.save).toHaveBeenCalledWith("a1", expect.objectContaining({ independent: true }), true);
   expect(told).toEqual({ index: 3, id, key: `${origin.digest}:0:10` });
 });
 

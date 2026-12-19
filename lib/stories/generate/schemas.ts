@@ -65,6 +65,8 @@ export const storiesJobStateSchema = z.object({
   drafts: z.array(
     storyDraftSchema.extend({
       draftIndex: z.number().int().nonnegative().optional().catch(undefined),
+      /** Saved as it was written (`storyDesk`); the check counts it and leaves it alone. */
+      told: z.boolean().optional().catch(undefined),
     }),
   ),
   // An old or malformed diagnostic must never trigger another paid writer call.

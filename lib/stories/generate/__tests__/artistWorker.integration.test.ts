@@ -21,7 +21,7 @@ beforeAll(async () => {
    'Local','https://example.org/photo','approved','public');
  `);
 });
-it("takes the normal job from an empty feed to a late verified passage, then declines its repeat", async () => {
+it("shows a late verified passage as soon as it is written, finishes the job, then declines its repeat", async () => {
   search.mockResolvedValue([]);
   const { run, read } = await job();
   expect((await queueStoriesGenerate(artist.id)).alreadyRunning).toBe(true);
@@ -37,16 +37,20 @@ it("takes the normal job from an empty feed to a late verified passage, then dec
       recommendedArtist: null,
     },
   });
+  model.mockResolvedValueOnce({
+    output: { checks: [{ index: 0, supported: true, excerpt: proof }] },
+  });
   expect((await run()).done).toBe(false);
   const state = storiesJobStateSchema.parse((await read()).state);
   expect(state.research.citations[0].origin?.start).toBeGreaterThan(10000);
   expect(state.research.citations[0].url).toBe(link);
-  model.mockResolvedValueOnce({
-    output: { checks: [{ index: 0, supported: true, excerpt: proof }] },
-  });
+  expect(state.drafts.map(d => d.told)).toEqual([true]);
+  const early = await readArtistStories(artist.id, requests);
+  expect(early.stories).toHaveLength(1);
+  expect(early.generating).toBe(true);
   expect((await run()).done).toBe(true);
   const feed = await readArtistStories(artist.id, requests);
-  expect(feed.stories).toHaveLength(1);
+  expect(feed.stories).toEqual(early.stories);
   expect(feed.generating).toBe(false);
   expect(JSON.stringify(feed)).not.toMatch(/diagnostic|revision|sourceId|digest|Ticket office/i);
   expect(search).toHaveBeenCalledTimes(1);

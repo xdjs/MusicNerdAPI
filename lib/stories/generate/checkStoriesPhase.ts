@@ -17,6 +17,7 @@ import { storyLevelOf } from "@/lib/stories/storyLevelOf";
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
  * add the support story and add them to the stories of the artist, or of the track or album
  * the research was about. Nothing is ever deleted: a failed run never blanks a profile.
+ * A story slice one already saved counts towards the limits and the support story, and is left alone.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -32,7 +33,13 @@ export async function checkStoriesPhase(
   const level = storyLevelOf(target);
   const audit = storyDiagnostics(state.drafts, state.storyDiagnostics);
   const pages = await currentPassages(artist.id, state.research.citations);
+  const early = Object.keys(state.storyEvidence ?? {}).length;
+  const told = state.drafts.flatMap(draft => {
+    const page = state.research.citations.find(p => p.index === draft.citIndex);
+    return draft.told && page ? [{ draft, page }] : [];
+  });
   const eligible = state.drafts.filter(draft => {
+    if (draft.told) return false;
     if (pages.some(p => p.index === draft.citIndex)) return true;
     const hadPage = state.research.citations.some(p => p.index === draft.citIndex);
     audit.reject(draft, hadPage ? "source_changed" : "missing_citation");
@@ -49,13 +56,13 @@ export async function checkStoriesPhase(
         audit.reject,
       )
     : verified;
-  const checked = orderStories(candidates, level);
+  const checked = orderStories([...told, ...candidates], level).filter(c => !told.includes(c));
   for (const entry of candidates) {
     if (checked.includes(entry)) continue;
     const repeated = checked.some(c => c.page.url === entry.page.url);
     audit.reject(entry.draft, repeated ? "duplicate_source" : "not_selected");
   }
-  if (!checked.length) {
+  if (!checked.length && !early) {
     await saveStories(artist.id, job.id, null, target, audit);
     return { done: true, progress: "No story passed its source check; kept the existing stories" };
   }
@@ -72,16 +79,16 @@ export async function checkStoriesPhase(
     audit.photo(checked[i].draft, story);
   });
   const stories = drafted.filter(story => story !== null);
-  if (!stories.length) {
+  if (!stories.length && !early) {
     await saveStories(artist.id, job.id, null, target, audit);
     return { done: true, progress: "No checked story had a photo; kept the existing stories" };
   }
   const support = await buildSupportStory(artist, photo);
   if (support) stories.push(support);
-  const added = await saveStories(artist.id, job.id, stories, target, audit);
+  const added = await saveStories(artist.id, job.id, stories, target, audit, early);
   const dropped = drafted.length - (stories.length - (support ? 1 : 0));
   return {
     done: true,
-    progress: `Added ${added} new stories of ${stories.length} (${checked.length} checked, ${dropped} without a photo)`,
+    progress: `Added ${added} new stories of ${stories.length} (${checked.length} checked, ${dropped} without a photo${early ? `, ${early} saved earlier` : ""})`,
   };
 }

@@ -1,11 +1,13 @@
 import { writeArtistPassage } from "./writeArtistPassage";
-import type { StoryDraft, StoryResearch } from "./types";
+import type { StoryCitation, StoryDraft, StoryResearch } from "./types";
 
 /** Split the remaining tick between at most two groups. The second group
- * inherits unused time from the first. Always leave time to persist. */
+ * inherits unused time from the first. Always leave time to persist.
+ * `onDraft` gets each draft the moment its writer returns, without being waited for. */
 export async function writeArtistBatch(
   research: StoryResearch,
   deadline = Date.now() + 41000,
+  onDraft?: (draft: StoryDraft, page: StoryCitation) => void,
 ): Promise<StoryDraft[]> {
   const width = 7;
   const results: PromiseSettledResult<StoryDraft>[] = [];
@@ -18,7 +20,10 @@ export async function writeArtistBatch(
         group.map(p =>
           timeout < 1000
             ? Promise.reject(new Error("No time for another writer call"))
-            : writeArtistPassage(research.artistName, p, timeout),
+            : writeArtistPassage(research.artistName, p, timeout).then(draft => {
+                onDraft?.(draft, p);
+                return draft;
+              }),
         ),
       )),
     );

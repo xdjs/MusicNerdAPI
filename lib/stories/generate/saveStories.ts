@@ -23,6 +23,7 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param stories - The new stories, in order; null adds nothing.
  * @param target - The track and album the stories are about; neither for the artist's.
  * @param audit - Saves only bounded reasons when this job finishes.
+ * @param early - Stories this job saved before now, counted in the finish event.
  * @returns How many stories were added; throws on a database error, so the job retries.
  */
 export async function saveStories(
@@ -31,8 +32,9 @@ export async function saveStories(
   stories: NewStory[] | null,
   target: StoryTarget = { track: null, album: null },
   audit?: ReturnType<typeof storyDiagnostics>,
+  early = 0,
 ): Promise<number> {
-  let editorial = 0;
+  let editorial = early;
   const count = await db.transaction(async tx => {
     let added = 0;
     const evidence: Record<string, string> = {};

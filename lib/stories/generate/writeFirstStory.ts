@@ -1,7 +1,7 @@
 import type { ArtistRow } from "@/lib/artists/types";
 import { acceptDraft } from "./acceptDraft";
 import { pickFirstLead } from "./pickFirstLead";
-import { saveFirstStory } from "./saveFirstStory";
+import { saveStoryNow } from "./saveStoryNow";
 import { storyPassageKey } from "./storyPassageKey";
 import { storyPhotoOf } from "./storyPhotoOf";
 import { toNewStory } from "./toNewStory";
@@ -44,7 +44,7 @@ export async function writeFirstStory(
     if (!checked) return undefined;
     const story = await toNewStory(draft, checked.page, artist, storyPhotoOf(artist, artist.id));
     if (!story || !story.origin || left() <= 0) return undefined;
-    const id = await saveFirstStory(artist.id, { ...story, independent: true });
+    const id = await saveStoryNow(artist.id, { ...story, independent: true }, true);
     return id ? { index: page.index, id, key: storyPassageKey(story.origin) } : undefined;
   } catch (e) {
     console.error("[writeFirstStory] Error:", e);

@@ -7,6 +7,8 @@ const execute = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db/db", () => ({
   db: { transaction: async (fn: (tx: unknown) => unknown) => fn({ execute }) },
 }));
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/trackStoryResearch", () => ({ trackStoryResearch: track }));
 const { saveStories } = await import("@/lib/stories/generate/saveStories");
 
 const story = (kind: NewStory["kind"], sourceUrl: string | null, ctaUrl: string | null = null) =>
@@ -50,6 +52,13 @@ describe("saveStories", () => {
     execute.mockResolvedValueOnce([]);
     await saveStories("a1", "j1", [story("artist", "https://a.example/1")]);
     expect(statements().some(s => /position/.test(s.text))).toBe(false);
+  });
+
+  it("counts the stories the job saved earlier when it finishes", async () => {
+    await saveStories("a1", "j1", [], undefined, undefined, 3);
+    expect(track).toHaveBeenLastCalledWith({ phase: "finish", result: "saved", stories: 3 });
+    await saveStories("a1", "j1", null);
+    expect(track).toHaveBeenLastCalledWith({ phase: "finish", result: "empty", stories: 0 });
   });
 
   it("only finishes the job when there are no new stories", async () => {
