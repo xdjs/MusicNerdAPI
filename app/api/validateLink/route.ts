@@ -14,10 +14,11 @@ export async function OPTIONS() {
 }
 
 /**
- * Says whether a supported platform's profile page exists. Public.
+ * Says whether a supported platform's profile page exists. Needs a sign-in
+ * token or an API key.
  *
  * @param request - The request; `{ url }`.
- * @returns 200 with `{ status, valid, reason? }`, or 400.
+ * @returns 200 with `{ status, valid, reason? }`, 400 or 401.
  */
 export async function POST(request: Request) {
   return postValidateLinkHandler(request);
