@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({
   story: vi.fn(),
   save: vi.fn(),
 }));
-vi.mock("../pickFirstLead", () => ({ pickFirstLead: m.pick }));
+vi.mock("../pickFirstLeads", () => ({ pickFirstLeads: m.pick }));
 vi.mock("../writeArtistPassage", () => ({ writeArtistPassage: m.write }));
 vi.mock("../verifyStoryDrafts", () => ({ verifyStoryDrafts: m.verify }));
 vi.mock("../toNewStory", () => ({ toNewStory: m.story }));
@@ -41,7 +41,7 @@ const id = "11111111-2222-4333-8444-555555555555";
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
-  m.pick.mockImplementation(async (_: string, ps: unknown[]) => ps[0]);
+  m.pick.mockImplementation(async (_: string, ps: unknown[]) => ps.slice(0, 3));
   m.write.mockResolvedValue(draft);
   m.verify.mockImplementation(async (ds: unknown[], ps: unknown[]) => [
     { draft: ds[0], page: ps[0] },
@@ -59,7 +59,7 @@ it("picks from articles only, writes, checks and saves one story with its receip
 });
 
 it("saves nothing when there is no pick, no copy, no proof or no photo", async () => {
-  m.pick.mockResolvedValueOnce(undefined);
+  m.pick.mockResolvedValueOnce([]);
   expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
   m.write.mockResolvedValueOnce({ ...draft, headline: "" });
   expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
@@ -75,4 +75,31 @@ it("never fails the job, and never saves after its time is up", async () => {
   expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
   expect(await writeFirstStory(artist, [article] as never, 0)).toBeUndefined();
   expect(m.save).not.toHaveBeenCalled();
+});
+
+it("tries three leads at once and saves only the first that passes", async () => {
+  const leads = [3, 4, 5].map(index => ({ ...article, index }));
+  m.write.mockImplementation(async (_: string, page: { index: number }) =>
+    page.index === 3 ? { ...draft, headline: "" } : { ...draft, citIndex: page.index },
+  );
+  const told = await writeFirstStory(artist, leads as never, 20000);
+  expect(m.write).toHaveBeenCalledTimes(3);
+  expect(m.save).toHaveBeenCalledTimes(1);
+  expect(told?.index).toBe(4);
+});
+
+it("logs why nothing was saved", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  m.verify.mockImplementationOnce(
+    async (ds: unknown[], _ps: unknown, reject: (d: unknown, r: string) => void) => {
+      reject(ds[0], "short_excerpt");
+      return [];
+    },
+  );
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(warn.mock.calls[0][1]).toEqual(["short_excerpt"]);
+  m.pick.mockResolvedValueOnce([]);
+  await writeFirstStory(artist, [article] as never, 20000);
+  expect(warn.mock.calls[1][1]).toBe("no_pick");
+  warn.mockRestore();
 });
