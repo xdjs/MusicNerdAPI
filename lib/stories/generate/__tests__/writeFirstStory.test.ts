@@ -54,8 +54,24 @@ it("picks from articles only, writes, checks and saves one story with its receip
   const told = await writeFirstStory(artist, [caption, article] as never, 20000);
   expect(m.pick.mock.calls[0][1]).toEqual([article]);
   expect(m.write.mock.calls[0][1]).toMatchObject({ index: 3, focus: "artist" });
-  expect(m.save).toHaveBeenCalledWith("a1", expect.objectContaining({ independent: true }), 0);
+  expect(m.save).toHaveBeenCalledWith(
+    "a1",
+    expect.objectContaining({ independent: true }),
+    0,
+    undefined,
+  );
   expect(told).toEqual([{ index: 3, id, key: `${origin.digest}:0:10` }]);
+});
+
+it("on a song's run, picks for the song and saves what it tells as the song's story", async () => {
+  await writeFirstStory(artist, [article] as never, 20000, ["Told before"], "Lullaby");
+  expect(m.pick.mock.calls[0].slice(3)).toEqual([["Told before"], "Lullaby"]);
+  // The writer's artist draft becomes the song's story before its photo and save.
+  expect(m.story.mock.calls[0][0]).toMatchObject({ kind: "track" });
+  expect(m.save).toHaveBeenCalledWith("a1", expect.anything(), 0, {
+    track: "Lullaby",
+    album: null,
+  });
 });
 
 it("saves nothing when there is no pick, no copy, no proof or no photo", async () => {

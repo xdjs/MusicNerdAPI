@@ -7,7 +7,7 @@ import { namesArtist } from "./namesArtist";
 import { ownSiteUrl } from "./ownSiteUrl";
 import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
-import type { StoryResearch } from "./types";
+import type { ArtistPassage, StoryResearch } from "./types";
 import { wikipediaSongPage } from "./wikipediaSongPage";
 import { searchExa } from "@/lib/exa/searchExa";
 import type { StoryTarget } from "@/lib/stories/types";
@@ -22,12 +22,14 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param artistId - The artist.
  * @param artistName - Their name.
  * @param target - The song, and its album when known.
+ * @param first - Tells the first stories during the selection; it returns the passages it saved.
  * @returns The selected passages; none when nothing names the song.
  */
 export async function researchSongStories(
   artistId: string,
   artistName: string,
   target: StoryTarget & { track: string },
+  first?: (passages: ArtistPassage[], timeoutMs: number, previous: string[]) => Promise<number[]>,
 ): Promise<StoryResearch> {
   const started = Date.now();
   // One source failing leaves the other. With neither readable the job fails and is tried
@@ -65,18 +67,19 @@ export async function researchSongStories(
     namesArtist(`${title}\n${text}`, target.track),
   );
   const budget = Math.max(1000, Math.min(20000, 29000 - (Date.now() - started)));
-  const leads = await selectArtistLeads(
-    artistName,
-    passages,
-    history.map(s => s.headline),
-    budget,
-    target.track,
-  );
+  const previous = history.map(s => s.headline);
+  // The first song stories are told and saved while the leads are chosen, as an artist's are.
+  const [leads, told] = await Promise.all([
+    selectArtistLeads(artistName, passages, previous, budget, target.track),
+    first ? first(passages, budget, previous).catch((): number[] => []) : ([] as number[]),
+  ]);
   return {
     artistName,
     lore: "",
     // A song's stories are about the song: a recommendation belongs to the artist's own run.
-    citations: leads.filter(lead => lead.focus === "artist").slice(0, SONG_STORY_LIMIT),
+    citations: leads
+      .filter(lead => lead.focus === "artist" && !told.includes(lead.index))
+      .slice(0, Math.max(0, SONG_STORY_LIMIT - told.length)),
     passageCount: passages.length,
     target,
   };

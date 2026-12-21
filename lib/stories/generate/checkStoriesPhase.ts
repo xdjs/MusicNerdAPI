@@ -67,10 +67,11 @@ async function checkAndSave(
     ? await reviewArtistBatch(
         state.research.artistName,
         verified,
-        // An artist's run also reads what their songs and albums already tell.
+        // What the artist's songs and albums already tell is told.
         [
           ...(await artistStoryHistory(artist.id)),
-          ...(level === "artist" ? await songStoriesTold(artist.id) : []),
+          // A song's run reads them too: its own first stories are saved before this check.
+          ...(await songStoriesTold(artist.id)),
         ],
         audit.reject,
       )

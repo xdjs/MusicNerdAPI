@@ -32,7 +32,7 @@ export async function gatherStoryResearch(
 ): Promise<StoryResearch> {
   if (!target.track && !target.album) return researchArtistStories(artistId, artistName, first);
   if (song && target.track)
-    return researchSongStories(artistId, artistName, { ...target, track: target.track });
+    return researchSongStories(artistId, artistName, { ...target, track: target.track }, first);
   const doc = await getArtistDoc(artistId);
   const lore = doc?.content ?? "";
   const citations = lore.trim() ? await fillFromVault(artistId, loreCitations(doc?.sources)) : [];

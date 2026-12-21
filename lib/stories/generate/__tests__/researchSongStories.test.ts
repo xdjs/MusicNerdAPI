@@ -128,3 +128,21 @@ it("tells the selector which song the leads are for, and never reads Music Nerd'
   ]);
   expect(m.choose.mock.calls[0][4]).toBe("Remind Me to Forget");
 });
+
+it("tells the first song stories while the leads are chosen, and never selects those passages again", async () => {
+  m.passages.mockReturnValue(
+    [1, 2, 3, 4, 5].map(i => passage(i, "About Remind Me to Forget " + i)),
+  );
+  m.choose.mockImplementation(async (_: string, ps: { index: number }[]) =>
+    ps.map(p => ({ ...p, focus: "artist" })),
+  );
+  const first = vi.fn(async (_ps: unknown[], _ms: number, _previous: string[]) => [1, 3]);
+  const found = await researchSongStories("a1", "Kygo", target, first);
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(first.mock.calls[0][2]).toEqual(["Kygo learned piano"]);
+  // Four stories at most for a song: two are told already, so two more are chosen.
+  expect(found.citations.map(c => c.index)).toEqual([2, 4]);
+  // A failure in the first stories is never the job's.
+  first.mockRejectedValue(new Error("no time"));
+  expect((await researchSongStories("a1", "Kygo", target, first)).citations).toHaveLength(4);
+});
