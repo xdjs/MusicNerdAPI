@@ -51,6 +51,8 @@ export async function postStoriesRequestHandler(
       : null;
     if (body.track && !track) return invalid("song must be a track by this artist with this title");
     // The album stays beside a song as context for the read; the song is what is asked about.
+    // An album asked about on its own is researched under the title as sent, exactly as
+    // `postArtistStoriesHandler` does: the API has no check for a record yet.
     const target = { track, album: body.album };
     const current = await readStoriesRequest(artistId, target);
     if (current.state !== "not_started")
