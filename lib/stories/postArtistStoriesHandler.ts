@@ -8,6 +8,7 @@ import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { songIsArtists } from "@/lib/stories/songIsArtists";
 import { songTitleBase } from "@/lib/stories/songTitleBase";
+import { songTitleSaid } from "@/lib/stories/songTitleSaid";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 import { trustedStoryCaller } from "@/lib/stories/trustedStoryCaller";
 
@@ -59,8 +60,8 @@ export async function postArtistStoriesHandler(
       // Research is paid: the song must be real, this artist's, and titled as the caller says.
       // One of our own servers has already confirmed that with Spotify (`trustedStoryCaller`),
       // so a song is still researched while this API's own Spotify access is rate limited.
-      const title = trustedStoryCaller(request, validated.userId)
-        ? songTitleBase(target.track) || null
+      const title = (await trustedStoryCaller(request))
+        ? songTitleSaid(target.track) && songTitleBase(target.track)
         : await songIsArtists(song, validated.artistId, target.track);
       if (!title)
         return NextResponse.json(

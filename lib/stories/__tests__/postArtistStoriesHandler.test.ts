@@ -9,7 +9,9 @@ const m = vi.hoisted(() => ({
   limit: vi.fn(),
   researched: vi.fn(),
   real: vi.fn(),
+  trusted: vi.fn(),
 }));
+vi.mock("@/lib/stories/trustedStoryCaller", () => ({ trustedStoryCaller: m.trusted }));
 vi.mock("@/lib/stories/songIsArtists", () => ({ songIsArtists: m.real }));
 vi.mock("@/lib/stories/songAlreadyResearched", () => ({ songAlreadyResearched: m.researched }));
 vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
@@ -174,12 +176,13 @@ describe("postArtistStoriesHandler", () => {
   });
 
   it("takes a song on trust from one of our own servers, without asking Spotify again", async () => {
-    vi.stubEnv("STORIES_TRUSTED_CALLERS", "someone-else, U1");
+    m.trusted.mockResolvedValue(true);
     m.researched.mockResolvedValue(false);
+    const song = "4iV5W9uYEdYUVa79Axb7Rh";
     const body = JSON.stringify({
       track: "Remind Me to Forget (feat. Miguel)",
       about: "song",
-      song: "4iV5W9uYEdYUVa79Axb7Rh",
+      song,
     });
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
     expect(m.real).not.toHaveBeenCalled();
@@ -189,20 +192,13 @@ describe("postArtistStoriesHandler", () => {
       [],
       true,
     );
-    // The same person signed in with a token is checked like anyone else.
+    // A title with nothing sayable in it can't be told apart from one already researched.
+    const blank = JSON.stringify({ track: "???", about: "song", song });
+    expect((await postArtistStoriesHandler(req(blank), ARTIST)).status).toBe(400);
+    // Anyone else is still checked with Spotify.
+    m.trusted.mockResolvedValue(false);
     m.real.mockResolvedValue(null);
-    const signedIn = new Request("https://api/x", {
-      method: "POST",
-      body,
-      headers: { Authorization: "Bearer token" },
-    });
-    expect((await postArtistStoriesHandler(signedIn, ARTIST)).status).toBe(400);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
     expect(m.real).toHaveBeenCalledTimes(1);
-    // Anyone else is still checked, and an unset list trusts nobody.
-    vi.stubEnv("STORIES_TRUSTED_CALLERS", "someone-else");
-    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
-    vi.stubEnv("STORIES_TRUSTED_CALLERS", "");
-    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
-    vi.unstubAllEnvs();
   });
 });
