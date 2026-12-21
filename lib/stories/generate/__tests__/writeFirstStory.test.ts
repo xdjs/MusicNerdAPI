@@ -137,3 +137,28 @@ it("logs why nothing was saved", async () => {
   expect(warn.mock.calls[1][1]).toBe("no_pick");
   warn.mockRestore();
 });
+
+it("saves one event once, and never one already told in other words", async () => {
+  const leads = [3, 4, 5].map(index => ({ ...article, index }));
+  const headlines: Record<number, string> = {
+    3: "A Jamaican man told Graham Gouldman he didn’t like cricket, then said he loved it",
+    4: "A Jamaican man told Graham Gouldman he loved cricket, not just liked it",
+    5: "Jonathan King said he dreamed of the band on the Hammersmith Odeon marquee",
+  };
+  m.write.mockImplementation(async (_: string, page: { index: number }) => ({
+    ...draft,
+    citIndex: page.index,
+    headline: headlines[page.index],
+  }));
+  m.story.mockImplementation(async (written: { headline: string }) => ({
+    kind: "artist",
+    headline: written.headline,
+    origin,
+  }));
+  const told = await writeFirstStory(artist, leads as never, 20000, [
+    "Jonathan King said he saw the band on a Hammersmith Odeon hoarding in a dream",
+  ]);
+  // The cricket story once; the dream is already told about the artist.
+  expect(m.save).toHaveBeenCalledTimes(1);
+  expect(told).toHaveLength(1);
+});

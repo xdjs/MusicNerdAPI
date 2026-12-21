@@ -1,6 +1,7 @@
 import type { ArtistRow } from "@/lib/artists/types";
 import { acceptDraft } from "./acceptDraft";
 import { pickFirstLeads } from "./pickFirstLeads";
+import { sameEvent } from "./sameEvent";
 import { saveFirstStory } from "./saveFirstStory";
 import { storyPassageKey } from "./storyPassageKey";
 import { storyPhotoOf } from "./storyPhotoOf";
@@ -57,6 +58,7 @@ export async function writeFirstStory(
     if (left() < 5000) return none("no_time_to_write");
     const artistPhoto = storyPhotoOf(artist, artist.id);
     const told: FirstStory[] = [];
+    const headlines = [...previous];
     let saving: Promise<unknown> = Promise.resolve();
     const tell = async (lead: ArtistPassage): Promise<void> => {
       const page = { ...lead, focus: "artist" as const };
@@ -74,6 +76,10 @@ export async function writeFirstStory(
       // One at a time: each save counts the stories this run has saved before it.
       const save = saving.then(async () => {
         if (left() <= 0) return false;
+        // These are written side by side: one event must not be saved twice, nor one already
+        // told be told again in other words.
+        if (headlines.some(headline => sameEvent(headline, story.headline)))
+          throw new Error("duplicate_event");
         const id = await saveFirstStory(
           artist.id,
           { ...story, independent: true },
@@ -81,6 +87,7 @@ export async function writeFirstStory(
           song ? { track: song, album: null } : undefined,
         );
         if (id) {
+          headlines.push(story.headline);
           told.push({ index: page.index, id, key: storyPassageKey(origin) });
           console.debug(`[writeFirstStory] saved ${told.length} after ${Date.now() - started}ms`);
         }
