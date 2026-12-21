@@ -25,6 +25,7 @@ export type FirstStory = { index: number; id: string; key: string };
  * @param passages - The run's passages, strongest first.
  * @param timeoutMs - The time the selection has; nothing is saved after it.
  * @param previous - Headlines already told, such as the stories of the artist's songs.
+ * @param song - On a song's run, its title: the picks are about it and are saved as its stories.
  * @returns What was saved, in the order it was saved.
  */
 export async function writeFirstStory(
@@ -32,6 +33,7 @@ export async function writeFirstStory(
   passages: ArtistPassage[],
   timeoutMs: number,
   previous: string[] = [],
+  song?: string,
 ): Promise<FirstStory[]> {
   const started = Date.now();
   const left = () => started + timeoutMs - Date.now();
@@ -44,7 +46,13 @@ export async function writeFirstStory(
     const articles = passages.filter(p => !p.origin.instagram);
     if (!name || !articles.length) return none("no_articles");
     if (left() < 8000) return none("no_time");
-    const leads = await pickFirstLeads(name, articles, Math.min(5000, left() - 6000), previous);
+    const leads = await pickFirstLeads(
+      name,
+      articles,
+      Math.min(5000, left() - 6000),
+      previous,
+      song,
+    );
     if (!leads.length) return none("no_pick");
     if (left() < 5000) return none("no_time_to_write");
     const artistPhoto = storyPhotoOf(artist, artist.id);
@@ -54,8 +62,10 @@ export async function writeFirstStory(
       const page = { ...lead, focus: "artist" as const };
       const written = await writeArtistPassage(name, page, Math.min(9000, left() - 3000));
       let why = "unsupported";
-      const draft = acceptDraft(written, [page], name, (_, reason) => (why = reason));
-      if (!draft) throw new Error(why);
+      const kept = acceptDraft(written, [page], name, (_, reason) => (why = reason));
+      if (!kept) throw new Error(why);
+      // On a song's run the passage is about the song: what is told from it is the song's story.
+      const draft = song && kept.kind === "artist" ? { ...kept, kind: "track" as const } : kept;
       const [checked] = await verifyStoryDrafts([draft], [page], (_, reason) => (why = reason));
       if (!checked) throw new Error(why);
       const story = await toNewStory(draft, checked.page, artist, artistPhoto);
@@ -64,7 +74,12 @@ export async function writeFirstStory(
       // One at a time: each save counts the stories this run has saved before it.
       const save = saving.then(async () => {
         if (left() <= 0) return false;
-        const id = await saveFirstStory(artist.id, { ...story, independent: true }, told.length);
+        const id = await saveFirstStory(
+          artist.id,
+          { ...story, independent: true },
+          told.length,
+          song ? { track: song, album: null } : undefined,
+        );
         if (id) {
           told.push({ index: page.index, id, key: storyPassageKey(origin) });
           console.debug(`[writeFirstStory] saved ${told.length} after ${Date.now() - started}ms`);
