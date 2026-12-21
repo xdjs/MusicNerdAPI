@@ -1,44 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { NextResponse } from "next/server";
 
-const m = vi.hoisted(() => ({
-  validate: vi.fn(),
-  artist: vi.fn(),
-  queue: vi.fn(),
-  credits: vi.fn(),
-  limit: vi.fn(),
-  researched: vi.fn(),
-  real: vi.fn(),
-  recording: vi.fn(),
-  recordingCredits: vi.fn(),
-}));
-vi.mock("@/lib/stories/recordingIsArtists", () => ({ recordingIsArtists: m.recording }));
-vi.mock("@/lib/stories/recordingCreditsOf", () => ({ recordingCreditsOf: m.recordingCredits }));
-vi.mock("@/lib/stories/songIsArtists", () => ({ songIsArtists: m.real }));
-vi.mock("@/lib/stories/songAlreadyResearched", () => ({ songAlreadyResearched: m.researched }));
-vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
-  storyResearchLimitReached: m.limit,
-}));
-vi.mock("@/lib/stories/songCreditsOf", () => ({ songCreditsOf: m.credits }));
-vi.mock("@/lib/auth/validateSignedInArtistRequest", () => ({
-  validateSignedInArtistRequest: m.validate,
-}));
-vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
-vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.queue }));
+import { ARTIST, NONE, VIEW, m, req } from "./postArtistStoriesMocks";
+
 const { postArtistStoriesHandler } = await import("@/lib/stories/postArtistStoriesHandler");
-
-const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
-const req = (body?: string) => new Request("https://api/x", { method: "POST", body });
-const NONE = { track: null, album: null };
-
-beforeEach(() => {
-  Object.values(m).forEach(f => f.mockReset());
-  m.validate.mockResolvedValue({ artistId: ARTIST, userId: "u1" });
-  m.artist.mockResolvedValue({ id: ARTIST });
-  m.queue.mockResolvedValue({ jobId: "j1", alreadyRunning: false });
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.spyOn(console, "info").mockImplementation(() => {});
-});
 
 describe("postArtistStoriesHandler", () => {
   it("returns the validation error without queueing", async () => {
@@ -54,7 +19,7 @@ describe("postArtistStoriesHandler", () => {
   it("queues a job and returns 202 with CORS", async () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
-    expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
+    expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, ...VIEW });
     expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, [], false);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
@@ -73,7 +38,7 @@ describe("postArtistStoriesHandler", () => {
     m.queue.mockResolvedValueOnce({ jobId: "j0", alreadyRunning: true });
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
-    expect((await res.json()).alreadyRunning).toBe(true);
+    expect(await res.json()).not.toHaveProperty("alreadyRunning");
   });
 
   it("404s on an unknown artist (any signed-in user can ask)", async () => {
@@ -125,14 +90,11 @@ describe("postArtistStoriesHandler", () => {
     expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [], false);
   });
 
-  it("answers 429 and queues nothing once the day's research allowance is used", async () => {
+  it("answers 200 with the saved stories and queues nothing once the day's allowance is used", async () => {
     m.limit.mockResolvedValue(true);
     const res = await postArtistStoriesHandler(req(), ARTIST);
-    expect(res.status).toBe(429);
-    expect(await res.json()).toEqual({
-      status: "error",
-      error: "Story research has reached today's limit",
-    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, ...VIEW });
     expect(m.queue).not.toHaveBeenCalled();
     expect(m.credits).not.toHaveBeenCalled();
   });
@@ -163,9 +125,9 @@ describe("postArtistStoriesHandler", () => {
       true,
     );
     m.queue.mockClear();
-    // Already researched: 409. A made-up title or someone else's song: 400. Neither queues.
+    // Already researched: 200 with the stories. A made-up title or someone else's song: 400.
     m.researched.mockResolvedValue(true);
-    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(409);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(200);
     m.real.mockResolvedValue(null);
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
     // Without the Spotify track there is nothing to check the title against.

@@ -9,6 +9,8 @@ import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { recordingCreditsOf } from "@/lib/stories/recordingCreditsOf";
 import { recordingIsArtists } from "@/lib/stories/recordingIsArtists";
 import { songIsArtists } from "@/lib/stories/songIsArtists";
+import { storiesFinishedRecently } from "@/lib/stories/storiesFinishedRecently";
+import { storiesResponse } from "@/lib/stories/storiesResponse";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
 /**
@@ -18,10 +20,13 @@ import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReach
  * album's stories instead of the artist's. An optional `song` is the Spotify track being
  * played: the API reads who else is credited on it (`songCreditsOf`), so a new story that
  * names one of them is linked to both. Who shares a song is never taken from the caller.
+ * Every answer carries the saved stories for the caller's title, so a client polls this one
+ * call until `generating` is false (xdjs/MusicNerdWeb#1786).
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 409 / 429 / 500.
+ * @returns The same body as `GET` (202 while researching, 200 when none starts),
+ *   or 400 / 401 / 404 / 500.
  */
 export async function postArtistStoriesHandler(
   request: Request,
@@ -46,14 +51,9 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    // The day's research allowance, across every caller. A player never asks while a job
-    // is already running for the artist, so this only ever refuses a new run.
-    if (await storyResearchLimitReached())
-      return NextResponse.json(
-        { status: "error", error: "Story research has reached today's limit" },
-        { status: 429, headers },
-      );
     const { song, isrc, aboutSong, ...target } = body;
+    // The day's research allowance, across every caller: used up, the saved stories still answer.
+    if (await storyResearchLimitReached()) return storiesResponse(validated.artistId, target);
     let about = target;
     if (aboutSong && target.track && (song || isrc)) {
       // Research is paid: the song must be real, this artist's, and titled as the caller says.
@@ -72,11 +72,10 @@ export async function postArtistStoriesHandler(
       about = { track: title, album: null };
       // A song is researched once: one with nothing written about it is not searched again.
       if (await songAlreadyResearched(validated.artistId, title))
-        return NextResponse.json(
-          { status: "error", error: "This song has already been researched" },
-          { status: 409, headers },
-        );
+        return storiesResponse(validated.artistId, target);
     }
+    if (await storiesFinishedRecently(validated.artistId, about))
+      return storiesResponse(validated.artistId, target);
     // A song job is about the song alone; an artist job may carry the song's other artists.
     let credited: string[] = [];
     if (!aboutSong && isrc) credited = await recordingCreditsOf(isrc);
@@ -85,7 +84,7 @@ export async function postArtistStoriesHandler(
     const credits = credited.includes(validated.artistId) ? credited : [];
     const job = await queueStoriesGenerate(validated.artistId, about, credits, aboutSong);
     console.info("[stories] generate", { ...validated, ...job });
-    return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
+    return storiesResponse(validated.artistId, target, true);
   } catch (e) {
     console.error("[stories] generate error:", e);
     return NextResponse.json(
