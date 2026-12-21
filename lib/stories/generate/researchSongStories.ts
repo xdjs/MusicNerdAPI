@@ -1,5 +1,7 @@
 import { artistStoryHistory } from "./artistStoryHistory";
+import { artistInstagramSources } from "./artistInstagramSources";
 import { artistPassages } from "./artistPassages";
+import { artistStorySources } from "./artistStorySources";
 import { SONG_STORY_LIMIT } from "./const";
 import { namesArtist } from "./namesArtist";
 import { publicStoryDocuments } from "./publicStoryDocuments";
@@ -11,8 +13,8 @@ import type { StoryTarget } from "@/lib/stories/types";
 
 /**
  * Research about one song, for the stories shown first while it plays (Pete, 2026-12-21).
- * Wikipedia's article on the song when there is one, and one search for pages that name
- * it. Only passages that name the song are kept, so nothing here is a general story about
+ * Wikipedia's article on the song when there is one, one search for pages that name it,
+ * and the artist's own saved sources and post captions (Pete, 2026-12-21). Only passages that name the song are kept, so nothing here is a general story about
  * the artist, and what is already told about the artist is not told again. The leads go
  * through the same writer, source check and editor as an artist's stories.
  *
@@ -41,9 +43,16 @@ export async function researchSongStories(
   const article = wiki.status === "fulfilled" ? wiki.value : [];
   if (search.status === "rejected" && !article.length) throw search.reason;
   const pages = search.status === "fulfilled" ? search.value : [];
+  // What the artist has said themselves comes along: their saved sources and the captions
+  // of their own posts. For most songs nothing else is written.
+  const own = [
+    ...(await artistStorySources(artistId)),
+    ...(await artistInstagramSources(artistId)),
+  ];
+  const found = [...article, ...pages.filter(page => !article.some(a => a.url === page.url))];
   const documents = await publicStoryDocuments(artistId, [
-    ...article,
-    ...pages.filter(page => !article.some(a => a.url === page.url)),
+    ...found,
+    ...own.filter(source => !found.some(page => page.url === source.url)),
   ]);
   const history = await artistStoryHistory(artistId);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
