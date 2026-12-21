@@ -9,33 +9,34 @@ import type { ArtistPassage } from "./types";
 import { verifyStoryDrafts } from "./verifyStoryDrafts";
 import { writeArtistPassage } from "./writeArtistPassage";
 
-/** The saved first story: its passage, its row and the receipt for the job's `storyEvidence`. */
+/** A saved first story: its passage, its row and the receipt for the job's `storyEvidence`. */
 export type FirstStory = { index: number; id: string; key: string };
 
 /**
- * One story, start to finish, while the full selection is still choosing leads: a quick pick of
- * up to three leads, each through the same writer, the same source check and photo rule, and
- * the first to pass is saved at once. Three, because the writer abstains from some passages and
- * the check rejects some drafts. For an artist with no stories, so there is nothing for it to
- * repeat. Captions wait for the full run: a caption story is shown only once its job has
- * finished. A failure here is never the job's; why nothing was saved goes to the log.
+ * The first stories, start to finish, while the full selection is still choosing leads: a quick
+ * pick of up to three leads, each a different event, each through the same writer, the same
+ * source check and photo rule. Each one that passes is saved at once, so the work on all three
+ * is kept. Three, because the writer abstains from some passages and the check rejects some
+ * drafts. For an artist with no stories, so there is nothing for them to repeat. Captions wait
+ * for the full run: a caption story is shown only once its job has finished. A failure here is
+ * never the job's; why nothing was saved goes to the log.
  *
  * @param artist - The artist.
  * @param passages - The run's passages, strongest first.
  * @param timeoutMs - The time the selection has; nothing is saved after it.
- * @returns What was saved, or undefined.
+ * @returns What was saved, in the order it was saved.
  */
 export async function writeFirstStory(
   artist: ArtistRow,
   passages: ArtistPassage[],
   timeoutMs: number,
-): Promise<FirstStory | undefined> {
+): Promise<FirstStory[]> {
   const started = Date.now();
   const left = () => started + timeoutMs - Date.now();
   const name = artist.name?.trim() ?? "";
   const none = (why: unknown) => {
     console.warn(`[writeFirstStory] none after ${Date.now() - started}ms:`, why);
-    return undefined;
+    return [];
   };
   try {
     const articles = passages.filter(p => !p.origin.instagram);
@@ -45,8 +46,9 @@ export async function writeFirstStory(
     if (!leads.length) return none("no_pick");
     if (left() < 5000) return none("no_time_to_write");
     const artistPhoto = storyPhotoOf(artist, artist.id);
-    let saved: Promise<FirstStory | undefined> = Promise.resolve(undefined);
-    const tell = async (lead: ArtistPassage): Promise<FirstStory> => {
+    const told: FirstStory[] = [];
+    let saving: Promise<unknown> = Promise.resolve();
+    const tell = async (lead: ArtistPassage): Promise<void> => {
       const page = { ...lead, focus: "artist" as const };
       const written = await writeArtistPassage(name, page, Math.min(9000, left() - 3000));
       let why = "unsupported";
@@ -57,20 +59,32 @@ export async function writeFirstStory(
       const story = await toNewStory(draft, checked.page, artist, artistPhoto);
       const origin = story?.origin;
       if (!story || !origin) throw new Error("missing_image");
-      // One at a time, so two leads that pass together cannot both be the first story.
-      saved = saved.then(async first => {
-        if (first || left() <= 0) return first;
-        const id = await saveFirstStory(artist.id, { ...story, independent: true });
-        return id ? { index: page.index, id, key: storyPassageKey(origin) } : undefined;
+      // One at a time: each save counts the stories this run has saved before it.
+      const save = saving.then(async () => {
+        if (left() <= 0) return false;
+        const id = await saveFirstStory(artist.id, { ...story, independent: true }, told.length);
+        if (id) {
+          told.push({ index: page.index, id, key: storyPassageKey(origin) });
+          console.debug(`[writeFirstStory] saved ${told.length} after ${Date.now() - started}ms`);
+        }
+        return !!id;
       });
-      const told = await saved;
-      if (told?.index !== page.index) throw new Error(told ? "not_first" : "not_saved");
-      return told;
+      saving = save.catch(() => undefined);
+      if (!(await save)) throw new Error("not_saved");
     };
-    const told = await Promise.any(leads.map(tell));
-    console.debug(`[writeFirstStory] saved after ${Date.now() - started}ms`);
-    return told;
+    // Whatever is still unsettled when the selection's time is up is left behind.
+    const settled = Promise.allSettled(leads.map(tell));
+    const results = await Promise.race([
+      settled,
+      new Promise<undefined>(done => setTimeout(done, Math.max(0, left()))),
+    ]);
+    if (told.length) return [...told];
+    return none(
+      results
+        ? results.map(r => (r.status === "rejected" ? (r.reason?.message ?? String(r.reason)) : ""))
+        : "no_time_to_finish",
+    );
   } catch (e) {
-    return none(e instanceof AggregateError ? e.errors.map(x => x?.message ?? String(x)) : e);
+    return none(e);
   }
 }

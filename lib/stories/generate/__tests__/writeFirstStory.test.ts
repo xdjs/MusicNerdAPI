@@ -54,38 +54,56 @@ it("picks from articles only, writes, checks and saves one story with its receip
   const told = await writeFirstStory(artist, [caption, article] as never, 20000);
   expect(m.pick.mock.calls[0][1]).toEqual([article]);
   expect(m.write.mock.calls[0][1]).toMatchObject({ index: 3, focus: "artist" });
-  expect(m.save).toHaveBeenCalledWith("a1", expect.objectContaining({ independent: true }));
-  expect(told).toEqual({ index: 3, id, key: `${origin.digest}:0:10` });
+  expect(m.save).toHaveBeenCalledWith("a1", expect.objectContaining({ independent: true }), 0);
+  expect(told).toEqual([{ index: 3, id, key: `${origin.digest}:0:10` }]);
 });
 
 it("saves nothing when there is no pick, no copy, no proof or no photo", async () => {
   m.pick.mockResolvedValueOnce([]);
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
   m.write.mockResolvedValueOnce({ ...draft, headline: "" });
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
   m.verify.mockResolvedValueOnce([]);
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
   m.story.mockResolvedValueOnce(null);
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
   expect(m.save).not.toHaveBeenCalled();
 });
 
 it("never fails the job, and never saves after its time is up", async () => {
   m.write.mockRejectedValueOnce(new Error("model down"));
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
-  expect(await writeFirstStory(artist, [article] as never, 0)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
+  expect(await writeFirstStory(artist, [article] as never, 0)).toEqual([]);
   expect(m.save).not.toHaveBeenCalled();
 });
 
-it("tries three leads at once and saves only the first that passes", async () => {
+it("tries three leads at once and saves every one that passes, counting those before it", async () => {
   const leads = [3, 4, 5].map(index => ({ ...article, index }));
   m.write.mockImplementation(async (_: string, page: { index: number }) =>
     page.index === 3 ? { ...draft, headline: "" } : { ...draft, citIndex: page.index },
   );
   const told = await writeFirstStory(artist, leads as never, 20000);
   expect(m.write).toHaveBeenCalledTimes(3);
-  expect(m.save).toHaveBeenCalledTimes(1);
-  expect(told?.index).toBe(4);
+  expect(m.save.mock.calls.map(call => call[2])).toEqual([0, 1]);
+  expect(told.map(story => story.index)).toEqual([4, 5]);
+});
+
+it("stops counting a story another run saved first, and leaves slow leads behind", async () => {
+  const leads = [3, 4, 5].map(index => ({ ...article, index }));
+  const each = (_: string, page: { index: number }) => ({ ...draft, citIndex: page.index });
+  m.write.mockImplementation(async (name: string, page: { index: number }) => each(name, page));
+  m.save.mockResolvedValueOnce(null).mockResolvedValue(id);
+  expect((await writeFirstStory(artist, leads as never, 20000)).length).toBe(2);
+  expect(m.save.mock.calls.map(call => call[2])).toEqual([0, 0, 1]);
+  m.save.mockReset().mockResolvedValue(id);
+  m.write.mockImplementation((name: string, page: { index: number }) =>
+    page.index === 3 ? Promise.resolve(each(name, page)) : new Promise(() => undefined),
+  );
+  vi.useFakeTimers();
+  const run = writeFirstStory(artist, leads as never, 9000);
+  await vi.advanceTimersByTimeAsync(9000);
+  expect((await run).map(story => story.index)).toEqual([3]);
+  vi.useRealTimers();
 });
 
 it("logs why nothing was saved", async () => {
@@ -96,7 +114,7 @@ it("logs why nothing was saved", async () => {
       return [];
     },
   );
-  expect(await writeFirstStory(artist, [article] as never, 20000)).toBeUndefined();
+  expect(await writeFirstStory(artist, [article] as never, 20000)).toEqual([]);
   expect(warn.mock.calls[0][1]).toEqual(["short_excerpt"]);
   m.pick.mockResolvedValueOnce([]);
   await writeFirstStory(artist, [article] as never, 20000);

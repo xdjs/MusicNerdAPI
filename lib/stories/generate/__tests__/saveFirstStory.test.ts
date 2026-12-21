@@ -26,7 +26,7 @@ it("adds one story only while the artist has none, and leaves the job running", 
   expect(execute).toHaveBeenCalledTimes(1);
   const { text, params } = renderSql(execute.mock.calls[0][0] as SQL);
   expect(text).toMatch(/^insert into stories/);
-  expect(text).toMatch(/not exists \(\s*select 1 from stories told/);
+  expect(text).toMatch(/::int = \(\s*select count\(\*\) from stories told/);
   expect(text).not.toMatch(/artist_research_jobs|delete/i);
   expect(params).toEqual(expect.arrayContaining(["a1", "artist", "H", "https://a.example/1"]));
 });

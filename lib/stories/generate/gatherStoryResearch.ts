@@ -18,14 +18,14 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param artistId - The artist.
  * @param artistName - Their name.
  * @param target - The track and album, if the stories are about one.
- * @param first - Tells an artist's first story during the selection; see `researchArtistStories`.
+ * @param first - Tells an artist's first stories during the selection; see `researchArtistStories`.
  * @returns The Lore, the numbered citations and the target.
  */
 export async function gatherStoryResearch(
   artistId: string,
   artistName: string,
   target: StoryTarget = { track: null, album: null },
-  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number | undefined>,
+  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number[]>,
 ): Promise<StoryResearch> {
   if (!target.track && !target.album) return researchArtistStories(artistId, artistName, first);
   const doc = await getArtistDoc(artistId);

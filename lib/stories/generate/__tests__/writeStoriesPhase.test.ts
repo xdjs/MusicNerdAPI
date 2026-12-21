@@ -61,13 +61,16 @@ it("passes the scheduler deadline to the writers after the search", async () => 
 });
 
 it("keeps the first story's receipt with the job and reports its passage as told", async () => {
-  m.first.mockResolvedValue({ index: 4, id: "s1", key: "d:0:9" });
+  m.first.mockResolvedValue([
+    { index: 4, id: "s1", key: "d:0:9" },
+    { index: 6, id: "s2", key: "e:0:9" },
+  ]);
   m.gather.mockImplementation(async (_a, _n, _t, first) => {
-    expect(await first([{ index: 4 }], 9000)).toBe(4);
+    expect(await first([{ index: 4 }], 9000)).toEqual([4, 6]);
     return research;
   });
   const out = await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
   expect(m.first).toHaveBeenCalledWith(artist, [{ index: 4 }], 9000);
-  expect(m.save.mock.calls[0][2].state.storyEvidence).toEqual({ s1: "d:0:9" });
-  expect(out.progress).toMatch(/first story/i);
+  expect(m.save.mock.calls[0][2].state.storyEvidence).toEqual({ s1: "d:0:9", s2: "e:0:9" });
+  expect(out.progress).toMatch(/Saved 2 first/);
 });

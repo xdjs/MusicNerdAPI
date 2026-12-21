@@ -13,7 +13,8 @@ import { writeStoryDrafts } from "@/lib/stories/generate/writeStoryDrafts";
  * Slice one: gather the research and write the drafts, then hand the job back for the checks.
  * Saved before checking so a slow source check never costs a second writer call. A job queued
  * for a track or album researches it, and the research carries it to the save. An artist with
- * no stories gets one told and saved while the leads are chosen; its receipt stays with the job.
+ * no stories gets up to three told and saved while the leads are chosen; their receipts stay
+ * with the job.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -26,17 +27,16 @@ export async function writeStoriesPhase(
   deadline?: number,
 ): Promise<SliceOutcome> {
   const name = artist.name?.trim() ?? "";
-  let first: FirstStory | undefined;
+  let told: FirstStory[] = [];
   const research = await gatherStoryResearch(
     artist.id,
     name,
     jobTargetOf(job.state),
     async (passages, timeoutMs) => {
-      first = await writeFirstStory(artist, passages, timeoutMs);
-      return first?.index;
+      told = await writeFirstStory(artist, passages, timeoutMs);
+      return told.map(story => story.index);
     },
   );
-  const told = first as FirstStory | undefined;
   const written = await writeStoryDrafts(research, deadline);
   const audit = storyDiagnostics(written);
   if (!written.length)
@@ -54,11 +54,13 @@ export async function writeStoriesPhase(
     research,
     drafts,
     storyDiagnostics: audit.report,
-    ...(told ? { storyEvidence: { [told.id]: told.key } } : {}),
+    ...(told.length
+      ? { storyEvidence: Object.fromEntries(told.map(story => [story.id, story.key])) }
+      : {}),
   };
   await saveJobProgress(job.id, 1, { state });
   return {
     done: false,
-    progress: `${told ? "Saved a first story. " : ""}Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,
+    progress: `${told.length ? `Saved ${told.length} first. ` : ""}Kept ${drafts.length} of ${written.length} drafts from ${research.citations.length} sources; checking`,
   };
 }
