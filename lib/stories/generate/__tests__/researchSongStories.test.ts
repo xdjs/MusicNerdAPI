@@ -7,7 +7,11 @@ const m = vi.hoisted(() => ({
   history: vi.fn(),
   passages: vi.fn(),
   choose: vi.fn(),
+  sources: vi.fn(),
+  captions: vi.fn(),
 }));
+vi.mock("../artistStorySources", () => ({ artistStorySources: m.sources }));
+vi.mock("../artistInstagramSources", () => ({ artistInstagramSources: m.captions }));
 vi.mock("../wikipediaSongPage", () => ({ wikipediaSongPage: m.wiki }));
 vi.mock("@/lib/exa/searchExa", () => ({ searchExa: m.search }));
 vi.mock("../publicStoryDocuments", () => ({ publicStoryDocuments: m.docs }));
@@ -33,6 +37,8 @@ beforeEach(() => {
   m.history.mockResolvedValue([{ headline: "Kygo learned piano", text: "T", proof: "p1" }]);
   m.passages.mockReturnValue([]);
   m.choose.mockResolvedValue([]);
+  m.sources.mockResolvedValue([]);
+  m.captions.mockResolvedValue([]);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
@@ -85,4 +91,26 @@ it("carries on with one source down, and fails so it is retried when neither can
   await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
   m.wiki.mockResolvedValue([]);
   await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
+});
+
+it("reads the artist's own saved sources and post captions too, each page once", async () => {
+  const caption = {
+    url: "https://www.instagram.com/p/abc/",
+    title: "@kygo on Instagram",
+    text: "c",
+  };
+  m.captions.mockResolvedValue([caption]);
+  m.sources.mockResolvedValue([
+    { ...article, url: "https://example.org/kygo" },
+    { ...article, url: "https://kygo.example/about" },
+  ]);
+  await researchSongStories("a1", "Kygo", target);
+  expect(m.sources).toHaveBeenCalledWith("a1");
+  expect(m.captions).toHaveBeenCalledWith("a1");
+  expect((m.docs.mock.calls[0][1] as { url: string }[]).map(d => d.url)).toEqual([
+    article.url,
+    "https://example.org/kygo",
+    "https://kygo.example/about",
+    caption.url,
+  ]);
 });
