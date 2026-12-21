@@ -59,16 +59,21 @@ describe("storyScopeOf (one stories table)", () => {
   it("reads a song under its decorated or undecorated title, and saves under the title given", () => {
     const scope = storyScopeOf("a1", { track: "Remind Me to Forget (feat. Miguel)", album: null });
     const read = renderSql(sql`select 1 from stories where ${scope.visible}`);
-    expect(read.text).toMatch(/track_key in \(\$2, \$3\)$/);
+    expect(read.text).toMatch(/track_key in \(\$2, \$3\) or [\s\S]* = \$4\)$/);
     expect(read.params.slice(1)).toEqual([
       "remind me to forget (feat. miguel)",
+      "remind me to forget",
+      // The title as a listener says it: what another service's spelling is matched on.
       "remind me to forget",
     ]);
     expect(renderSql(sql`select 1 from stories where ${scope.where}`).text).toMatch(
       /track_key = \$2$/,
     );
-    // An undecorated title reads exactly as it always did.
-    const plain = storyScopeOf("a1", { track: "Bilongo", album: null });
-    expect(renderSql(sql`${plain.visible}`).text).toBe(renderSql(sql`${plain.where}`).text);
+    // Another service's spelling of the same title reads the same stories; a save is exact.
+    const and = storyScopeOf("a1", { track: "Peaches and Cream", album: null });
+    expect(renderSql(sql`${and.visible}`).params.at(-1)).toBe("peaches and cream");
+    const amp = storyScopeOf("a1", { track: "Peaches & Cream (feat. P. Diddy)", album: null });
+    expect(renderSql(sql`${amp.visible}`).params.at(-1)).toBe("peaches and cream");
+    expect(renderSql(sql`${amp.where}`).params.at(-1)).toBe("peaches & cream (feat. p. diddy)");
   });
 });

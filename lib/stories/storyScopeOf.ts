@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
 import { storyLevelOf } from "@/lib/stories/storyLevelOf";
 import { songTitleBase } from "@/lib/stories/songTitleBase";
+import { songTitleSaid } from "@/lib/stories/songTitleSaid";
+import { songTitleSaidSql } from "@/lib/stories/songTitleSaidSql";
 import { titleKey } from "@/lib/stories/titleKey";
 import type { StoryLevel, StoryTarget } from "@/lib/stories/types";
 
@@ -30,6 +32,7 @@ export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope 
   const trackKey = target.track ? titleKey(target.track) : null;
   const albumKey = target.album ? titleKey(target.album) : null;
   const baseKey = target.track ? titleKey(songTitleBase(target.track)) : null;
+  const said = target.track ? songTitleSaid(target.track) : "";
   const artist = sql`artist_id = ${artistId}::uuid`;
   const where =
     level === "track"
@@ -45,10 +48,12 @@ export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope 
     visible:
       level === "artist"
         ? sql`(${artist} or ${linked}) and track_key is null and album_key is null`
-        : level === "track" && baseKey && baseKey !== trackKey
-          ? // A song's own stories are saved under its undecorated title (`songTitleBase`),
-            // so a service's "(feat. X)" or "- Single" spelling of it reads them too.
-            sql`${artist} and track_key in (${trackKey}, ${baseKey})`
+        : level === "track" && said
+          ? // A song's stories are saved under one service's spelling of its title. Another
+            // service's ("(feat. X)", "- Single", "and" for "&") reads them too: the stored
+            // title is compared as a listener would say it, as the song check compares it.
+            sql`${artist} and track_key is not null
+              and (track_key in (${trackKey}, ${baseKey}) or ${songTitleSaidSql("track_title")} = ${said})`
           : where,
     columns: sql.raw("artist_id, track_title, track_key, album_title, album_key"),
     values: sql`${artistId}::uuid, ${target.track}, ${trackKey}, ${target.album}, ${albumKey}`,

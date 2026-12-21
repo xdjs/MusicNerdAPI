@@ -57,7 +57,7 @@ describe("readArtistStories", () => {
     const view = await readArtistStories("a1", { track: "Bilongo", album: "Puerta del Sur" });
     expect(view).not.toHaveProperty("level");
     expect(renderSql(execute.mock.calls[1][0] as SQL).text).toMatch(
-      /from stories where .* and track_key = /,
+      /from stories where .* and track_key /,
     );
   });
 
@@ -70,7 +70,7 @@ describe("readArtistStories", () => {
     const view = await readArtistStories("a1", { track: "Obscure B-side", album: "Rare LP" });
     expect(view.stories).toHaveLength(1);
     const tables = execute.mock.calls.slice(1).map(([q]) => renderSql(q as SQL).text);
-    expect(tables[0]).toMatch(/from stories where .* and track_key = /);
+    expect(tables[0]).toMatch(/from stories where .* and track_key /);
     expect(tables[1]).toMatch(/from stories where .* and track_key is null and album_key = /);
     expect(tables[2]).toMatch(/from stories where .* and track_key is null and album_key is null /);
   });
