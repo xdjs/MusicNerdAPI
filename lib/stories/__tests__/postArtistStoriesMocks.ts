@@ -13,7 +13,9 @@ export const m = {
   recordingCredits: vi.fn(),
   recent: vi.fn(),
   read: vi.fn(),
+  owed: vi.fn(),
 };
+vi.mock("@/lib/stories/artistStoriesOwed", () => ({ artistStoriesOwed: m.owed }));
 vi.mock("@/lib/stories/recordingIsArtists", () => ({ recordingIsArtists: m.recording }));
 vi.mock("@/lib/stories/recordingCreditsOf", () => ({ recordingCreditsOf: m.recordingCredits }));
 vi.mock("@/lib/stories/songIsArtists", () => ({ songIsArtists: m.real }));

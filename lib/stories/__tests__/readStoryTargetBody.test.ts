@@ -11,6 +11,7 @@ describe("readStoryTargetBody", () => {
       song: null,
       isrc: null,
       aboutSong: false,
+      thenArtist: false,
     });
   });
 
@@ -21,6 +22,7 @@ describe("readStoryTargetBody", () => {
       song: null,
       isrc: null,
       aboutSong: false,
+      thenArtist: false,
     });
   });
 
@@ -32,6 +34,7 @@ describe("readStoryTargetBody", () => {
       song,
       isrc: null,
       aboutSong: false,
+      thenArtist: false,
     });
     expect(await readStoryTargetBody(req('{"song":"not a track id"}'))).toBeNull();
     expect(
@@ -43,12 +46,39 @@ describe("readStoryTargetBody", () => {
     const song = "4iV5W9uYEdYUVa79Axb7Rh";
     expect(
       await readStoryTargetBody(req(JSON.stringify({ track: "Bilongo", about: "song", song }))),
-    ).toEqual({ track: "Bilongo", album: null, song, isrc: null, aboutSong: true });
+    ).toEqual({
+      track: "Bilongo",
+      album: null,
+      song,
+      isrc: null,
+      aboutSong: true,
+      thenArtist: false,
+    });
     // A listener on another service has only the recording's code.
     const isrc = "NL8RL2622115";
     expect(
       await readStoryTargetBody(req(JSON.stringify({ track: "Bilongo", about: "song", isrc }))),
-    ).toEqual({ track: "Bilongo", album: null, song: null, isrc, aboutSong: true });
+    ).toEqual({
+      track: "Bilongo",
+      album: null,
+      song: null,
+      isrc,
+      aboutSong: true,
+      thenArtist: false,
+    });
+    // `then: "artist"` follows a song: the artist's stories once the song has nothing more.
+    expect(
+      await readStoryTargetBody(
+        req(JSON.stringify({ track: "Bilongo", about: "song", isrc, then: "artist" })),
+      ),
+    ).toMatchObject({ aboutSong: true, thenArtist: true });
+    expect(await readStoryTargetBody(req('{"then":"artist"}'))).toBeNull();
+    expect(await readStoryTargetBody(req('{"track":"Bilongo","then":"artist"}'))).toBeNull();
+    expect(
+      await readStoryTargetBody(
+        req(JSON.stringify({ track: "Bilongo", about: "song", isrc, then: "album" })),
+      ),
+    ).toBeNull();
     expect(await readStoryTargetBody(req('{"isrc":"not a code"}'))).toBeNull();
     expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"song"}'))).toBeNull();
     expect(await readStoryTargetBody(req(JSON.stringify({ about: "song", song })))).toBeNull();

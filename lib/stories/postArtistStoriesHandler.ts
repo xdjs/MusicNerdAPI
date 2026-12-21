@@ -4,11 +4,9 @@ import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtist
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
-import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
+import { songRequestTarget } from "@/lib/stories/songRequestTarget";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { recordingCreditsOf } from "@/lib/stories/recordingCreditsOf";
-import { recordingIsArtists } from "@/lib/stories/recordingIsArtists";
-import { songIsArtists } from "@/lib/stories/songIsArtists";
 import { storiesFinishedRecently } from "@/lib/stories/storiesFinishedRecently";
 import { storiesResponse } from "@/lib/stories/storiesResponse";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
@@ -51,38 +49,36 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    const { song, isrc, aboutSong, ...target } = body;
+    const { song, isrc, aboutSong, thenArtist, ...target } = body;
     // The day's research allowance, across every caller: used up, the saved stories still answer.
     if (await storyResearchLimitReached()) return storiesResponse(validated.artistId, target);
     let about = target;
+    // Whether the job to queue is the song's. `then: "artist"` turns it into the artist's.
+    let forSong = aboutSong;
     if (aboutSong && target.track && (song || isrc)) {
-      // Research is paid: the song must be real, this artist's, and titled as the caller says.
-      // The recording's own code is asked first: it needs no Spotify track, and Spotify's
-      // word stays as the second opinion.
-      const title =
-        (isrc ? await recordingIsArtists(isrc, validated.artistId, target.track) : null) ??
-        (song ? await songIsArtists(song, validated.artistId, target.track) : null);
-      if (!title)
+      const next = await songRequestTarget(validated.artistId, {
+        track: target.track,
+        song,
+        isrc,
+        thenArtist,
+      });
+      if (next === "unconfirmed")
         return NextResponse.json(
           { status: "error", error: "song must be a track by this artist with this title" },
           { status: 400, headers },
         );
-      // From here on the title is the service's own, never the caller's spelling, and no album
-      // the caller named rides along: a song's stories belong to the song alone.
-      about = { track: title, album: null };
-      // A song is researched once: one with nothing written about it is not searched again.
-      if (await songAlreadyResearched(validated.artistId, title))
-        return storiesResponse(validated.artistId, target);
+      if (next === "settled") return storiesResponse(validated.artistId, target);
+      ({ about, forSong } = next);
     }
-    if (await storiesFinishedRecently(validated.artistId, about))
+    if (!forSong && (await storiesFinishedRecently(validated.artistId, about)))
       return storiesResponse(validated.artistId, target);
     // A song job is about the song alone; an artist job may carry the song's other artists.
     let credited: string[] = [];
-    if (!aboutSong && isrc) credited = await recordingCreditsOf(isrc);
-    if (!aboutSong && song && !credited.length) credited = await songCreditsOf(song);
+    if (!forSong && isrc) credited = await recordingCreditsOf(isrc);
+    if (!forSong && song && !credited.length) credited = await songCreditsOf(song);
     // Only a song this artist is on can add its other artists to their job.
     const credits = credited.includes(validated.artistId) ? credited : [];
-    const job = await queueStoriesGenerate(validated.artistId, about, credits, aboutSong);
+    const job = await queueStoriesGenerate(validated.artistId, about, credits, forSong);
     console.info("[stories] generate", { ...validated, ...job });
     return storiesResponse(validated.artistId, target, true);
   } catch (e) {
