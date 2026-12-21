@@ -31,8 +31,8 @@ export async function readStoryTargetBody(
     const parsed = bodySchema.safeParse(JSON.parse(text));
     if (!parsed.success) return null;
     const { about, song, ...target } = parsed.data;
-    // "song" means nothing without the song it is about.
-    if (about && !target.track) return null;
+    // "song" needs the song it is about: its title, and its Spotify track to check that against.
+    if (about && (!target.track || !song)) return null;
     return { ...target, song: song ?? null, aboutSong: !!about };
   } catch {
     return null;

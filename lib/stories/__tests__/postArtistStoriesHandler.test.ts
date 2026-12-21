@@ -8,7 +8,9 @@ const m = vi.hoisted(() => ({
   credits: vi.fn(),
   limit: vi.fn(),
   researched: vi.fn(),
+  real: vi.fn(),
 }));
+vi.mock("@/lib/stories/songIsArtists", () => ({ songIsArtists: m.real }));
 vi.mock("@/lib/stories/songAlreadyResearched", () => ({ songAlreadyResearched: m.researched }));
 vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
   storyResearchLimitReached: m.limit,
@@ -131,11 +133,14 @@ describe("postArtistStoriesHandler", () => {
     expect(m.credits).not.toHaveBeenCalled();
   });
 
-  it("queues a song job once: a song already researched answers 409 and queues nothing", async () => {
-    const body = JSON.stringify({ track: "Remind Me to Forget", about: "song" });
+  it("researches a song once, and only a real song by this artist with the title given", async () => {
+    const song = "4iV5W9uYEdYUVa79Axb7Rh";
+    const body = JSON.stringify({ track: "Remind Me to Forget", about: "song", song });
+    m.real.mockResolvedValue(true);
     m.researched.mockResolvedValue(false);
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
-    expect(m.researched).toHaveBeenCalledWith(ARTIST, "Remind Me to Forget");
+    expect(m.real).toHaveBeenCalledWith(song, ARTIST, "Remind Me to Forget");
+    expect(m.credits).not.toHaveBeenCalled();
     expect(m.queue).toHaveBeenLastCalledWith(
       ARTIST,
       { track: "Remind Me to Forget", album: null },
@@ -143,13 +148,17 @@ describe("postArtistStoriesHandler", () => {
       true,
     );
     m.queue.mockClear();
+    // Already researched: 409. A made-up title or someone else's song: 400. Neither queues.
     m.researched.mockResolvedValue(true);
-    const again = await postArtistStoriesHandler(req(body), ARTIST);
-    expect(again.status).toBe(409);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(409);
+    m.real.mockResolvedValue(false);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
+    // Without the Spotify track there is nothing to check the title against.
+    const bare = req('{"track":"Remind Me to Forget","about":"song"}');
+    expect((await postArtistStoriesHandler(bare, ARTIST)).status).toBe(400);
     expect(m.queue).not.toHaveBeenCalled();
     // A plain track request is the three-story packet, as before, and is never refused.
-    expect(
-      (await postArtistStoriesHandler(req('{"track":"Remind Me to Forget"}'), ARTIST)).status,
-    ).toBe(202);
+    const plain = req('{"track":"Remind Me to Forget"}');
+    expect((await postArtistStoriesHandler(plain, ARTIST)).status).toBe(202);
   });
 });

@@ -36,14 +36,13 @@ describe("readStoryTargetBody", () => {
     ).toBeNull();
   });
 
-  it("reads a request for stories about a song, which needs the song", async () => {
-    expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"song"}'))).toEqual({
-      track: "Bilongo",
-      album: null,
-      song: null,
-      aboutSong: true,
-    });
-    expect(await readStoryTargetBody(req('{"about":"song"}'))).toBeNull();
+  it("reads a request for stories about a song, which needs its title and its Spotify track", async () => {
+    const song = "4iV5W9uYEdYUVa79Axb7Rh";
+    expect(
+      await readStoryTargetBody(req(JSON.stringify({ track: "Bilongo", about: "song", song }))),
+    ).toEqual({ track: "Bilongo", album: null, song, aboutSong: true });
+    expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"song"}'))).toBeNull();
+    expect(await readStoryTargetBody(req(JSON.stringify({ about: "song", song })))).toBeNull();
     expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"album"}'))).toBeNull();
   });
 

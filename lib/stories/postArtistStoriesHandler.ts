@@ -6,6 +6,7 @@ import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
+import { songIsArtists } from "@/lib/stories/songIsArtists";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
 /**
@@ -51,17 +52,22 @@ export async function postArtistStoriesHandler(
         { status: 429, headers },
       );
     const { song, aboutSong, ...target } = body;
-    // A song is researched once: one with nothing written about it is not searched again.
-    if (
-      aboutSong &&
-      target.track &&
-      (await songAlreadyResearched(validated.artistId, target.track))
-    )
-      return NextResponse.json(
-        { status: "error", error: "This song has already been researched" },
-        { status: 409, headers },
-      );
-    const credited = song ? await songCreditsOf(song) : [];
+    if (aboutSong && target.track && song) {
+      // Research is paid: the song must be real, this artist's, and titled as the caller says.
+      if (!(await songIsArtists(song, validated.artistId, target.track)))
+        return NextResponse.json(
+          { status: "error", error: "song must be a track by this artist with this title" },
+          { status: 400, headers },
+        );
+      // A song is researched once: one with nothing written about it is not searched again.
+      if (await songAlreadyResearched(validated.artistId, target.track))
+        return NextResponse.json(
+          { status: "error", error: "This song has already been researched" },
+          { status: 409, headers },
+        );
+    }
+    // A song job is about the song alone; an artist job may carry the song's other artists.
+    const credited = song && !aboutSong ? await songCreditsOf(song) : [];
     // Only a song this artist is on can add its other artists to their job.
     const credits = credited.includes(validated.artistId) ? credited : [];
     const job = await queueStoriesGenerate(validated.artistId, target, credits, aboutSong);
