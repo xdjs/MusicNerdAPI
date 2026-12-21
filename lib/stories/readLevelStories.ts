@@ -28,11 +28,11 @@ export async function readLevelStories(
   const scope = storyScopeOf(artistId, target);
   const match =
     context && target.track && target.album
-      ? sql`${scope.where} and (album_key is null or album_key = ${titleKey(target.album)})`
-      : scope.where;
+      ? sql`${scope.visible} and (album_key is null or album_key = ${titleKey(target.album)})`
+      : scope.visible;
   const where = context?.length
     ? sql`(${sql.join(
-        [match, ...context.map(t => storyScopeOf(artistId, t).where)].map(w => sql`(${w})`),
+        [match, ...context.map(t => storyScopeOf(artistId, t).visible)].map(w => sql`(${w})`),
         sql` or `,
       )})`
     : match;

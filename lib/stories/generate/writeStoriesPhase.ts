@@ -3,6 +3,7 @@ import { saveJobProgress } from "@/lib/research/saveJobProgress";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { acceptDraft } from "@/lib/stories/generate/acceptDraft";
 import { gatherStoryResearch } from "@/lib/stories/generate/gatherStoryResearch";
+import { jobCreditsOf } from "@/lib/stories/generate/jobCreditsOf";
 import { jobTargetOf } from "@/lib/stories/generate/jobTargetOf";
 import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
@@ -27,6 +28,8 @@ export async function writeStoriesPhase(
   deadline?: number,
 ): Promise<SliceOutcome> {
   const name = artist.name?.trim() ?? "";
+  // The queued state is replaced below: carry the song's other artists to the check.
+  const credits = jobCreditsOf(job.state);
   let told: FirstStory[] = [];
   const research = await gatherStoryResearch(
     artist.id,
@@ -54,6 +57,7 @@ export async function writeStoriesPhase(
     research,
     drafts,
     storyDiagnostics: audit.report,
+    ...(credits.length ? { credits } : {}),
     ...(told.length
       ? { storyEvidence: Object.fromEntries(told.map(story => [story.id, story.key])) }
       : {}),

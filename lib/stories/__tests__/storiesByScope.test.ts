@@ -63,7 +63,9 @@ it("returns all three lists in one content read and keeps the polling signal", a
   expect(m.execute).toHaveBeenCalledTimes(2);
   const { text, params } = renderSql(m.execute.mock.calls[1][0] as SQL);
   expect(text).toMatch(/album_key is null or album_key =/i);
-  expect(params).toEqual([id, "born again", "highway to hell", id, "highway to hell", id]);
+  // The artist level reads the artist's own rows and any story linked to them.
+  expect(text).toMatch(/exists \(select 1 from story_artists also/);
+  expect(params).toEqual([id, "born again", "highway to hell", id, "highway to hell", id, id]);
 });
 it("still returns an album if the track job saved only artist context", async () => {
   m.execute

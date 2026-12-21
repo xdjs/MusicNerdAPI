@@ -74,3 +74,12 @@ it("keeps the first story's receipt with the job and reports its passage as told
   expect(m.save.mock.calls[0][2].state.storyEvidence).toEqual({ s1: "d:0:9", s2: "e:0:9" });
   expect(out.progress).toMatch(/Saved 2 first/);
 });
+
+it("carries the song's other artists from the queued state to the check", async () => {
+  const credits = ["10000000-0000-4000-8000-000000000002"];
+  await writeStoriesPhase({ id: "j1", state: { credits } } as never, artist);
+  expect(m.save.mock.calls[0][2].state.credits).toEqual(credits);
+  m.save.mockClear();
+  await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
+  expect(m.save.mock.calls[0][2].state).not.toHaveProperty("credits");
+});

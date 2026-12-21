@@ -4,6 +4,7 @@ import { currentPassages } from "./currentPassages";
 import type { ArtistRow } from "@/lib/artists/types";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
+import { linkStoriesAmong } from "@/lib/stories/linkStoriesAmong";
 import { orderStories } from "@/lib/stories/generate/orderStories";
 import { saveStories } from "@/lib/stories/generate/saveStories";
 import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
@@ -17,6 +18,7 @@ import { storyLevelOf } from "@/lib/stories/storyLevelOf";
  * Slice two: check every draft against its page, copy photos (a story without one is dropped),
  * add the support story and add them to the stories of the artist, or of the track or album
  * the research was about. Nothing is ever deleted: a failed run never blanks a profile.
+ * Then links the artist's stories among the other artists credited on the song that asked.
  *
  * @param job - The claimed job.
  * @param artist - The artist.
@@ -24,6 +26,22 @@ import { storyLevelOf } from "@/lib/stories/storyLevelOf";
  * @returns The slice's outcome.
  */
 export async function checkStoriesPhase(
+  job: ResearchJob,
+  artist: ArtistRow,
+  state: StoriesJobState,
+): Promise<SliceOutcome> {
+  const outcome = await checkAndSave(job, artist, state);
+  // A story that names another artist on the song becomes theirs too. The job has already
+  // finished, so a failed link never fails it; the next play of the song links it.
+  const credits = state.credits ?? [];
+  if (credits.length)
+    await linkStoriesAmong([artist.id, ...credits]).catch(e =>
+      console.warn("[stories] link failed:", e),
+    );
+  return outcome;
+}
+
+async function checkAndSave(
   job: ResearchJob,
   artist: ArtistRow,
   state: StoriesJobState,

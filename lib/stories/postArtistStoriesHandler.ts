@@ -9,7 +9,8 @@ import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
  * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
  * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
  * caller is logged with the job. An optional `{ track, album }` body makes that track's or
- * album's stories instead of the artist's.
+ * album's stories instead of the artist's. An optional `with` names the other artists
+ * credited on the song being played, so a new story that names one is linked to both.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
@@ -23,10 +24,14 @@ export async function postArtistStoriesHandler(
   try {
     const validated = await validateSignedInArtistRequest(request, id);
     if (validated instanceof NextResponse) return validated;
-    const target = await readStoryTargetBody(request);
-    if (!target)
+    const body = await readStoryTargetBody(request);
+    if (!body)
       return NextResponse.json(
-        { status: "error", error: "track and album must be strings of at most 200 characters" },
+        {
+          status: "error",
+          error:
+            "track and album must be strings of at most 200 characters; with at most five artist UUIDs",
+        },
         { status: 400, headers },
       );
     if (!(await getArtistById(validated.artistId)))
@@ -34,7 +39,8 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    const job = await queueStoriesGenerate(validated.artistId, target);
+    const { with: credits, ...target } = body;
+    const job = await queueStoriesGenerate(validated.artistId, target, credits);
     console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {

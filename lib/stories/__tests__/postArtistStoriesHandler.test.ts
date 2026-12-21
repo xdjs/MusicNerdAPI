@@ -37,7 +37,7 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE);
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, []);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
@@ -76,7 +76,7 @@ describe("postArtistStoriesHandler", () => {
       req(JSON.stringify({ track: "Bilongo", album: "Puerta del Sur" })),
       ARTIST,
     );
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" });
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" }, []);
   });
 
   it("400s on a body that isn't JSON or has a bad field, without queueing", async () => {
