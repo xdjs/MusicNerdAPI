@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { storyLevelOf } from "@/lib/stories/storyLevelOf";
+import { songTitleBase } from "@/lib/stories/songTitleBase";
 import { titleKey } from "@/lib/stories/titleKey";
 import type { StoryLevel, StoryTarget } from "@/lib/stories/types";
 
@@ -28,6 +29,7 @@ export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope 
   const level = storyLevelOf(target);
   const trackKey = target.track ? titleKey(target.track) : null;
   const albumKey = target.album ? titleKey(target.album) : null;
+  const baseKey = target.track ? titleKey(songTitleBase(target.track)) : null;
   const artist = sql`artist_id = ${artistId}::uuid`;
   const where =
     level === "track"
@@ -43,7 +45,11 @@ export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope 
     visible:
       level === "artist"
         ? sql`(${artist} or ${linked}) and track_key is null and album_key is null`
-        : where,
+        : level === "track" && baseKey && baseKey !== trackKey
+          ? // A song's own stories are saved under its undecorated title (`songTitleBase`),
+            // so a service's "(feat. X)" or "- Single" spelling of it reads them too.
+            sql`${artist} and track_key in (${trackKey}, ${baseKey})`
+          : where,
     columns: sql.raw("artist_id, track_title, track_key, album_title, album_key"),
     values: sql`${artistId}::uuid, ${target.track}, ${trackKey}, ${target.album}, ${albumKey}`,
   };

@@ -52,15 +52,19 @@ export async function postArtistStoriesHandler(
         { status: 429, headers },
       );
     const { song, aboutSong, ...target } = body;
+    let about = target;
     if (aboutSong && target.track && song) {
       // Research is paid: the song must be real, this artist's, and titled as the caller says.
-      if (!(await songIsArtists(song, validated.artistId, target.track)))
+      const title = await songIsArtists(song, validated.artistId, target.track);
+      if (!title)
         return NextResponse.json(
           { status: "error", error: "song must be a track by this artist with this title" },
           { status: 400, headers },
         );
+      // From here on the title is Spotify's own, never the caller's spelling.
+      about = { ...target, track: title };
       // A song is researched once: one with nothing written about it is not searched again.
-      if (await songAlreadyResearched(validated.artistId, target.track))
+      if (await songAlreadyResearched(validated.artistId, title))
         return NextResponse.json(
           { status: "error", error: "This song has already been researched" },
           { status: 409, headers },
@@ -70,7 +74,7 @@ export async function postArtistStoriesHandler(
     const credited = song && !aboutSong ? await songCreditsOf(song) : [];
     // Only a song this artist is on can add its other artists to their job.
     const credits = credited.includes(validated.artistId) ? credited : [];
-    const job = await queueStoriesGenerate(validated.artistId, target, credits, aboutSong);
+    const job = await queueStoriesGenerate(validated.artistId, about, credits, aboutSong);
     console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {

@@ -135,11 +135,21 @@ describe("postArtistStoriesHandler", () => {
 
   it("researches a song once, and only a real song by this artist with the title given", async () => {
     const song = "4iV5W9uYEdYUVa79Axb7Rh";
-    const body = JSON.stringify({ track: "Remind Me to Forget", about: "song", song });
-    m.real.mockResolvedValue(true);
+    // The caller's spelling is checked, then dropped: Spotify's title is what is researched.
+    const body = JSON.stringify({
+      track: "remind me to forget (feat. anything a caller likes)",
+      about: "song",
+      song,
+    });
+    m.real.mockResolvedValue("Remind Me to Forget");
     m.researched.mockResolvedValue(false);
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
-    expect(m.real).toHaveBeenCalledWith(song, ARTIST, "Remind Me to Forget");
+    expect(m.real).toHaveBeenCalledWith(
+      song,
+      ARTIST,
+      "remind me to forget (feat. anything a caller likes)",
+    );
+    expect(m.researched).toHaveBeenCalledWith(ARTIST, "Remind Me to Forget");
     expect(m.credits).not.toHaveBeenCalled();
     expect(m.queue).toHaveBeenLastCalledWith(
       ARTIST,
@@ -151,7 +161,7 @@ describe("postArtistStoriesHandler", () => {
     // Already researched: 409. A made-up title or someone else's song: 400. Neither queues.
     m.researched.mockResolvedValue(true);
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(409);
-    m.real.mockResolvedValue(false);
+    m.real.mockResolvedValue(null);
     expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
     // Without the Spotify track there is nothing to check the title against.
     const bare = req('{"track":"Remind Me to Forget","about":"song"}');

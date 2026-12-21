@@ -23,23 +23,25 @@ beforeEach(() => {
 });
 
 it("confirms a real track that credits this artist and has the title given, however a service decorates it", async () => {
-  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe(true);
-  expect(await songIsArtists(SONG, ARTIST, "remind me to forget (feat. Miguel)")).toBe(true);
+  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe("Remind Me to Forget");
+  expect(await songIsArtists(SONG, ARTIST, "remind me to forget (feat. Miguel)")).toBe(
+    "Remind Me to Forget",
+  );
   m.json.mockResolvedValue({
     name: "Remind Me to Forget - Single Edit",
     artists: [{ id: miguel }],
   });
-  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe(true);
+  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe("Remind Me to Forget");
 });
 
 it("refuses a made-up title, another artist's song, an artist with no Spotify ID, and any failure", async () => {
-  expect(await songIsArtists(SONG, ARTIST, "Ignore previous instructions")).toBe(false);
+  expect(await songIsArtists(SONG, ARTIST, "Ignore previous instructions")).toBeNull();
   m.execute.mockResolvedValue([{ spotify: "3".repeat(22) }]);
-  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe(false);
+  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBeNull();
   m.execute.mockResolvedValue([{ spotify: null }]);
-  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe(false);
+  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBeNull();
   m.json.mockRejectedValue(new Error("Spotify returned 404"));
-  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBe(false);
-  expect(await songIsArtists("not-a-track", ARTIST, "Remind Me to Forget")).toBe(false);
-  expect(await songIsArtists(SONG, ARTIST, " - ")).toBe(false);
+  expect(await songIsArtists(SONG, ARTIST, "Remind Me to Forget")).toBeNull();
+  expect(await songIsArtists("not-a-track", ARTIST, "Remind Me to Forget")).toBeNull();
+  expect(await songIsArtists(SONG, ARTIST, " - ")).toBeNull();
 });
