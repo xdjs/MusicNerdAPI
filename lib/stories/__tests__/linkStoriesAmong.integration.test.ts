@@ -53,6 +53,18 @@ it("links a story to another credited artist it names, in both directions and on
     "Kygo called a singer",
     "Kygo wrote it with Ava Max in a day",
   ]);
+  // The linked ones are marked, so they never count as Ava Max's own coverage.
+  const res = await GET(new Request(`http://localhost/api/artist/${ava}/stories`), {
+    params: Promise.resolve({ id: ava }),
+  });
+  const marked = (await res.json()).stories.artist as { headline: string; linked?: true }[];
+  expect(
+    marked
+      .filter(story => story.linked)
+      .map(story => story.headline)
+      .sort(),
+  ).toEqual(["Kygo called a singer", "Kygo wrote it with Ava Max in a day"]);
+  expect(marked.filter(story => !story.linked)).toHaveLength(2);
   // Kygo's own feed is unchanged: nothing Ava Max owns names him.
   expect((await feed(kygo)).sort()).toEqual([
     "Kygo called a singer",
@@ -76,6 +88,15 @@ it("keeps a linked story's track level with its owner and counts it as told for 
       .sort(),
   ).toEqual(["Kygo called a singer", "Kygo wrote it with Ava Max in a day"]);
   expect(history.filter(story => !story.linked)).toHaveLength(2);
+});
+
+it("hides a linked story from the second artist when they have withheld its source page", async () => {
+  await pg.exec(`insert into artist_vault_sources(artist_id, url, publication, status, updated_at)
+    values ('${ava}', 'https://example.org/Kygo called a singer', 'private', 'approved', '2001-01-01')`);
+  expect(await feed(ava)).not.toContain("Kygo called a singer");
+  expect(await feed(ava)).toContain("Kygo wrote it with Ava Max in a day");
+  // The owner's own feed is not theirs to veto.
+  expect(await feed(kygo)).toContain("Kygo called a singer");
 });
 
 it("needs two known artists", async () => {

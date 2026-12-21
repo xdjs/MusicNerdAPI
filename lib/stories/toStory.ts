@@ -17,5 +17,7 @@ export function toStory(row: StoryRow): Story {
       row.source_url && row.source_title ? { url: row.source_url, title: row.source_title } : null,
     imageUrl: row.image_url,
     cta: row.cta_label && row.cta_url ? { label: row.cta_label, url: row.cta_url } : null,
+    // A linked story is the other artist's research: it never counts as this artist's own.
+    ...(row.linked ? { linked: true as const } : {}),
   };
 }

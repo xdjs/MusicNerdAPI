@@ -35,7 +35,7 @@ export async function artistStoryHistory(artistId: string) {
      where also.story_id=stories.id and also.artist_id=${artistId}::uuid))
    and stories.track_key is null
    and stories.album_key is null and stories.kind in ('artist','discovery')
-   and ${publicStorySourceSql()}
+   and ${publicStorySourceSql(artistId)}
   order by stories.created_at desc
  `),
   );

@@ -7,6 +7,8 @@ export interface Story {
   source: { url: string; title: string } | null;
   imageUrl: string | null;
   cta: { label: string; url: string } | null;
+  /** Present and true when another artist owns the story and it is linked to this one. */
+  linked?: true;
 }
 
 /** An `stories` row, as the read query selects it. */
@@ -20,6 +22,8 @@ export interface StoryRow {
   image_url: string | null;
   cta_label: string | null;
   cta_url: string | null;
+  /** Another artist owns the story; it is linked to the artist being read. */
+  linked?: boolean | null;
 }
 
 /** Whose stories: the artist's, or one of their albums' or tracks'. */

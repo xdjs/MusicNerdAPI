@@ -39,8 +39,10 @@ export async function readLevelStories(
   const rows = rowsOf(
     await db.execute(sql`
       select id, kind, headline, text, source_url, source_title, image_url,
-        cta_label, cta_url, created_at${context ? sql`, track_key, album_key` : sql``}
-      from stories where ${where} and ${publicStorySourceSql()} order by created_at desc`),
+        cta_label, cta_url, created_at, artist_id <> ${artistId}::uuid as linked${
+          context ? sql`, track_key, album_key` : sql``
+        }
+      from stories where ${where} and ${publicStorySourceSql(artistId)} order by created_at desc`),
   ).filter(row => {
     if (!row || typeof row !== "object" || !("source_url" in row)) return true;
     return (

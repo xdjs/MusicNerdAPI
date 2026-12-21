@@ -18,9 +18,13 @@ describe("readLevelStories", () => {
     const rows = await readLevelStories("a1", { track: "Bilongo", album: null });
     expect(rows.map(r => r.id)).toEqual(["s2", "s1"]);
     const { text, params } = renderSql(execute.mock.calls[0][0] as SQL);
-    expect(text).toMatch(/from stories where artist_id = \$1::uuid and track_key = \$2/);
+    // The row says whether another artist owns it, and the reader's own source veto applies too.
+    expect(text).toMatch(/artist_id <> \$1::uuid as linked/);
+    expect(text).toMatch(/from stories where artist_id = \$2::uuid and track_key = \$3/);
+    expect(text).toMatch(/v\.artist_id in \(stories\.artist_id, \$4::uuid\)/);
     expect(text).toMatch(/order by created_at desc$/);
     expect(text).not.toMatch(/position/);
-    expect(params).toEqual(["a1", "bilongo"]);
+    expect(params.slice(0, 3)).toEqual(["a1", "a1", "bilongo"]);
+    expect(params.slice(3).every(param => param === "a1")).toBe(true);
   });
 });

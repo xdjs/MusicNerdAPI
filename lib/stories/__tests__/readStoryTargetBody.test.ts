@@ -5,28 +5,28 @@ const req = (body?: string) => new Request("https://api/x", { method: "POST", bo
 
 describe("readStoryTargetBody", () => {
   it("is the artist level with no body", async () => {
-    expect(await readStoryTargetBody(req())).toEqual({ track: null, album: null, with: [] });
+    expect(await readStoryTargetBody(req())).toEqual({ track: null, album: null, song: null });
   });
 
   it("reads the track and album", async () => {
     expect(await readStoryTargetBody(req('{"album":"Puerta del Sur"}'))).toEqual({
       track: null,
       album: "Puerta del Sur",
-      with: [],
+      song: null,
     });
   });
 
-  it("reads the other artists credited on the song, at most five", async () => {
-    const id = (n: number) => `10000000-0000-4000-8000-00000000000${n}`;
-    expect(await readStoryTargetBody(req(JSON.stringify({ with: [id(1), id(2)] })))).toEqual({
+  it("reads the song being played by its Spotify track ID, and nothing else about who is on it", async () => {
+    const song = "4iV5W9uYEdYUVa79Axb7Rh";
+    expect(await readStoryTargetBody(req(JSON.stringify({ song })))).toEqual({
       track: null,
       album: null,
-      with: [id(1), id(2)],
+      song,
     });
+    expect(await readStoryTargetBody(req('{"song":"not a track id"}'))).toBeNull();
     expect(
-      await readStoryTargetBody(req(JSON.stringify({ with: [1, 2, 3, 4, 5, 6].map(id) }))),
+      await readStoryTargetBody(req('{"with":["10000000-0000-4000-8000-000000000002"]}')),
     ).toBeNull();
-    expect(await readStoryTargetBody(req('{"with":["not-an-id"]}'))).toBeNull();
   });
 
   it("is null for a body that isn't JSON or doesn't fit", async () => {
