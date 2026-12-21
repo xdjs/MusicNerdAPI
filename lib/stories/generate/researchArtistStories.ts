@@ -10,12 +10,13 @@ import type { ArtistPassage, StoryResearch } from "./types";
 
 /** Prefer approved sources, then one search for remaining coverage.
  * No profile summary or unrelated source can leak into a writer prompt.
- * `first` tells one story while the leads are chosen, for an artist with none. It gets the
- * passages and the selection's time, and returns the passage it saved, which is not selected again. */
+ * `first` tells the first stories while the leads are chosen, for an artist with none. It gets
+ * the passages and the selection's time, and returns the passages it saved, which are not
+ * selected again. */
 export async function researchArtistStories(
   artistId: string,
   artistName: string,
-  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number | undefined>,
+  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number[]>,
 ): Promise<StoryResearch> {
   const started = Date.now();
   const documents = await publicStoryDocuments(artistId, [
@@ -48,12 +49,12 @@ export async function researchArtistStories(
       history.map(s => s.headline),
       budget,
     ),
-    first && !history.length ? first(passages, budget).catch(() => undefined) : undefined,
+    first && !history.length ? first(passages, budget).catch((): number[] => []) : ([] as number[]),
   ]);
   return {
     artistName,
     lore: "",
-    citations: citations.filter(c => c.index !== told),
+    citations: citations.filter(c => !told.includes(c.index)),
     passageCount: passages.length,
   };
 }
