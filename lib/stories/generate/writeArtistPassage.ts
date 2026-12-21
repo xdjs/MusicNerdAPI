@@ -21,6 +21,9 @@ Put the most surprising concrete thing in that moment in the headline: what some
 paid, built or said no to, with its number or name. A listener should want to retell the headline
 alone. Never headline the general arrangement, habit or summary that the surprise led to, and
 never tease: state it, and keep who did it exactly as the passage has it.
+A story needs something that happened and what made it unusual. That a track, record or show
+was made, finished, worked on, released or took a long time is not a story. Neither is a work
+the passage does not name. If that is all the passage has, return empty headline and text.
 Give the listener one or two more sentences with a different revealing detail from that same moment.
 The body must explain or continue the specific headline. Two unrelated facts from one release
 do not tell one story. Keep the point of view consistent. If the passage has no second related
