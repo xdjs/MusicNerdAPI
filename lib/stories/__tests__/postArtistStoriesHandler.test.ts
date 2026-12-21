@@ -9,7 +9,11 @@ const m = vi.hoisted(() => ({
   limit: vi.fn(),
   researched: vi.fn(),
   real: vi.fn(),
+  recording: vi.fn(),
+  recordingCredits: vi.fn(),
 }));
+vi.mock("@/lib/stories/recordingIsArtists", () => ({ recordingIsArtists: m.recording }));
+vi.mock("@/lib/stories/recordingCreditsOf", () => ({ recordingCreditsOf: m.recordingCredits }));
 vi.mock("@/lib/stories/songIsArtists", () => ({ songIsArtists: m.real }));
 vi.mock("@/lib/stories/songAlreadyResearched", () => ({ songAlreadyResearched: m.researched }));
 vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
@@ -171,5 +175,37 @@ describe("postArtistStoriesHandler", () => {
     // A plain track request is the three-story packet, as before, and is never refused.
     const plain = req('{"track":"Remind Me to Forget"}');
     expect((await postArtistStoriesHandler(plain, ARTIST)).status).toBe(202);
+  });
+
+  it("checks a song by its recording code first, so no Spotify track is needed", async () => {
+    m.researched.mockResolvedValue(false);
+    m.recording.mockResolvedValue("Rush");
+    const isrc = "NL8RL2622115";
+    const body = JSON.stringify({ track: "rush", about: "song", isrc });
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
+    expect(m.recording).toHaveBeenCalledWith(isrc, ARTIST, "rush");
+    expect(m.real).not.toHaveBeenCalled();
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, { track: "Rush", album: null }, [], true);
+    // The code finds nobody: Spotify's word is the second opinion, when a track was sent.
+    m.recording.mockResolvedValue(null);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
+    m.real.mockResolvedValue("Rush");
+    const both = JSON.stringify({
+      track: "rush",
+      about: "song",
+      isrc,
+      song: "4iV5W9uYEdYUVa79Axb7Rh",
+    });
+    expect((await postArtistStoriesHandler(req(both), ARTIST)).status).toBe(202);
+    expect(m.real).toHaveBeenCalledWith("4iV5W9uYEdYUVa79Axb7Rh", ARTIST, "rush");
+  });
+
+  it("reads an artist job's other artists from the recording code first", async () => {
+    const other = "10000000-0000-4000-8000-000000000002";
+    m.recordingCredits.mockResolvedValue([ARTIST, other]);
+    const body = JSON.stringify({ isrc: "NL8RL2622115", song: "4iV5W9uYEdYUVa79Axb7Rh" });
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
+    expect(m.credits).not.toHaveBeenCalled();
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [ARTIST, other], false);
   });
 });

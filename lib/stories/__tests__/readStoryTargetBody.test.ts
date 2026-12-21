@@ -9,6 +9,7 @@ describe("readStoryTargetBody", () => {
       track: null,
       album: null,
       song: null,
+      isrc: null,
       aboutSong: false,
     });
   });
@@ -18,6 +19,7 @@ describe("readStoryTargetBody", () => {
       track: null,
       album: "Puerta del Sur",
       song: null,
+      isrc: null,
       aboutSong: false,
     });
   });
@@ -28,6 +30,7 @@ describe("readStoryTargetBody", () => {
       track: null,
       album: null,
       song,
+      isrc: null,
       aboutSong: false,
     });
     expect(await readStoryTargetBody(req('{"song":"not a track id"}'))).toBeNull();
@@ -40,7 +43,13 @@ describe("readStoryTargetBody", () => {
     const song = "4iV5W9uYEdYUVa79Axb7Rh";
     expect(
       await readStoryTargetBody(req(JSON.stringify({ track: "Bilongo", about: "song", song }))),
-    ).toEqual({ track: "Bilongo", album: null, song, aboutSong: true });
+    ).toEqual({ track: "Bilongo", album: null, song, isrc: null, aboutSong: true });
+    // A listener on another service has only the recording's code.
+    const isrc = "NL8RL2622115";
+    expect(
+      await readStoryTargetBody(req(JSON.stringify({ track: "Bilongo", about: "song", isrc }))),
+    ).toEqual({ track: "Bilongo", album: null, song: null, isrc, aboutSong: true });
+    expect(await readStoryTargetBody(req('{"isrc":"not a code"}'))).toBeNull();
     expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"song"}'))).toBeNull();
     expect(await readStoryTargetBody(req(JSON.stringify({ about: "song", song })))).toBeNull();
     expect(await readStoryTargetBody(req('{"track":"Bilongo","about":"album"}'))).toBeNull();

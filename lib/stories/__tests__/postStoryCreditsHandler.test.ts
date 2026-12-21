@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ validate: vi.fn(), link: vi.fn(), credits: vi.fn() }));
+const m = vi.hoisted(() => ({
+  validate: vi.fn(),
+  link: vi.fn(),
+  credits: vi.fn(),
+  recording: vi.fn(),
+}));
+vi.mock("@/lib/stories/recordingCreditsOf", () => ({ recordingCreditsOf: m.recording }));
 vi.mock("@/lib/auth/validateSignedInArtistRequest", () => ({
   validateSignedInArtistRequest: m.validate,
 }));
@@ -22,6 +28,7 @@ beforeEach(() => {
   m.validate.mockReset().mockResolvedValue({ artistId: ARTIST, userId: "u1" });
   m.link.mockReset().mockResolvedValue(2);
   m.credits.mockReset().mockResolvedValue([ARTIST, OTHER]);
+  m.recording.mockReset().mockResolvedValue([]);
 });
 
 describe("postStoryCreditsHandler", () => {
@@ -31,6 +38,24 @@ describe("postStoryCreditsHandler", () => {
     expect(await res.json()).toEqual({ status: "ok", linked: 2 });
     expect(m.credits).toHaveBeenCalledWith(SONG);
     expect(m.link).toHaveBeenCalledWith([ARTIST, OTHER]);
+  });
+
+  it("reads the credit from the recording's code first, and from Spotify only when that finds nobody", async () => {
+    m.recording.mockResolvedValue([OTHER, ARTIST]);
+    expect(await (await post({ isrc: "NL8RL2622115", song: SONG })).json()).toEqual({
+      status: "ok",
+      linked: 2,
+    });
+    expect(m.recording).toHaveBeenCalledWith("NL8RL2622115");
+    expect(m.credits).not.toHaveBeenCalled();
+    expect(m.link).toHaveBeenCalledWith([OTHER, ARTIST]);
+    m.recording.mockResolvedValue([]);
+    await post({ isrc: "NL8RL2622115", song: SONG });
+    expect(m.credits).toHaveBeenCalledWith(SONG);
+    // The code alone is enough: no Spotify track, no Spotify question.
+    m.credits.mockClear();
+    expect((await post({ isrc: "NL8RL2622115" })).status).toBe(200);
+    expect(m.credits).not.toHaveBeenCalled();
   });
 
   it("links nothing for a song this artist is not credited on, or one that can't be read", async () => {
@@ -46,6 +71,7 @@ describe("postStoryCreditsHandler", () => {
     for (const body of [
       {},
       { song: "x" },
+      { isrc: "x" },
       { with: [OTHER] },
       { song: SONG, with: [OTHER] },
       null,
