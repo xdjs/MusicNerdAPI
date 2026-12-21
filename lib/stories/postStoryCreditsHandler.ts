@@ -2,14 +2,26 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtistRequest";
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
+import { ISRC } from "@/lib/recordings/const";
 import { linkStoriesAmong } from "@/lib/stories/linkStoriesAmong";
+import { recordingCreditsOf } from "@/lib/stories/recordingCreditsOf";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 
-const bodySchema = z.object({ song: z.string().regex(/^[A-Za-z0-9]{22}$/) }).strict();
+const bodySchema = z
+  .object({
+    song: z
+      .string()
+      .regex(/^[A-Za-z0-9]{22}$/)
+      .optional(),
+    isrc: z.string().regex(ISRC).optional(),
+  })
+  .strict()
+  .refine(body => body.song || body.isrc);
 
 /**
- * `POST /api/artist/{id}/stories/credits`: a player names the song it is playing, by Spotify
- * track ID. The API reads who is credited on it (`songCreditsOf`) and, when this artist is
+ * `POST /api/artist/{id}/stories/credits`: a player names the song it is playing, by its
+ * ISRC or Spotify track ID. The API reads who is credited on it (`recordingCreditsOf`,
+ * `songCreditsOf`) and, when this artist is
  * one of them, links stories any of them already has that name another
  * (`linkStoriesAmong`). Who shares a song is never taken from the caller. Any signed-in
  * user; reads and links only, with no research and no model call.
@@ -26,10 +38,12 @@ export async function postStoryCreditsHandler(request: Request, id: string): Pro
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success)
       return NextResponse.json(
-        { status: "error", error: "song must be a Spotify track ID" },
+        { status: "error", error: "song must be a Spotify track ID, or isrc a recording code" },
         { status: 400, headers },
       );
-    const credited = await songCreditsOf(body.data.song);
+    const { song, isrc } = body.data;
+    let credited = isrc ? await recordingCreditsOf(isrc) : [];
+    if (song && !credited.length) credited = await songCreditsOf(song);
     const linked = credited.includes(validated.artistId) ? await linkStoriesAmong(credited) : 0;
     return NextResponse.json({ status: "ok", linked }, { status: 200, headers });
   } catch (e) {
