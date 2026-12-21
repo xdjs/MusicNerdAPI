@@ -4,21 +4,13 @@ import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
 import { getSpotifyHeaders } from "@/lib/spotify/getSpotifyHeaders";
 import { readSpotifyJson } from "@/lib/spotify/readSpotifyJson";
+import { songTitleSaid } from "@/lib/stories/songTitleSaid";
 
 const spotifyId = z.string().regex(/^[A-Za-z0-9]{22}$/);
 const trackSchema = z.object({
   name: z.string().min(1),
   artists: z.array(z.object({ id: spotifyId })).min(1),
 });
-
-/** A title as a listener would say it: no "(feat. X)", "- Single" or "[Remastered]". */
-const said = (title: string) =>
-  title
-    .split(/\s+[([]|\s+-\s+/)[0]
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 
 /**
  * Whether a song a caller wants researched is real, is this artist's, and has the title
@@ -36,7 +28,7 @@ export async function songIsArtists(
   artistId: string,
   title: string,
 ): Promise<boolean> {
-  if (!spotifyId.safeParse(songId).success || !said(title)) return false;
+  if (!spotifyId.safeParse(songId).success || !songTitleSaid(title)) return false;
   try {
     const track = trackSchema.safeParse(
       await readSpotifyJson(
@@ -46,7 +38,7 @@ export async function songIsArtists(
         AbortSignal.timeout(4000),
       ),
     );
-    if (!track.success || said(track.data.name) !== said(title)) return false;
+    if (!track.success || songTitleSaid(track.data.name) !== songTitleSaid(title)) return false;
     const rows = rowsOf(
       await db.execute(sql`select spotify from artists where id = ${artistId}::uuid`),
     );
