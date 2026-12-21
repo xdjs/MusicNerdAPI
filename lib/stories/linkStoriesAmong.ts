@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
-import { namesArtist } from "@/lib/stories/generate/namesArtist";
 import { publicStorySourceSql } from "@/lib/stories/publicStorySourceSql";
 import { STORY_CREDITS_MAX } from "@/lib/stories/storyCreditsSchema";
 
@@ -15,8 +14,23 @@ const storyRow = z.object({
 const artistRow = z.object({ id: z.uuid(), name: z.string().trim().min(1) });
 
 /**
+ * Whether a story names an artist: their whole name, spelled and capitalised as it is. A
+ * link is permanent and shows the story as the second artist's, so this is stricter than
+ * `namesArtist`: "the future of trap" never names Future, and "Princess Nokia" never
+ * names Prince.
+ */
+function namesExactly(text: string, name: string): boolean {
+  const escaped = name
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\s+/g, "\\s+");
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "u").test(text);
+}
+
+/**
  * Links stories among artists credited on one song: a story one of them owns that names
- * another of them by their whole name also becomes that artist's (`story_artists`), so the
+ * another of them by their whole name, as it is capitalised, also becomes that artist's
+ * (`story_artists`), so the
  * story of how they made something together shows for both without being told twice.
  * Artist-level stories only, and only between the artists given: a name is never matched
  * against the whole catalog. Adds links, never removes one, and is safe to repeat.
@@ -52,7 +66,7 @@ export async function linkStoriesAmong(artistIds: string[]): Promise<number> {
       .filter(
         artist =>
           artist.id !== story.artist_id &&
-          namesArtist(`${story.headline}\n${story.text}`, artist.name),
+          namesExactly(`${story.headline}\n${story.text}`, artist.name),
       )
       .map(artist => sql`(${story.id}::uuid, ${artist.id}::uuid)`),
   );

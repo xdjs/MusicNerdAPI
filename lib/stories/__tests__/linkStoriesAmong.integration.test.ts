@@ -31,7 +31,8 @@ beforeAll(async () => {
   select a::uuid,t,null,k,h,b,'https://example.org/'||h,'Interview' from (values
     ('${kygo}',null,'artist','Kygo wrote it with Ava Max in a day','They met at a festival.'),
     ('${kygo}',null,'artist','Kygo learned piano at six','A solo story.'),
-    ('${kygo}',null,'discovery','Kygo called a singer','It was AVA  MAX on the phone.'),
+    ('${kygo}',null,'discovery','Kygo called a singer','It was Ava  Max on the phone.'),
+    ('${kygo}',null,'artist','Kygo saw the future','He would max out the faders. AVA MAX was not there.'),
     ('${kygo}','song','track','Kygo and Ava Max cut the song live','A track story stays with its owner.'),
     ('${ava}',null,'artist','Ava Max cut her own hair','A solo story.'),
     ('${ava}',null,'artist','Ava Max met Princess Nokia','Not the other artist.')
@@ -66,11 +67,14 @@ it("links a story to another credited artist it names, in both directions and on
   ).toEqual(["Kygo called a singer", "Kygo wrote it with Ava Max in a day"]);
   expect(marked.filter(story => !story.linked)).toHaveLength(2);
   // Kygo's own feed is unchanged: nothing Ava Max owns names him.
+  // A name in other capitals, or as an ordinary word, is not the artist.
   expect((await feed(kygo)).sort()).toEqual([
     "Kygo called a singer",
     "Kygo learned piano at six",
+    "Kygo saw the future",
     "Kygo wrote it with Ava Max in a day",
   ]);
+  expect(await feed(ava)).not.toContain("Kygo saw the future");
   // "Princess Nokia" never names Prince, and nobody named Prince, so he has nothing.
   expect(await feed(prince)).toEqual([]);
   expect(await linkStoriesAmong([kygo, ava, prince])).toBe(0);

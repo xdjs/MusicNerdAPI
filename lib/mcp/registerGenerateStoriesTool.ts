@@ -6,6 +6,7 @@ import { toolError } from "@/lib/mcp/toolError";
 import { toolText } from "@/lib/mcp/toolText";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { storyTargetSchema } from "@/lib/stories/storyTargetSchema";
+import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
 /**
  * Registers `generate_stories`: queues new stories for an artist's list, for
@@ -30,6 +31,9 @@ export function registerGenerateStoriesTool(server: McpServer, userId: string) {
     async ({ artistId, track, album }) => {
       try {
         if (!(await getArtistById(artistId))) return toolError("Artist not found", "NOT_FOUND");
+        // The same daily allowance as `POST /api/artist/{id}/stories`.
+        if (await storyResearchLimitReached())
+          return toolError("Story research has reached today's limit", "RATE_LIMITED");
         const job = await queueStoriesGenerate(artistId, storyTargetSchema.parse({ track, album }));
         console.info("[MCP] generate_stories", { artistId, userId, ...job });
         return toolText(job);
