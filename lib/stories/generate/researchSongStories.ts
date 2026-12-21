@@ -4,6 +4,7 @@ import { artistPassages } from "./artistPassages";
 import { artistStorySources } from "./artistStorySources";
 import { SONG_STORY_LIMIT } from "./const";
 import { namesArtist } from "./namesArtist";
+import { ownSiteUrl } from "./ownSiteUrl";
 import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
 import type { StoryResearch } from "./types";
@@ -42,7 +43,10 @@ export async function researchSongStories(
   if (wiki.status === "rejected") console.warn("[researchSongStories] Wikipedia:", wiki.reason);
   const article = wiki.status === "fulfilled" ? wiki.value : [];
   if (search.status === "rejected" && !article.length) throw search.reason;
-  const pages = search.status === "fulfilled" ? search.value : [];
+  // Music Nerd's own pages repeat what the artist posted: never a source for a story.
+  const pages = (search.status === "fulfilled" ? search.value : []).filter(
+    page => !ownSiteUrl(page.url),
+  );
   // What the artist has said themselves comes along: their saved sources and the captions
   // of their own posts. For most songs nothing else is written.
   const own = [
@@ -66,6 +70,7 @@ export async function researchSongStories(
     passages,
     history.map(s => s.headline),
     budget,
+    target.track,
   );
   return {
     artistName,
