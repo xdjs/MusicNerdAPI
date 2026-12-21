@@ -12,6 +12,8 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/stories/generate/reviewArtistBatch", () => ({ reviewArtistBatch: m.review }));
 vi.mock("@/lib/stories/generate/artistStoryHistory", () => ({ artistStoryHistory: m.history }));
+const songs = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("@/lib/stories/generate/songStoriesTold", () => ({ songStoriesTold: songs }));
 vi.mock("@/lib/stories/linkStoriesAmong", () => ({ linkStoriesAmong: m.link }));
 vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: m.storyPhotoOf }));
 vi.mock("@/lib/stories/generate/verifyStoryDrafts", () => ({
@@ -85,6 +87,7 @@ describe("checkStoriesPhase", () => {
     m.verifyStoryDrafts.mockResolvedValue(
       [1, 2, 3, 4, 5].map(n => ({ draft: { kind: "track", headline: "H" + n }, page: page(n) })),
     );
+    m.history.mockResolvedValue([]);
     m.review.mockImplementation(async (_name: string, items: unknown[]) => items);
     m.buildSupportStory.mockResolvedValue(null);
     m.saveStories.mockResolvedValue(4);

@@ -33,3 +33,16 @@ it("returns nothing for no pick or no passages", async () => {
   expect(await pickFirstLeads("Low", [])).toEqual([]);
   expect(call).not.toHaveBeenCalled();
 });
+
+it("is told what is already told, so a song's story is not picked again for the artist", async () => {
+  const { generateObject } = await import("@/lib/ai/generateObject");
+  const call = vi.mocked(generateObject);
+  call.mockReset();
+  call.mockResolvedValueOnce({ output: { ids: [] } } as never);
+  const { pickFirstLeads } = await import("../pickFirstLeads");
+  const passage = { index: 1, title: "T", text: "x", url: "https://example.org/", image: null };
+  await pickFirstLeads("10cc", [passage] as never, 1000, ["10cc erased the bossa nova version"]);
+  const sent = call.mock.calls[0][0] as { prompt: string; instructions: string };
+  expect(JSON.parse(sent.prompt).previous).toEqual(["10cc erased the bossa nova version"]);
+  expect(sent.instructions).toContain("already told in previous");
+});

@@ -24,12 +24,14 @@ export type FirstStory = { index: number; id: string; key: string };
  * @param artist - The artist.
  * @param passages - The run's passages, strongest first.
  * @param timeoutMs - The time the selection has; nothing is saved after it.
+ * @param previous - Headlines already told, such as the stories of the artist's songs.
  * @returns What was saved, in the order it was saved.
  */
 export async function writeFirstStory(
   artist: ArtistRow,
   passages: ArtistPassage[],
   timeoutMs: number,
+  previous: string[] = [],
 ): Promise<FirstStory[]> {
   const started = Date.now();
   const left = () => started + timeoutMs - Date.now();
@@ -42,7 +44,7 @@ export async function writeFirstStory(
     const articles = passages.filter(p => !p.origin.instagram);
     if (!name || !articles.length) return none("no_articles");
     if (left() < 8000) return none("no_time");
-    const leads = await pickFirstLeads(name, articles, Math.min(5000, left() - 6000));
+    const leads = await pickFirstLeads(name, articles, Math.min(5000, left() - 6000), previous);
     if (!leads.length) return none("no_pick");
     if (left() < 5000) return none("no_time_to_write");
     const artistPhoto = storyPhotoOf(artist, artist.id);

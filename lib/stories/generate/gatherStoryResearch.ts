@@ -27,7 +27,7 @@ export async function gatherStoryResearch(
   artistId: string,
   artistName: string,
   target: StoryTarget = { track: null, album: null },
-  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number[]>,
+  first?: (passages: ArtistPassage[], timeoutMs: number, previous: string[]) => Promise<number[]>,
   song = false,
 ): Promise<StoryResearch> {
   if (!target.track && !target.album) return researchArtistStories(artistId, artistName, first);

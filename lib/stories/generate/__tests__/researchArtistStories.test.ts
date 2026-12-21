@@ -15,6 +15,8 @@ vi.mock("../publicStoryDocuments", () => ({
 }));
 vi.mock("@/lib/exa/searchExa", () => ({ searchExa: m.search }));
 vi.mock("../artistStoryHistory", () => ({ artistStoryHistory: m.history }));
+const songs = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("../songStoriesTold", () => ({ songStoriesTold: songs }));
 vi.mock("../selectArtistLeads", () => ({ selectArtistLeads: m.choose }));
 const page = (id: number) => ({
   title: "Low",
@@ -135,4 +137,23 @@ it("skips the first story for an artist who already has stories, and survives it
   m.history.mockResolvedValue([]);
   first.mockRejectedValue(new Error("down"));
   expect((await researchArtistStories("a1", "Low", first)).citations).toHaveLength(1);
+});
+
+it("counts what the artist's songs already tell as told, for the selection and the first stories", async () => {
+  m.saved.mockResolvedValue([1, 2, 3, 4].map(page));
+  m.history.mockResolvedValue([{ headline: "Low moved to Duluth", text: "T" }]);
+  songs.mockResolvedValue([{ headline: "Low erased the first take of Lullaby", text: "T" }]);
+  m.choose.mockResolvedValue([]);
+  await researchArtistStories("a1", "Low");
+  expect(songs).toHaveBeenCalledWith("a1");
+  expect(m.choose.mock.calls[0][2]).toEqual([
+    "Low moved to Duluth",
+    "Low erased the first take of Lullaby",
+  ]);
+  // An artist with only song stories still has none of their own: the first stories are told,
+  // and told what the songs already say.
+  m.history.mockResolvedValue([]);
+  const first = vi.fn(async (_ps: unknown[], _ms: number, _previous: string[]) => [] as number[]);
+  await researchArtistStories("a1", "Low", first);
+  expect(first.mock.calls[0][2]).toEqual(["Low erased the first take of Lullaby"]);
 });
