@@ -31,12 +31,14 @@ beforeEach(() => {
   m.search.mockResolvedValue([article, { ...article, url: "https://example.org/kygo" }]);
   m.docs.mockImplementation(async (_: string, documents: unknown[]) => documents);
   m.history.mockResolvedValue([{ headline: "Kygo learned piano", text: "T", proof: "p1" }]);
+  m.passages.mockReturnValue([]);
+  m.choose.mockResolvedValue([]);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
-it("reads the song's Wikipedia article first and one search, and keeps only passages that name the song", async () => {
+it("reads the song's Wikipedia article and one search, and budgets only passages that name the song", async () => {
   m.passages.mockReturnValue([
     passage(1, "Kygo wrote it in a day.", "Remind Me to Forget"),
-    passage(2, "Kygo grew up in Bergen."),
     passage(3, "Miguel sang on Remind Me to Forget in one take."),
   ]);
   m.choose.mockImplementation(async (_: string, ps: { index: number }[]) =>
@@ -47,7 +49,11 @@ it("reads the song's Wikipedia article first and one search, and keeps only pass
   expect(m.search.mock.calls[0][0]).toContain('"Remind Me to Forget" "Kygo"');
   // The article once, though the search returned it too.
   expect(m.docs.mock.calls[0][1]).toHaveLength(2);
-  expect(m.choose.mock.calls[0][1].map((p: { index: number }) => p.index)).toEqual([1, 3]);
+  // The song filter goes to the passage allocation, so the budget is spent on the song.
+  const only = m.passages.mock.calls[0][4] as (title: string, text: string) => boolean;
+  expect(only("Remind Me to Forget", "Kygo wrote it in a day.")).toBe(true);
+  expect(only("Interview", "Miguel sang on Remind Me to Forget.")).toBe(true);
+  expect(only("Interview", "Kygo grew up in Bergen.")).toBe(false);
   // What is already told about the artist is passed on, so it is not told again.
   expect(m.choose.mock.calls[0][2]).toEqual(["Kygo learned piano"]);
   expect(m.passages.mock.calls[0][3]).toEqual(new Set(["p1"]));
@@ -55,8 +61,7 @@ it("reads the song's Wikipedia article first and one search, and keeps only pass
   expect(found.citations.map(c => c.index)).toEqual([1, 3]);
 });
 
-it("keeps four stories at most, none of them a recommendation, and survives a failed search", async () => {
-  m.search.mockRejectedValue(new Error("down"));
+it("keeps four stories at most, none of them a recommendation", async () => {
   m.passages.mockReturnValue(
     [1, 2, 3, 4, 5, 6].map(n => passage(n, "Remind Me to Forget, take " + n)),
   );
@@ -65,10 +70,19 @@ it("keeps four stories at most, none of them a recommendation, and survives a fa
   );
   const found = await researchSongStories("a1", "Kygo", target);
   expect(found.citations.map(c => c.index)).toEqual([1, 3, 4, 5]);
-  m.passages.mockReturnValue([]);
-  m.choose.mockResolvedValue([]);
-  expect(await researchSongStories("a1", "Kygo", target)).toMatchObject({
-    citations: [],
+});
+
+it("carries on with one source down, and fails so it is retried when neither can be read", async () => {
+  m.search.mockRejectedValue(new Error("Exa down"));
+  await expect(researchSongStories("a1", "Kygo", target)).resolves.toMatchObject({
     passageCount: 0,
   });
+  m.search.mockResolvedValue([{ ...article, url: "https://example.org/kygo" }]);
+  m.wiki.mockRejectedValue(new Error("Wikipedia returned 429"));
+  await expect(researchSongStories("a1", "Kygo", target)).resolves.toBeDefined();
+  // Nothing was read at all: that is an outage, never "nothing is written about this song".
+  m.search.mockRejectedValue(new Error("Exa down"));
+  await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
+  m.wiki.mockResolvedValue([]);
+  await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
 });

@@ -11,7 +11,7 @@ import type { StoryTarget } from "@/lib/stories/types";
 
 /**
  * Research about one song, for the stories shown first while it plays (Pete, 2026-12-21).
- * Wikipedia's article on the song when there is one, then one search for pages that name
+ * Wikipedia's article on the song when there is one, and one search for pages that name
  * it. Only passages that name the song are kept, so nothing here is a general story about
  * the artist, and what is already told about the artist is not told again. The leads go
  * through the same writer, source check and editor as an artist's stories.
@@ -27,22 +27,29 @@ export async function researchSongStories(
   target: StoryTarget & { track: string },
 ): Promise<StoryResearch> {
   const started = Date.now();
-  const [article, pages] = await Promise.all([
+  // One source failing leaves the other. With neither readable the job fails and is tried
+  // again: an outage must never be saved as "nothing is written about this song".
+  const [wiki, search] = await Promise.allSettled([
     wikipediaSongPage(target.track, artistName),
     searchExa(
       `"${target.track}" "${artistName}" song recording producer story interview`,
       8,
       48000,
-    ).catch(() => []),
+    ),
   ]);
+  if (wiki.status === "rejected") console.warn("[researchSongStories] Wikipedia:", wiki.reason);
+  const article = wiki.status === "fulfilled" ? wiki.value : [];
+  if (search.status === "rejected" && !article.length) throw search.reason;
+  const pages = search.status === "fulfilled" ? search.value : [];
   const documents = await publicStoryDocuments(artistId, [
     ...article,
     ...pages.filter(page => !article.some(a => a.url === page.url)),
   ]);
   const history = await artistStoryHistory(artistId);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
-  const passages = artistPassages(artistName, documents, undefined, used).filter(passage =>
-    namesArtist(`${passage.title}\n${passage.text}`, target.track),
+  // Only passages that name the song, chosen before the passage budget is spent.
+  const passages = artistPassages(artistName, documents, undefined, used, (title, text) =>
+    namesArtist(`${title}\n${text}`, target.track),
   );
   const budget = Math.max(1000, Math.min(20000, 29000 - (Date.now() - started)));
   const leads = await selectArtistLeads(
