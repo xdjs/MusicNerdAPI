@@ -40,3 +40,15 @@ export interface StoriesView {
   generating: boolean;
   stories: Story[];
 }
+
+/** Where an artist's stories stand for `/api/artist/{id}/stories/request`: ready with them,
+ *  researching, researched with nothing reliable found (`none`), failed, or not started. */
+export type StoriesRequest =
+  | {
+      state: "ready";
+      generating: boolean;
+      stories: Record<StoryLevel, Story[]>;
+      support?: Story;
+    }
+  | { state: "researching" | "none" | "failed"; jobId: string }
+  | { state: "not_started" };
