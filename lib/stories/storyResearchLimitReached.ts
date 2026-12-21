@@ -4,8 +4,8 @@ import { db } from "@/lib/db/db";
 import { rowsOf } from "@/lib/db/rowsOf";
 import { STORIES_JOB_KIND } from "@/lib/stories/const";
 
-/** Story research runs allowed in any 24 hours when `STORIES_DAILY_RESEARCH_MAX` isn't set. */
-export const STORIES_DAILY_RESEARCH_DEFAULT = 200;
+/** Story research runs allowed in any 24 hours when `STORIES_DAILY_RESEARCH_MAX` isn't set (raised from 200, Pete, 2026-12-21). */
+export const STORIES_DAILY_RESEARCH_DEFAULT = 1000;
 
 /**
  * Whether story research has used its allowance for the last 24 hours (Pete, 2026-12-21:
