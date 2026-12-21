@@ -25,3 +25,13 @@ it("gives a finished state no status URL", async () => {
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, state: "none", jobId: "j1" });
 });
+
+it("carries the song and album in the status URL", async () => {
+  const res = storiesRequestResponse(request, ARTIST, { state: "researching", jobId: "j1" }, 202, {
+    track: "Song & Dance",
+    album: "The Record",
+  });
+  expect((await res.json()).statusUrl).toBe(
+    `https://api.example/api/artist/${ARTIST}/stories/request?track=Song+%26+Dance&album=The+Record`,
+  );
+});

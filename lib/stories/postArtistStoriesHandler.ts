@@ -7,9 +7,8 @@ import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { recordingCreditsOf } from "@/lib/stories/recordingCreditsOf";
-import { recordingIsArtists } from "@/lib/stories/recordingIsArtists";
-import { songIsArtists } from "@/lib/stories/songIsArtists";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
+import { verifiedSongTitle } from "@/lib/stories/verifiedSongTitle";
 
 /**
  * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
@@ -56,12 +55,7 @@ export async function postArtistStoriesHandler(
     const { song, isrc, aboutSong, ...target } = body;
     let about = target;
     if (aboutSong && target.track && (song || isrc)) {
-      // Research is paid: the song must be real, this artist's, and titled as the caller says.
-      // The recording's own code is asked first: it needs no Spotify track, and Spotify's
-      // word stays as the second opinion.
-      const title =
-        (isrc ? await recordingIsArtists(isrc, validated.artistId, target.track) : null) ??
-        (song ? await songIsArtists(song, validated.artistId, target.track) : null);
+      const title = await verifiedSongTitle(validated.artistId, target.track, song, isrc);
       if (!title)
         return NextResponse.json(
           { status: "error", error: "song must be a track by this artist with this title" },

@@ -41,14 +41,17 @@ export interface StoriesView {
   stories: Story[];
 }
 
-/** Where an artist's stories stand for `/api/artist/{id}/stories/request`: ready with them,
- *  researching, researched with nothing reliable found (`none`), failed, or not started. */
+/** The lists a stories read returns, and whether a job is adding more. */
+export interface GroupedStories {
+  generating: boolean;
+  stories: Record<StoryLevel, Story[]>;
+  support?: Story;
+}
+
+/** Where stories stand for `/api/artist/{id}/stories/request`: ready with them, researching,
+ *  researched with nothing reliable found (`none`), failed, or not started. A request about
+ *  a song or album carries the lists in every state. */
 export type StoriesRequest =
-  | {
-      state: "ready";
-      generating: boolean;
-      stories: Record<StoryLevel, Story[]>;
-      support?: Story;
-    }
-  | { state: "researching" | "none" | "failed"; jobId: string }
-  | { state: "not_started" };
+  | ({ state: "ready" } & GroupedStories)
+  | { state: "researching" | "none" | "failed"; jobId: string; stories?: GroupedStories["stories"] }
+  | { state: "not_started"; stories?: GroupedStories["stories"] };

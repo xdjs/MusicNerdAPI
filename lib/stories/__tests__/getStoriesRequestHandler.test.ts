@@ -7,7 +7,7 @@ const { getStoriesRequestHandler } = await import("@/lib/stories/getStoriesReque
 
 const ARTIST = "aab92f80-f9e1-4299-aa33-7dd85c8de5d3";
 const URL_ = `https://api.example/api/artist/${ARTIST}/stories/request`;
-const get = (id = ARTIST) => getStoriesRequestHandler(new Request(URL_), id);
+const get = (id = ARTIST, query = "") => getStoriesRequestHandler(new Request(URL_ + query), id);
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset());
@@ -28,6 +28,19 @@ describe("getStoriesRequestHandler", () => {
       statusUrl: URL_,
     });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(m.current).toHaveBeenCalledWith(ARTIST, { track: null, album: null });
+  });
+
+  it("reports on the song and album in the query, and hands the same ones back", async () => {
+    const res = await get(ARTIST, "?track=Song&album=The%20Record");
+    const target = { track: "Song", album: "The Record" };
+    expect(m.current).toHaveBeenCalledWith(ARTIST, target);
+    expect((await res.json()).statusUrl).toBe(`${URL_}?track=Song&album=The+Record`);
+  });
+
+  it("400s on a title over 200 characters", async () => {
+    expect((await get(ARTIST, `?album=${"x".repeat(201)}`)).status).toBe(400);
+    expect(m.current).not.toHaveBeenCalled();
   });
 
   it("400s on an id that is not a UUID", async () => {
