@@ -49,7 +49,10 @@ export async function researchArtistStories(
       history.map(s => s.headline),
       budget,
     ),
-    first && !history.length ? first(passages, budget).catch((): number[] => []) : ([] as number[]),
+    // A linked story is another artist's: this one still has none of their own.
+    first && !history.some(s => !s.linked)
+      ? first(passages, budget).catch((): number[] => [])
+      : ([] as number[]),
   ]);
   return {
     artistName,

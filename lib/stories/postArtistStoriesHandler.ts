@@ -4,12 +4,15 @@ import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtist
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
+import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 
 /**
  * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
  * partners like Sleeve Note can add stories (Sweetman, 2026-12-10). The
  * caller is logged with the job. An optional `{ track, album }` body makes that track's or
- * album's stories instead of the artist's.
+ * album's stories instead of the artist's. An optional `song` is the Spotify track being
+ * played: the API reads who else is credited on it (`songCreditsOf`), so a new story that
+ * names one of them is linked to both. Who shares a song is never taken from the caller.
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
@@ -23,10 +26,14 @@ export async function postArtistStoriesHandler(
   try {
     const validated = await validateSignedInArtistRequest(request, id);
     if (validated instanceof NextResponse) return validated;
-    const target = await readStoryTargetBody(request);
-    if (!target)
+    const body = await readStoryTargetBody(request);
+    if (!body)
       return NextResponse.json(
-        { status: "error", error: "track and album must be strings of at most 200 characters" },
+        {
+          status: "error",
+          error:
+            "track and album must be strings of at most 200 characters; song a Spotify track ID",
+        },
         { status: 400, headers },
       );
     if (!(await getArtistById(validated.artistId)))
@@ -34,7 +41,11 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
       );
-    const job = await queueStoriesGenerate(validated.artistId, target);
+    const { song, ...target } = body;
+    const credited = song ? await songCreditsOf(song) : [];
+    // Only a song this artist is on can add its other artists to their job.
+    const credits = credited.includes(validated.artistId) ? credited : [];
+    const job = await queueStoriesGenerate(validated.artistId, target, credits);
     console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {

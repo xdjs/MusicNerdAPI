@@ -6,7 +6,10 @@ import type { StoryLevel, StoryTarget } from "@/lib/stories/types";
 /** A target's stories in the `stories` table: its rows, and the columns that place a new one. */
 export interface StoryScope {
   level: StoryLevel;
+  /** The rows saved under this artist: what a save adds to and compares against. */
   where: SQL;
+  /** What a listener reads: those rows, and at the artist level any story linked to the artist. */
+  visible: SQL;
   columns: SQL;
   values: SQL;
 }
@@ -14,7 +17,8 @@ export interface StoryScope {
 /**
  * The rows of the one `stories` table (Sweetman, 2026-12-10) that are a target's stories: a
  * track's by its key, an album's by its key with no track, the artist's with neither. A track
- * story keeps its album as context.
+ * story keeps its album as context. An artist's stories also include those another artist
+ * owns that are linked to them (`story_artists`, Pete, 2026-12-21).
  *
  * @param artistId - The artist.
  * @param target - The track and album, either null.
@@ -31,9 +35,15 @@ export function storyScopeOf(artistId: string, target: StoryTarget): StoryScope 
       : level === "album"
         ? sql`${artist} and track_key is null and album_key = ${albumKey}`
         : sql`${artist} and track_key is null and album_key is null`;
+  const linked = sql`exists (select 1 from story_artists also
+    where also.story_id = stories.id and also.artist_id = ${artistId}::uuid)`;
   return {
     level,
     where,
+    visible:
+      level === "artist"
+        ? sql`(${artist} or ${linked}) and track_key is null and album_key is null`
+        : where,
     columns: sql.raw("artist_id, track_title, track_key, album_title, album_key"),
     values: sql`${artistId}::uuid, ${target.track}, ${trackKey}, ${target.album}, ${albumKey}`,
   };

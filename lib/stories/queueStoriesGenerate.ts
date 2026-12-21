@@ -8,17 +8,24 @@ import type { StoryTarget } from "@/lib/stories/types";
 /**
  * Queues a `stories_generate` job for an artist. The one-live-job-per-artist
  * index makes a second request a no-op, so this returns the live job instead,
- * whatever it is about. A track or album rides in the job's state.
+ * whatever it is about. A track or album rides in the job's state, and so do the other
+ * artists credited on the song whose play asked for it (`jobCreditsOf`).
  *
  * @param artistId - The artist, already checked to exist.
  * @param target - The track and album to write about; neither for the artist's stories.
+ * @param credits - The other credited artists, by ID.
  * @returns The job, and whether it was already running.
  */
 export async function queueStoriesGenerate(
   artistId: string,
   target: StoryTarget = { track: null, album: null },
+  credits: string[] = [],
 ): Promise<{ jobId: string; alreadyRunning: boolean }> {
-  const state = storyLevelOf(target) === "artist" ? {} : { target };
+  const others = [...new Set(credits)].filter(id => id !== artistId);
+  const state = {
+    ...(storyLevelOf(target) === "artist" ? {} : { target }),
+    ...(others.length ? { credits: others } : {}),
+  };
   const created = rowsOf(
     await db.execute(sql`
       insert into artist_research_jobs (artist_id, kind, state)

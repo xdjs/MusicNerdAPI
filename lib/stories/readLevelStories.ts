@@ -28,19 +28,21 @@ export async function readLevelStories(
   const scope = storyScopeOf(artistId, target);
   const match =
     context && target.track && target.album
-      ? sql`${scope.where} and (album_key is null or album_key = ${titleKey(target.album)})`
-      : scope.where;
+      ? sql`${scope.visible} and (album_key is null or album_key = ${titleKey(target.album)})`
+      : scope.visible;
   const where = context?.length
     ? sql`(${sql.join(
-        [match, ...context.map(t => storyScopeOf(artistId, t).where)].map(w => sql`(${w})`),
+        [match, ...context.map(t => storyScopeOf(artistId, t).visible)].map(w => sql`(${w})`),
         sql` or `,
       )})`
     : match;
   const rows = rowsOf(
     await db.execute(sql`
       select id, kind, headline, text, source_url, source_title, image_url,
-        cta_label, cta_url, created_at${context ? sql`, track_key, album_key` : sql``}
-      from stories where ${where} and ${publicStorySourceSql()} order by created_at desc`),
+        cta_label, cta_url, created_at, artist_id <> ${artistId}::uuid as linked${
+          context ? sql`, track_key, album_key` : sql``
+        }
+      from stories where ${where} and ${publicStorySourceSql(artistId)} order by created_at desc`),
   ).filter(row => {
     if (!row || typeof row !== "object" || !("source_url" in row)) return true;
     return (

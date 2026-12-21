@@ -38,6 +38,13 @@ CREATE TABLE IF NOT EXISTS "public"."stories" (
     CONSTRAINT "stories_level_check" CHECK (((("kind" <> 'track'::"text") OR ("track_key" IS NOT NULL)) AND (("kind" <> 'album'::"text") OR (("album_key" IS NOT NULL) AND ("track_key" IS NULL))))),
     CONSTRAINT "stories_source_check" CHECK ((("kind" = 'support'::"text") OR (("source_url" IS NOT NULL) AND ("source_title" IS NOT NULL))))
 );
+-- xdjs/MusicNerdDatabase story_artists: the other artists a story also belongs to.
+CREATE TABLE IF NOT EXISTS "public"."story_artists" (
+    "story_id" "uuid" NOT NULL,
+    "artist_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "story_artists_pkey" PRIMARY KEY ("story_id", "artist_id")
+);
 CREATE UNIQUE INDEX "artist_research_jobs_one_live" ON "public"."artist_research_jobs" USING "btree" ("artist_id", "kind") WHERE ("status" = ANY (ARRAY['pending'::"text", 'running'::"text"]));
 CREATE INDEX "stories_artist_track_album" ON "public"."stories" USING "btree" ("artist_id", "track_key", "album_key", "created_at");
 

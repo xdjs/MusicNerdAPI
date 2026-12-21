@@ -19,6 +19,8 @@ const factRowSchema = z.object({
     .transform(v => (v instanceof Date ? v.toISOString() : v)),
   track_key: z.string().min(1).nullable(),
   album_key: z.string().min(1).nullable(),
+  /** Another artist owns the story; it is linked to this one (`story_artists`). */
+  linked: z.boolean().optional().catch(undefined),
 });
 
 const supportRowSchema = factRowSchema.extend({

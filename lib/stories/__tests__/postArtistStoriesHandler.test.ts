@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
 
-const m = vi.hoisted(() => ({ validate: vi.fn(), artist: vi.fn(), queue: vi.fn() }));
+const m = vi.hoisted(() => ({
+  validate: vi.fn(),
+  artist: vi.fn(),
+  queue: vi.fn(),
+  credits: vi.fn(),
+}));
+vi.mock("@/lib/stories/songCreditsOf", () => ({ songCreditsOf: m.credits }));
 vi.mock("@/lib/auth/validateSignedInArtistRequest", () => ({
   validateSignedInArtistRequest: m.validate,
 }));
@@ -37,7 +43,7 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE);
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, []);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
@@ -76,12 +82,29 @@ describe("postArtistStoriesHandler", () => {
       req(JSON.stringify({ track: "Bilongo", album: "Puerta del Sur" })),
       ARTIST,
     );
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" });
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" }, []);
   });
 
   it("400s on a body that isn't JSON or has a bad field, without queueing", async () => {
     expect((await postArtistStoriesHandler(req("{"), ARTIST)).status).toBe(400);
     expect((await postArtistStoriesHandler(req('{"track":5}'), ARTIST)).status).toBe(400);
     expect(m.queue).not.toHaveBeenCalled();
+  });
+
+  it("adds the song's other artists from Spotify's credit, only when this artist is on the song", async () => {
+    const song = "4iV5W9uYEdYUVa79Axb7Rh";
+    const other = "10000000-0000-4000-8000-000000000002";
+    m.credits.mockResolvedValue([other, ARTIST]);
+    await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
+    expect(m.credits).toHaveBeenCalledWith(song);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [other, ARTIST]);
+    // Someone else's song adds nobody, and neither does a song that can't be read.
+    m.credits.mockResolvedValue([other]);
+    await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, []);
+    m.credits.mockResolvedValue([]);
+    const res = await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
+    expect(res.status).toBe(202);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, []);
   });
 });

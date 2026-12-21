@@ -1,3 +1,4 @@
+import { storyCreditsSchema } from "@/lib/stories/storyCreditsSchema";
 import { z } from "zod";
 import { storyDiagnosticsSchema } from "./diagnosticSchemas";
 export { storyDiagnosticsSchema, storySupportIssueSchema } from "./diagnosticSchemas";
@@ -71,6 +72,8 @@ export const storiesJobStateSchema = z.object({
   storyDiagnostics: storyDiagnosticsSchema.optional().catch(undefined),
   /** Receipts of stories saved before the check, by story ID; `saveStories` adds its own. */
   storyEvidence: z.record(z.string(), z.string()).optional().catch(undefined),
+  /** The other artists credited on the song whose play queued the job (`jobCreditsOf`). */
+  credits: storyCreditsSchema.optional().catch(undefined),
 });
 
 /** One Lore source we can cite: numbered, with a web page (an interview answer has none). */

@@ -13,16 +13,22 @@ import { storyPageSql } from "./storyPageSql";
  * Compare the original link without changing the URL returned to the listener.
  * An Instagram post link is the exception to standing alone: see `instagramStorySourceSql`.
  */
-export function publicStorySourceSql() {
+export function publicStorySourceSql(viewerId?: string) {
   const page = storyPageSql(sql`stories.source_url`);
+  // A story linked to a second artist (`story_artists`) is shown as theirs too, so their own
+  // decision about the same page vetoes it for them exactly as the owner's does.
+  const whose = (column: ReturnType<typeof sql>) =>
+    viewerId
+      ? sql`${column} in (stories.artist_id, ${viewerId}::uuid)`
+      : sql`${column} = stories.artist_id`;
   return sql`not exists (
     select 1 from artist_vault_sources v
-    where v.artist_id = stories.artist_id
+    where ${whose(sql`v.artist_id`)}
       and ${storyPageSql(sql`v.url`)} = ${page}
       and (${publicVaultSourceSql()}) is not true
   ) and (${savedStoryEvidenceSql()}) is true and not exists (
     select 1 from artist_social_posts s
-    where s.artist_id = stories.artist_id
+    where ${whose(sql`s.artist_id`)}
       and ${storyPageSql(sql`s.url`)} = ${page}
       and (${publicSocialPostSql()}
         and coalesce(s.raw->>'isRepost','false')='false'

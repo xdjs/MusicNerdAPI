@@ -126,6 +126,12 @@ it("skips the first story for an artist who already has stories, and survives it
   const first = vi.fn();
   await researchArtistStories("a1", "Low", first);
   expect(first).not.toHaveBeenCalled();
+  // A story linked from another artist is told, but this artist still has none of their own.
+  m.history.mockResolvedValue([{ headline: "H", text: "T", linked: true }]);
+  first.mockResolvedValue([]);
+  await researchArtistStories("a1", "Low", first);
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(m.choose.mock.calls.at(-1)?.[2]).toEqual(["H"]);
   m.history.mockResolvedValue([]);
   first.mockRejectedValue(new Error("down"));
   expect((await researchArtistStories("a1", "Low", first)).citations).toHaveLength(1);

@@ -6,7 +6,9 @@ const m = vi.hoisted(() => ({
   buildSupportStory: vi.fn(),
   saveStories: vi.fn(),
   storyPhotoOf: vi.fn(),
+  link: vi.fn(),
 }));
+vi.mock("@/lib/stories/linkStoriesAmong", () => ({ linkStoriesAmong: m.link }));
 vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: m.storyPhotoOf }));
 vi.mock("@/lib/stories/generate/verifyStoryDrafts", () => ({
   verifyStoryDrafts: m.verifyStoryDrafts,
@@ -48,6 +50,26 @@ describe("checkStoriesPhase", () => {
       "discovery",
       "support",
     ]);
+  });
+
+  it("links the artist's stories among the song's other artists after the job finishes", async () => {
+    const credits = ["10000000-0000-4000-8000-000000000002"];
+    m.verifyStoryDrafts.mockResolvedValue([]);
+    m.link.mockResolvedValue(1);
+    // Also when nothing new passed: a first story saved earlier may name them.
+    const out = await checkStoriesPhase(job, artist, { ...state, credits });
+    expect(m.link).toHaveBeenCalledWith(["a1", ...credits]);
+    expect(m.saveStories.mock.invocationCallOrder[0]).toBeLessThan(
+      m.link.mock.invocationCallOrder[0],
+    );
+    expect(out.done).toBe(true);
+    // A failed link never fails a finished job, and no credits means no link.
+    m.link.mockReset().mockRejectedValue(new Error("db"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await checkStoriesPhase(job, artist, { ...state, credits })).done).toBe(true);
+    m.link.mockClear();
+    await checkStoriesPhase(job, artist, state);
+    expect(m.link).not.toHaveBeenCalled();
   });
 
   it("keeps the existing stories when nothing passes", async () => {
