@@ -1,4 +1,4 @@
-import { resolveArtistMapping } from "@/lib/mcp/resolveArtistMapping";
+import { addAppleLink } from "@/lib/recordings/addAppleLink";
 import { appleSongOwner } from "@/lib/recordings/appleSongOwner";
 import type { Recording } from "@/lib/recordings/types";
 import { songTitleSaid } from "@/lib/stories/songTitleSaid";
@@ -15,7 +15,8 @@ const said = (name: string) =>
  * Apple Music play needs no other service. Saved only when nothing is in doubt: the
  * recording has one artist, and Apple's own public record of the song names that Apple
  * artist, the same title, and the artist's name. What the player said is never saved on its
- * word. The name is a second check here, never what joins the two.
+ * word. The name is a second check here, never what joins the two. It only ever adds a link
+ * (`addAppleLink`): an existing one, or an ID another artist holds, is a person's to settle.
  *
  * @param recording - Who made the recording, from its ISRC.
  * @param isrc - The ISRC, for the saved reasoning.
@@ -41,17 +42,13 @@ export async function saveAppleLink(
   )
     return false;
   try {
-    const saved = await resolveArtistMapping({
-      artistId: artist.id,
-      platform: "apple_music",
-      platformId: apple.artist,
-      confidence: "medium",
-      source: "recording",
-      reasoning: `ISRC ${isrc} is this artist's on ${recording.via} and Apple Music artist ${apple.artist}'s on Apple Music`,
-    });
-    return saved.created || saved.updated;
+    return await addAppleLink(
+      artist.id,
+      apple.artist,
+      `ISRC ${isrc} is this artist's on ${recording.via} and Apple Music artist ${apple.artist}'s on Apple Music`,
+    );
   } catch (e) {
-    // Another artist already holds the ID, or this artist another: a person decides those.
+    // Saving is a convenience: the answer already found stands without it.
     console.warn("[saveAppleLink] not saved:", e);
     return false;
   }

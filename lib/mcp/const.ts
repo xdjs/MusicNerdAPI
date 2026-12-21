@@ -23,8 +23,6 @@ export const VALID_SOURCES = new Set([
   "name_search",
   "web_search",
   "manual",
-  // One recording's ISRC credited to the artist on two services (`saveAppleLink`).
-  "recording",
 ]);
 
 /** Why an artist is excluded from mapping; `z.enum` needs the readonly tuple, the set is for O(1) lookups. */
