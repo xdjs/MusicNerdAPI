@@ -17,6 +17,10 @@ a credit with context, or how the artwork got made. Preserve speaker, individual
 chronology, uncertainty and what actually happened. Attribute memories to the person remembering.
 Never invent a motive, influence, cause, result, dialogue, or a scene. Do not turn plans into facts.
 Use natural language. Name the artist and reveal the specific fact in a short sentence-case headline.
+Put the most surprising concrete thing in that moment in the headline: what someone did, refused,
+paid, built or said no to, with its number or name. A listener should want to retell the headline
+alone. Never headline the general arrangement, habit or summary that the surprise led to, and
+never tease: state it, and keep who did it exactly as the passage has it.
 Give the listener one or two more sentences with a different revealing detail from that same moment.
 The body must explain or continue the specific headline. Two unrelated facts from one release
 do not tell one story. Keep the point of view consistent. If the passage has no second related
