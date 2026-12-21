@@ -15,7 +15,7 @@ const page = (image: string | null) => ({
   text: "t",
   image,
 });
-const draft = (kind: "artist" | "discovery", recommendedArtist: string | null = null) =>
+const draft = (kind: "artist" | "discovery" | "track", recommendedArtist: string | null = null) =>
   ({ kind, headline: "H", text: "T", citIndex: 1, recommendedArtist }) as const;
 const pick = { id: "p1", customImage: null, spotify: "sp1" };
 
@@ -62,5 +62,16 @@ describe("toNewStory", () => {
     expect(
       await toNewStory(draft("discovery", "Nobody"), page(null), artist, "own.jpg"),
     ).toBeNull();
+  });
+
+  it("keeps a song's story with no photo, since the player shows the album's cover", async () => {
+    const story = await toNewStory(draft("track"), page(null), artist, null);
+    expect(story).toMatchObject({ kind: "track", headline: "H", imageUrl: null });
+    // It still prefers the page's photo, then the artist's, when there is one.
+    expect((await toNewStory(draft("track"), page(null), artist, "own.jpg"))?.imageUrl).toBe(
+      "own.jpg",
+    );
+    // An artist's story with none is still not saved.
+    expect(await toNewStory(draft("artist"), page(null), artist, null)).toBeNull();
   });
 });
