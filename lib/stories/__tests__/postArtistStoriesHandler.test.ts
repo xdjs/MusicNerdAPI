@@ -172,4 +172,37 @@ describe("postArtistStoriesHandler", () => {
     const plain = req('{"track":"Remind Me to Forget"}');
     expect((await postArtistStoriesHandler(plain, ARTIST)).status).toBe(202);
   });
+
+  it("takes a song on trust from one of our own servers, without asking Spotify again", async () => {
+    vi.stubEnv("STORIES_TRUSTED_CALLERS", "someone-else, U1");
+    m.researched.mockResolvedValue(false);
+    const body = JSON.stringify({
+      track: "Remind Me to Forget (feat. Miguel)",
+      about: "song",
+      song: "4iV5W9uYEdYUVa79Axb7Rh",
+    });
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
+    expect(m.real).not.toHaveBeenCalled();
+    expect(m.queue).toHaveBeenLastCalledWith(
+      ARTIST,
+      { track: "Remind Me to Forget", album: null },
+      [],
+      true,
+    );
+    // The same person signed in with a token is checked like anyone else.
+    m.real.mockResolvedValue(null);
+    const signedIn = new Request("https://api/x", {
+      method: "POST",
+      body,
+      headers: { Authorization: "Bearer token" },
+    });
+    expect((await postArtistStoriesHandler(signedIn, ARTIST)).status).toBe(400);
+    expect(m.real).toHaveBeenCalledTimes(1);
+    // Anyone else is still checked, and an unset list trusts nobody.
+    vi.stubEnv("STORIES_TRUSTED_CALLERS", "someone-else");
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
+    vi.stubEnv("STORIES_TRUSTED_CALLERS", "");
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(400);
+    vi.unstubAllEnvs();
+  });
 });

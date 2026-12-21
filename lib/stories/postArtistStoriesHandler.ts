@@ -7,7 +7,9 @@ import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { songIsArtists } from "@/lib/stories/songIsArtists";
+import { songTitleBase } from "@/lib/stories/songTitleBase";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
+import { trustedStoryCaller } from "@/lib/stories/trustedStoryCaller";
 
 /**
  * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
@@ -55,7 +57,11 @@ export async function postArtistStoriesHandler(
     let about = target;
     if (aboutSong && target.track && song) {
       // Research is paid: the song must be real, this artist's, and titled as the caller says.
-      const title = await songIsArtists(song, validated.artistId, target.track);
+      // One of our own servers has already confirmed that with Spotify (`trustedStoryCaller`),
+      // so a song is still researched while this API's own Spotify access is rate limited.
+      const title = trustedStoryCaller(request, validated.userId)
+        ? songTitleBase(target.track) || null
+        : await songIsArtists(song, validated.artistId, target.track);
       if (!title)
         return NextResponse.json(
           { status: "error", error: "song must be a track by this artist with this title" },
