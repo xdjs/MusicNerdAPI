@@ -20,11 +20,13 @@ describe("readLevelStories", () => {
     const { text, params } = renderSql(execute.mock.calls[0][0] as SQL);
     // The row says whether another artist owns it, and the reader's own source veto applies too.
     expect(text).toMatch(/artist_id <> \$1::uuid as linked/);
-    expect(text).toMatch(/from stories where artist_id = \$2::uuid and track_key = \$3/);
-    expect(text).toMatch(/v\.artist_id in \(stories\.artist_id, \$4::uuid\)/);
+    expect(text).toMatch(/from stories where artist_id = \$2::uuid and track_key is not null/);
+    expect(text).toMatch(/track_key in \(\$3, \$4\) or [\s\S]* = \$5\)/);
+    expect(text).toMatch(/v\.artist_id in \(stories\.artist_id, \$6::uuid\)/);
     expect(text).toMatch(/order by created_at desc$/);
     expect(text).not.toMatch(/position/);
-    expect(params.slice(0, 3)).toEqual(["a1", "a1", "bilongo"]);
-    expect(params.slice(3).every(param => param === "a1")).toBe(true);
+    // The title's key (as given, and undecorated), then the title as a listener says it.
+    expect(params.slice(0, 5)).toEqual(["a1", "a1", "bilongo", "bilongo", "bilongo"]);
+    expect(params.slice(5).every(param => param === "a1")).toBe(true);
   });
 });
