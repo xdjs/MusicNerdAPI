@@ -10,17 +10,20 @@ import type { StoryTarget } from "@/lib/stories/types";
  *
  * @param artistId - The artist.
  * @param target - The track and album the caller asked about.
- * @param job - The job started or already running; none when no research started.
- * @returns 202 with the stories and the job, or 200 with the stories alone.
+ * @param researching - Whether a job was started or is already running for this request.
+ * @returns The same body as `GET`: 202 while researching, else 200.
  */
 export async function storiesResponse(
   artistId: string,
   target: StoryTarget,
-  job?: { jobId: string; alreadyRunning: boolean },
+  researching = false,
 ): Promise<NextResponse> {
   const view = await readArtistStories(artistId, target, "grouped");
   return NextResponse.json(
-    { status: "ok", artistId, ...view, ...job },
-    { status: job ? 202 : 200, headers: { ...getCorsHeaders(), "Cache-Control": "no-store" } },
+    { status: "ok", artistId, ...view },
+    {
+      status: researching ? 202 : 200,
+      headers: { ...getCorsHeaders(), "Cache-Control": "no-store" },
+    },
   );
 }

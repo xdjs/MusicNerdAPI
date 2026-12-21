@@ -25,7 +25,7 @@ import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReach
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 with the stories and the job, 200 with the stories when no research starts,
+ * @returns The same body as `GET` (202 while researching, 200 when none starts),
  *   or 400 / 401 / 404 / 500.
  */
 export async function postArtistStoriesHandler(
@@ -84,7 +84,7 @@ export async function postArtistStoriesHandler(
     const credits = credited.includes(validated.artistId) ? credited : [];
     const job = await queueStoriesGenerate(validated.artistId, about, credits, aboutSong);
     console.info("[stories] generate", { ...validated, ...job });
-    return storiesResponse(validated.artistId, target, job);
+    return storiesResponse(validated.artistId, target, true);
   } catch (e) {
     console.error("[stories] generate error:", e);
     return NextResponse.json(

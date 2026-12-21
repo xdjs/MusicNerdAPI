@@ -19,13 +19,7 @@ describe("postArtistStoriesHandler", () => {
   it("queues a job and returns 202 with CORS", async () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
-    expect(await res.json()).toEqual({
-      status: "ok",
-      artistId: ARTIST,
-      ...VIEW,
-      jobId: "j1",
-      alreadyRunning: false,
-    });
+    expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, ...VIEW });
     expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, [], false);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
@@ -44,7 +38,7 @@ describe("postArtistStoriesHandler", () => {
     m.queue.mockResolvedValueOnce({ jobId: "j0", alreadyRunning: true });
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
-    expect((await res.json()).alreadyRunning).toBe(true);
+    expect(await res.json()).not.toHaveProperty("alreadyRunning");
   });
 
   it("404s on an unknown artist (any signed-in user can ask)", async () => {

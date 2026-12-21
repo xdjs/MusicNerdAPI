@@ -9,16 +9,10 @@ const TARGET = { track: "Bilongo", album: "Puerta del Sur" };
 const VIEW = { generating: true, stories: { track: [], album: [], artist: [] } };
 beforeEach(() => read.mockReset().mockResolvedValue(VIEW));
 
-it("returns 202 with the saved stories and the job when research runs", async () => {
-  const res = await storiesResponse(ARTIST, TARGET, { jobId: "j1", alreadyRunning: false });
+it("returns 202 with exactly what GET returns when research runs", async () => {
+  const res = await storiesResponse(ARTIST, TARGET, true);
   expect(res.status).toBe(202);
-  expect(await res.json()).toEqual({
-    status: "ok",
-    artistId: ARTIST,
-    ...VIEW,
-    jobId: "j1",
-    alreadyRunning: false,
-  });
+  expect(await res.json()).toEqual({ status: "ok", artistId: ARTIST, ...VIEW });
   expect(read).toHaveBeenCalledWith(ARTIST, TARGET, "grouped");
   expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   expect(res.headers.get("Cache-Control")).toBe("no-store");
