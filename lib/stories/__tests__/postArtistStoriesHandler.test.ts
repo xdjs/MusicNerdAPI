@@ -138,6 +138,7 @@ describe("postArtistStoriesHandler", () => {
     // The caller's spelling is checked, then dropped: Spotify's title is what is researched.
     const body = JSON.stringify({
       track: "remind me to forget (feat. anything a caller likes)",
+      album: "An album a caller made up",
       about: "song",
       song,
     });

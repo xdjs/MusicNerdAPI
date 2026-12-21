@@ -61,8 +61,9 @@ export async function postArtistStoriesHandler(
           { status: "error", error: "song must be a track by this artist with this title" },
           { status: 400, headers },
         );
-      // From here on the title is Spotify's own, never the caller's spelling.
-      about = { ...target, track: title };
+      // From here on the title is Spotify's own, never the caller's spelling, and no album
+      // the caller named rides along: a song's stories belong to the song alone.
+      about = { track: title, album: null };
       // A song is researched once: one with nothing written about it is not searched again.
       if (await songAlreadyResearched(validated.artistId, title))
         return NextResponse.json(
