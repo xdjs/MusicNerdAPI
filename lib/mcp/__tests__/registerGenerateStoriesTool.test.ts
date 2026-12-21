@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { callTool, testServer } from "@/lib/mcp/__tests__/toolTestUtils";
 
-const m = vi.hoisted(() => ({ artist: vi.fn(), queue: vi.fn() }));
+const m = vi.hoisted(() => ({ artist: vi.fn(), queue: vi.fn(), limit: vi.fn() }));
+vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
+  storyResearchLimitReached: m.limit,
+}));
 vi.mock("@/lib/artists/getArtistById", () => ({ getArtistById: m.artist }));
 vi.mock("@/lib/stories/queueStoriesGenerate", () => ({ queueStoriesGenerate: m.queue }));
 const { registerGenerateStoriesTool } = await import("@/lib/mcp/registerGenerateStoriesTool");
@@ -51,6 +54,13 @@ describe("generate_stories", () => {
     m.artist.mockResolvedValueOnce(undefined);
     const { parsed } = await callTool(register(testServer()), { artistId });
     expect(parsed.code).toBe("NOT_FOUND");
+  });
+
+  it("queues nothing once the day's research allowance is used", async () => {
+    m.limit.mockResolvedValue(true);
+    const { parsed } = await callTool(register(testServer()), { artistId });
+    expect(parsed.code).toBe("RATE_LIMITED");
+    expect(m.queue).not.toHaveBeenCalled();
   });
 
   it("reports a failure to queue", async () => {

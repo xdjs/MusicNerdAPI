@@ -5,6 +5,7 @@ import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
+import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
 /**
  * `POST /api/artist/{id}/stories`: any signed-in user queues new stories, so
@@ -16,7 +17,7 @@ import { songCreditsOf } from "@/lib/stories/songCreditsOf";
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 500.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 429 / 500.
  */
 export async function postArtistStoriesHandler(
   request: Request,
@@ -40,6 +41,13 @@ export async function postArtistStoriesHandler(
       return NextResponse.json(
         { status: "error", error: "Artist not found" },
         { status: 404, headers },
+      );
+    // The day's research allowance, across every caller. A player never asks while a job
+    // is already running for the artist, so this only ever refuses a new run.
+    if (await storyResearchLimitReached())
+      return NextResponse.json(
+        { status: "error", error: "Story research has reached today's limit" },
+        { status: 429, headers },
       );
     const { song, ...target } = body;
     const credited = song ? await songCreditsOf(song) : [];
