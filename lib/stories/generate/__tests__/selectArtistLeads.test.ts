@@ -32,3 +32,19 @@ it("sends no empty requests and allows silence", async () => {
   call.mockResolvedValueOnce({ output: { artist: [], discovery: [] } });
   expect(await selectArtistLeads("Low", pages)).toEqual([]);
 });
+
+it("for a song, names the song and asks only for passages about it", async () => {
+  call.mockReset();
+  call.mockResolvedValueOnce({ output: { artist: [1], discovery: [] } });
+  await selectArtistLeads("Low", pages, [], 1000, "Lullaby");
+  const sent = call.mock.calls[0][0];
+  expect(JSON.parse(sent.prompt).song).toBe("Lullaby");
+  // The title is data in the prompt, never part of the instructions.
+  expect(sent.instructions).toContain("only mentions the song's title");
+  expect(sent.instructions).not.toContain("Lullaby");
+  // An artist's run is unchanged.
+  call.mockResolvedValueOnce({ output: { artist: [1], discovery: [] } });
+  await selectArtistLeads("Low", pages);
+  expect(call.mock.calls[1][0].instructions).not.toContain("one song");
+  expect(JSON.parse(call.mock.calls[1][0].prompt)).not.toHaveProperty("song");
+});

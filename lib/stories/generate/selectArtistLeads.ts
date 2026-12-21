@@ -28,12 +28,23 @@ Each row contains a passage ID, source number, title and passage. Return passage
 Favor artist stories over discovery when both could use the same document.
 Return empty arrays where warranted. Do not pad either list.`;
 
-/** The selector cannot author a citation, change its position or pass prose to the writer. */
+// A song's run: naming the title is not enough, the passage has to be about the song.
+const SONG_RULES = `
+These stories are for one song, named in "song". Under artist, select only passages that tell
+something about that song itself: how it was written or recorded, who worked on it, what it is
+about, where a sound or sample came from, how it was released or received. The artist's own
+account of making it is the best lead there is. A passage that only mentions the song's title,
+or plugs it, while telling another story is not a lead, however good that other story is.
+Return discovery empty. Return artist empty when nothing is about the song.`;
+
+/** The selector cannot author a citation, change its position or pass prose to the writer.
+ * `song` narrows the choice to passages about that song (`SONG_RULES`). */
 export async function selectArtistLeads(
   artist: string,
   passages: ArtistPassage[],
   previous: string[] = [],
   timeoutMs = 26000,
+  song?: string,
 ): Promise<StoryCitation[]> {
   if (!passages.length) return [];
   const sources = [...new Set(passages.map(p => p.url))];
@@ -41,11 +52,13 @@ export async function selectArtistLeads(
   const { output } = await generateStoryObject("select", {
     model: MODEL_STORY_SELECTION,
     schema,
-    instructions: notes.some(Boolean)
-      ? instructions + INSTAGRAM_CAPTION_RULES + INSTAGRAM_SELECT_RULES
-      : instructions,
+    instructions:
+      (notes.some(Boolean)
+        ? instructions + INSTAGRAM_CAPTION_RULES + INSTAGRAM_SELECT_RULES
+        : instructions) + (song ? SONG_RULES : ""),
     prompt: JSON.stringify({
       artist,
+      ...(song ? { song: song.slice(0, 200) } : {}),
       previous: previous.slice(0, 80).map(s => s.slice(0, 160)),
       passages: passages.map((p, i) => [
         p.index,

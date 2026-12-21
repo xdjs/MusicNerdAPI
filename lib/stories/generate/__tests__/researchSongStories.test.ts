@@ -114,3 +114,17 @@ it("reads the artist's own saved sources and post captions too, each page once",
     caption.url,
   ]);
 });
+
+it("tells the selector which song the leads are for, and never reads Music Nerd's own pages", async () => {
+  m.search.mockResolvedValue([
+    { ...article, url: "https://musicnerd.net/artist/3e569150" },
+    { ...article, url: "https://example.org/kygo" },
+  ]);
+  m.passages.mockReturnValue([passage(1, "Kygo wrote Remind Me to Forget in a day.")]);
+  await researchSongStories("a1", "Kygo", target);
+  expect((m.docs.mock.calls[0][1] as { url: string }[]).map(d => d.url)).toEqual([
+    article.url,
+    "https://example.org/kygo",
+  ]);
+  expect(m.choose.mock.calls[0][4]).toBe("Remind Me to Forget");
+});
