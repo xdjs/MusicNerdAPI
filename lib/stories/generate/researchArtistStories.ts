@@ -5,6 +5,7 @@ import { artistPassages } from "./artistPassages";
 import { artistStorySources } from "./artistStorySources";
 import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
+import { songStoriesTold } from "./songStoriesTold";
 import { STORIES_PER_KIND } from "./const";
 import type { ArtistPassage, StoryResearch } from "./types";
 
@@ -16,7 +17,7 @@ import type { ArtistPassage, StoryResearch } from "./types";
 export async function researchArtistStories(
   artistId: string,
   artistName: string,
-  first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number[]>,
+  first?: (passages: ArtistPassage[], timeoutMs: number, previous: string[]) => Promise<number[]>,
 ): Promise<StoryResearch> {
   const started = Date.now();
   const documents = await publicStoryDocuments(artistId, [
@@ -24,6 +25,8 @@ export async function researchArtistStories(
     ...(await artistInstagramSources(artistId)),
   ]);
   const history = await artistStoryHistory(artistId);
+  // What the artist's songs and albums already tell is told: never again as an artist story.
+  const previous = [...history, ...(await songStoriesTold(artistId))].map(s => s.headline);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
   const saved = new Set(documents.map(d => d.url));
   let passages = artistPassages(artistName, documents, undefined, used);
@@ -43,15 +46,10 @@ export async function researchArtistStories(
   // One 51s tick. Reuse spare search time for slow selection, leaving 21s for edits.
   const budget = Math.max(1000, Math.min(26000, 29000 - (Date.now() - started)));
   const [citations, told] = await Promise.all([
-    selectArtistLeads(
-      artistName,
-      passages,
-      history.map(s => s.headline),
-      budget,
-    ),
+    selectArtistLeads(artistName, passages, previous, budget),
     // A linked story is another artist's: this one still has none of their own.
     first && !history.some(s => !s.linked)
-      ? first(passages, budget).catch((): number[] => [])
+      ? first(passages, budget, previous).catch((): number[] => [])
       : ([] as number[]),
   ]);
   return {

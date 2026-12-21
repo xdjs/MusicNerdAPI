@@ -1,3 +1,4 @@
+import { songStoriesTold } from "@/lib/stories/generate/songStoriesTold";
 import { artistStoryHistory } from "./artistStoryHistory";
 import { reviewArtistBatch } from "./reviewArtistBatch";
 import { currentPassages } from "./currentPassages";
@@ -66,7 +67,11 @@ async function checkAndSave(
     ? await reviewArtistBatch(
         state.research.artistName,
         verified,
-        await artistStoryHistory(artist.id),
+        // An artist's run also reads what their songs and albums already tell.
+        [
+          ...(await artistStoryHistory(artist.id)),
+          ...(level === "artist" ? await songStoriesTold(artist.id) : []),
+        ],
         audit.reject,
       )
     : verified;

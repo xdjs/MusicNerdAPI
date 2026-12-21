@@ -37,8 +37,8 @@ export async function writeStoriesPhase(
     artist.id,
     name,
     jobTargetOf(job.state),
-    async (passages, timeoutMs) => {
-      told = await writeFirstStory(artist, passages, timeoutMs);
+    async (passages, timeoutMs, previous) => {
+      told = await writeFirstStory(artist, passages, timeoutMs, previous);
       return told.map(story => story.index);
     },
     song,
