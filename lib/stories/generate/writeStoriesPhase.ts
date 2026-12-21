@@ -4,6 +4,7 @@ import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { acceptDraft } from "@/lib/stories/generate/acceptDraft";
 import { gatherStoryResearch } from "@/lib/stories/generate/gatherStoryResearch";
 import { jobCreditsOf } from "@/lib/stories/generate/jobCreditsOf";
+import { jobSongOf } from "@/lib/stories/generate/jobSongOf";
 import { jobTargetOf } from "@/lib/stories/generate/jobTargetOf";
 import { storyDiagnostics } from "@/lib/stories/generate/storyDiagnostics";
 import type { StoriesJobState } from "@/lib/stories/generate/types";
@@ -31,6 +32,7 @@ export async function writeStoriesPhase(
   // The queued state is replaced below: carry the song's other artists to the check.
   const credits = jobCreditsOf(job.state);
   let told: FirstStory[] = [];
+  const song = jobSongOf(job.state);
   const research = await gatherStoryResearch(
     artist.id,
     name,
@@ -39,8 +41,12 @@ export async function writeStoriesPhase(
       told = await writeFirstStory(artist, passages, timeoutMs);
       return told.map(story => story.index);
     },
+    song,
   );
-  const written = await writeStoryDrafts(research, deadline);
+  // A song job's passages all name the song: what the writer tells from them is its story.
+  const written = (await writeStoryDrafts(research, deadline)).map(draft =>
+    song && draft.kind === "artist" ? { ...draft, kind: "track" as const } : draft,
+  );
   const audit = storyDiagnostics(written);
   if (!written.length)
     audit.report.emptyReason = research.citations.length

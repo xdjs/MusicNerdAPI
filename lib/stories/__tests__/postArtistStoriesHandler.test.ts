@@ -7,7 +7,9 @@ const m = vi.hoisted(() => ({
   queue: vi.fn(),
   credits: vi.fn(),
   limit: vi.fn(),
+  researched: vi.fn(),
 }));
+vi.mock("@/lib/stories/songAlreadyResearched", () => ({ songAlreadyResearched: m.researched }));
 vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
   storyResearchLimitReached: m.limit,
 }));
@@ -47,7 +49,7 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(), ARTIST);
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ status: "ok", jobId: "j1", alreadyRunning: false });
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, []);
+    expect(m.queue).toHaveBeenCalledWith(ARTIST, NONE, [], false);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
@@ -86,7 +88,12 @@ describe("postArtistStoriesHandler", () => {
       req(JSON.stringify({ track: "Bilongo", album: "Puerta del Sur" })),
       ARTIST,
     );
-    expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Bilongo", album: "Puerta del Sur" }, []);
+    expect(m.queue).toHaveBeenCalledWith(
+      ARTIST,
+      { track: "Bilongo", album: "Puerta del Sur" },
+      [],
+      false,
+    );
   });
 
   it("400s on a body that isn't JSON or has a bad field, without queueing", async () => {
@@ -101,15 +108,15 @@ describe("postArtistStoriesHandler", () => {
     m.credits.mockResolvedValue([other, ARTIST]);
     await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
     expect(m.credits).toHaveBeenCalledWith(song);
-    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [other, ARTIST]);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [other, ARTIST], false);
     // Someone else's song adds nobody, and neither does a song that can't be read.
     m.credits.mockResolvedValue([other]);
     await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
-    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, []);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [], false);
     m.credits.mockResolvedValue([]);
     const res = await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
     expect(res.status).toBe(202);
-    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, []);
+    expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, [], false);
   });
 
   it("answers 429 and queues nothing once the day's research allowance is used", async () => {
@@ -122,5 +129,27 @@ describe("postArtistStoriesHandler", () => {
     });
     expect(m.queue).not.toHaveBeenCalled();
     expect(m.credits).not.toHaveBeenCalled();
+  });
+
+  it("queues a song job once: a song already researched answers 409 and queues nothing", async () => {
+    const body = JSON.stringify({ track: "Remind Me to Forget", about: "song" });
+    m.researched.mockResolvedValue(false);
+    expect((await postArtistStoriesHandler(req(body), ARTIST)).status).toBe(202);
+    expect(m.researched).toHaveBeenCalledWith(ARTIST, "Remind Me to Forget");
+    expect(m.queue).toHaveBeenLastCalledWith(
+      ARTIST,
+      { track: "Remind Me to Forget", album: null },
+      [],
+      true,
+    );
+    m.queue.mockClear();
+    m.researched.mockResolvedValue(true);
+    const again = await postArtistStoriesHandler(req(body), ARTIST);
+    expect(again.status).toBe(409);
+    expect(m.queue).not.toHaveBeenCalled();
+    // A plain track request is the three-story packet, as before, and is never refused.
+    expect(
+      (await postArtistStoriesHandler(req('{"track":"Remind Me to Forget"}'), ARTIST)).status,
+    ).toBe(202);
   });
 });

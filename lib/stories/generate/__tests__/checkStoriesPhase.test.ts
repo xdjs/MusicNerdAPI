@@ -7,7 +7,11 @@ const m = vi.hoisted(() => ({
   saveStories: vi.fn(),
   storyPhotoOf: vi.fn(),
   link: vi.fn(),
+  review: vi.fn(),
+  history: vi.fn(),
 }));
+vi.mock("@/lib/stories/generate/reviewArtistBatch", () => ({ reviewArtistBatch: m.review }));
+vi.mock("@/lib/stories/generate/artistStoryHistory", () => ({ artistStoryHistory: m.history }));
 vi.mock("@/lib/stories/linkStoriesAmong", () => ({ linkStoriesAmong: m.link }));
 vi.mock("@/lib/stories/generate/storyPhotoOf", () => ({ storyPhotoOf: m.storyPhotoOf }));
 vi.mock("@/lib/stories/generate/verifyStoryDrafts", () => ({
@@ -70,6 +74,29 @@ describe("checkStoriesPhase", () => {
     m.link.mockClear();
     await checkStoriesPhase(job, artist, state);
     expect(m.link).not.toHaveBeenCalled();
+  });
+
+  it("keeps every distinct story from a song job, four at most, under the song", async () => {
+    const target = { track: "Remind Me to Forget", album: null };
+    const page = (n: number) => ({
+      url: "https://example.org/" + n,
+      origin: { start: n * 100, end: n * 100 + 50, digest: String(n).repeat(64) },
+    });
+    m.verifyStoryDrafts.mockResolvedValue(
+      [1, 2, 3, 4, 5].map(n => ({ draft: { kind: "track", headline: "H" + n }, page: page(n) })),
+    );
+    m.review.mockImplementation(async (_name: string, items: unknown[]) => items);
+    m.buildSupportStory.mockResolvedValue(null);
+    m.saveStories.mockResolvedValue(4);
+    await checkStoriesPhase(job, artist, {
+      ...state,
+      research: { ...state.research, target, passageCount: 5 },
+    });
+    const [, , saved, savedTarget] = m.saveStories.mock.calls[0];
+    expect(saved).toHaveLength(4);
+    expect(saved.every((story: { independent?: boolean }) => story.independent)).toBe(true);
+    expect(savedTarget).toEqual(target);
+    expect(m.review).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the existing stories when nothing passes", async () => {

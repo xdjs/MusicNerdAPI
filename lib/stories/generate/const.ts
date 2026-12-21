@@ -41,6 +41,8 @@ export const ARTIST_WINDOW_CHARS = 1600;
 /** Artist runs should have six distinct stories when the material allows, never a minimum. */
 export const ARTIST_STORY_LIMIT = 12;
 export const ARTIST_STORY_TARGET = 6;
+/** A song's own research keeps at most this many stories: fewer sources, a smaller run. */
+export const SONG_STORY_LIMIT = 4;
 /** Captions are short and plentiful. Most of the 64 passages stay with articles and PDFs. */
 export const INSTAGRAM_PASSAGE_LIMIT = 16;
 /** Added to a model's instructions only when one of its inputs carries `instagramContext`. */

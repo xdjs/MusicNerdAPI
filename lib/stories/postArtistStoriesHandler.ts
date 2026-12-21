@@ -4,6 +4,7 @@ import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtist
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
+import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
@@ -17,7 +18,7 @@ import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReach
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 429 / 500.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 409 / 429 / 500.
  */
 export async function postArtistStoriesHandler(
   request: Request,
@@ -49,11 +50,21 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Story research has reached today's limit" },
         { status: 429, headers },
       );
-    const { song, ...target } = body;
+    const { song, aboutSong, ...target } = body;
+    // A song is researched once: one with nothing written about it is not searched again.
+    if (
+      aboutSong &&
+      target.track &&
+      (await songAlreadyResearched(validated.artistId, target.track))
+    )
+      return NextResponse.json(
+        { status: "error", error: "This song has already been researched" },
+        { status: 409, headers },
+      );
     const credited = song ? await songCreditsOf(song) : [];
     // Only a song this artist is on can add its other artists to their job.
     const credits = credited.includes(validated.artistId) ? credited : [];
-    const job = await queueStoriesGenerate(validated.artistId, target, credits);
+    const job = await queueStoriesGenerate(validated.artistId, target, credits, aboutSong);
     console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {

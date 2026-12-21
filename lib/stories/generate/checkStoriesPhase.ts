@@ -4,6 +4,9 @@ import { currentPassages } from "./currentPassages";
 import type { ArtistRow } from "@/lib/artists/types";
 import type { ResearchJob, SliceOutcome } from "@/lib/research/types";
 import { buildSupportStory } from "@/lib/stories/generate/buildSupportStory";
+import { SONG_STORY_LIMIT } from "@/lib/stories/generate/const";
+import { distinctPassage } from "@/lib/stories/generate/distinctPassage";
+import type { StoryCitation } from "@/lib/stories/generate/types";
 import { linkStoriesAmong } from "@/lib/stories/linkStoriesAmong";
 import { orderStories } from "@/lib/stories/generate/orderStories";
 import { saveStories } from "@/lib/stories/generate/saveStories";
@@ -57,8 +60,8 @@ async function checkAndSave(
     return false;
   });
   const verified = await verifyStoryDrafts(eligible, pages, audit.reject);
-  const modern =
-    level === "artist" && state.research.passageCount !== undefined && verified.length > 0;
+  // Passage research: an artist's stories, or a song's (`researchSongStories`).
+  const modern = state.research.passageCount !== undefined && verified.length > 0;
   const candidates = modern
     ? await reviewArtistBatch(
         state.research.artistName,
@@ -67,7 +70,18 @@ async function checkAndSave(
         audit.reject,
       )
     : verified;
-  const checked = orderStories(candidates, level);
+  // A song job keeps every distinct story about the song, not the three-story packet.
+  const pagesKept: StoryCitation[] = [];
+  const checked =
+    modern && level === "track"
+      ? candidates
+          .filter(entry => {
+            if (!distinctPassage(entry.page, pagesKept)) return false;
+            pagesKept.push(entry.page);
+            return true;
+          })
+          .slice(0, SONG_STORY_LIMIT)
+      : orderStories(candidates, level);
   for (const entry of candidates) {
     if (checked.includes(entry)) continue;
     const repeated = checked.some(c => c.page.url === entry.page.url);

@@ -1,4 +1,5 @@
 import { researchArtistStories } from "./researchArtistStories";
+import { researchSongStories } from "./researchSongStories";
 import { searchExa } from "@/lib/exa/searchExa";
 import type { ExaPage } from "@/lib/exa/types";
 import { getArtistDoc } from "@/lib/lore/getArtistDoc";
@@ -19,6 +20,7 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param artistName - Their name.
  * @param target - The track and album, if the stories are about one.
  * @param first - Tells an artist's first stories during the selection; see `researchArtistStories`.
+ * @param song - Research the track as a song, through the artist pipeline (`researchSongStories`).
  * @returns The Lore, the numbered citations and the target.
  */
 export async function gatherStoryResearch(
@@ -26,8 +28,11 @@ export async function gatherStoryResearch(
   artistName: string,
   target: StoryTarget = { track: null, album: null },
   first?: (passages: ArtistPassage[], timeoutMs: number) => Promise<number[]>,
+  song = false,
 ): Promise<StoryResearch> {
   if (!target.track && !target.album) return researchArtistStories(artistId, artistName, first);
+  if (song && target.track)
+    return researchSongStories(artistId, artistName, { ...target, track: target.track });
   const doc = await getArtistDoc(artistId);
   const lore = doc?.content ?? "";
   const citations = lore.trim() ? await fillFromVault(artistId, loreCitations(doc?.sources)) : [];
