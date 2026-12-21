@@ -6,6 +6,10 @@ const m = vi.hoisted(() => ({
   artist: vi.fn(),
   queue: vi.fn(),
   credits: vi.fn(),
+  limit: vi.fn(),
+}));
+vi.mock("@/lib/stories/storyResearchLimitReached", () => ({
+  storyResearchLimitReached: m.limit,
 }));
 vi.mock("@/lib/stories/songCreditsOf", () => ({ songCreditsOf: m.credits }));
 vi.mock("@/lib/auth/validateSignedInArtistRequest", () => ({
@@ -106,5 +110,17 @@ describe("postArtistStoriesHandler", () => {
     const res = await postArtistStoriesHandler(req(JSON.stringify({ song })), ARTIST);
     expect(res.status).toBe(202);
     expect(m.queue).toHaveBeenLastCalledWith(ARTIST, NONE, []);
+  });
+
+  it("answers 429 and queues nothing once the day's research allowance is used", async () => {
+    m.limit.mockResolvedValue(true);
+    const res = await postArtistStoriesHandler(req(), ARTIST);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({
+      status: "error",
+      error: "Story research has reached today's limit",
+    });
+    expect(m.queue).not.toHaveBeenCalled();
+    expect(m.credits).not.toHaveBeenCalled();
   });
 });
