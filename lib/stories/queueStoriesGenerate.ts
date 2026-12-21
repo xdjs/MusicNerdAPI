@@ -14,17 +14,20 @@ import type { StoryTarget } from "@/lib/stories/types";
  * @param artistId - The artist, already checked to exist.
  * @param target - The track and album to write about; neither for the artist's stories.
  * @param credits - The other credited artists, by ID.
+ * @param aboutSong - Research the target's track as a song (`jobSongOf`).
  * @returns The job, and whether it was already running.
  */
 export async function queueStoriesGenerate(
   artistId: string,
   target: StoryTarget = { track: null, album: null },
   credits: string[] = [],
+  aboutSong = false,
 ): Promise<{ jobId: string; alreadyRunning: boolean }> {
   const others = [...new Set(credits)].filter(id => id !== artistId);
   const state = {
     ...(storyLevelOf(target) === "artist" ? {} : { target }),
     ...(others.length ? { credits: others } : {}),
+    ...(aboutSong && target.track ? { about: "song" } : {}),
   };
   const created = rowsOf(
     await db.execute(sql`

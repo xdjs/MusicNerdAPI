@@ -39,6 +39,17 @@ describe("queueStoriesGenerate", () => {
     );
   });
 
+  it("marks a job that researches its track as a song, only when there is a track", async () => {
+    execute.mockResolvedValueOnce([{ id: "j-new" }]);
+    await queueStoriesGenerate("a1", { track: "Bilongo", album: null }, [], true);
+    expect(renderSql(execute.mock.calls[0][0] as SQL).params).toContain(
+      JSON.stringify({ target: { track: "Bilongo", album: null }, about: "song" }),
+    );
+    execute.mockResolvedValueOnce([{ id: "j-new" }]);
+    await queueStoriesGenerate("a1", undefined, [], true);
+    expect(renderSql(execute.mock.calls[1][0] as SQL).params).toContain("{}");
+  });
+
   it("carries the track and album in the job's state", async () => {
     execute.mockResolvedValueOnce([{ id: "j-new" }]);
     await queueStoriesGenerate("a1", { track: "Bilongo", album: null });

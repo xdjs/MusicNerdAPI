@@ -1,0 +1,88 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  wiki: vi.fn(),
+  search: vi.fn(),
+  docs: vi.fn(),
+  history: vi.fn(),
+  passages: vi.fn(),
+  choose: vi.fn(),
+}));
+vi.mock("../wikipediaSongPage", () => ({ wikipediaSongPage: m.wiki }));
+vi.mock("@/lib/exa/searchExa", () => ({ searchExa: m.search }));
+vi.mock("../publicStoryDocuments", () => ({ publicStoryDocuments: m.docs }));
+vi.mock("../artistStoryHistory", () => ({ artistStoryHistory: m.history }));
+vi.mock("../artistPassages", () => ({ artistPassages: m.passages }));
+vi.mock("../selectArtistLeads", () => ({ selectArtistLeads: m.choose }));
+const { researchSongStories } = await import("../researchSongStories");
+
+const target = { track: "Remind Me to Forget", album: null };
+const article = {
+  url: "https://en.wikipedia.org/wiki/Remind_Me_to_Forget",
+  title: "Remind Me to Forget",
+  text: "A song by Kygo.",
+  image: null,
+};
+const passage = (index: number, text: string, title = "Interview") => ({ index, title, text });
+
+beforeEach(() => {
+  Object.values(m).forEach(f => f.mockReset());
+  m.wiki.mockResolvedValue([article]);
+  m.search.mockResolvedValue([article, { ...article, url: "https://example.org/kygo" }]);
+  m.docs.mockImplementation(async (_: string, documents: unknown[]) => documents);
+  m.history.mockResolvedValue([{ headline: "Kygo learned piano", text: "T", proof: "p1" }]);
+  m.passages.mockReturnValue([]);
+  m.choose.mockResolvedValue([]);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+});
+
+it("reads the song's Wikipedia article and one search, and budgets only passages that name the song", async () => {
+  m.passages.mockReturnValue([
+    passage(1, "Kygo wrote it in a day.", "Remind Me to Forget"),
+    passage(3, "Miguel sang on Remind Me to Forget in one take."),
+  ]);
+  m.choose.mockImplementation(async (_: string, ps: { index: number }[]) =>
+    ps.map(p => ({ ...p, focus: "artist" })),
+  );
+  const found = await researchSongStories("a1", "Kygo", target);
+  expect(m.wiki).toHaveBeenCalledWith("Remind Me to Forget", "Kygo");
+  expect(m.search.mock.calls[0][0]).toContain('"Remind Me to Forget" "Kygo"');
+  // The article once, though the search returned it too.
+  expect(m.docs.mock.calls[0][1]).toHaveLength(2);
+  // The song filter goes to the passage allocation, so the budget is spent on the song.
+  const only = m.passages.mock.calls[0][4] as (title: string, text: string) => boolean;
+  expect(only("Remind Me to Forget", "Kygo wrote it in a day.")).toBe(true);
+  expect(only("Interview", "Miguel sang on Remind Me to Forget.")).toBe(true);
+  expect(only("Interview", "Kygo grew up in Bergen.")).toBe(false);
+  // What is already told about the artist is passed on, so it is not told again.
+  expect(m.choose.mock.calls[0][2]).toEqual(["Kygo learned piano"]);
+  expect(m.passages.mock.calls[0][3]).toEqual(new Set(["p1"]));
+  expect(found).toMatchObject({ artistName: "Kygo", target, passageCount: 2 });
+  expect(found.citations.map(c => c.index)).toEqual([1, 3]);
+});
+
+it("keeps four stories at most, none of them a recommendation", async () => {
+  m.passages.mockReturnValue(
+    [1, 2, 3, 4, 5, 6].map(n => passage(n, "Remind Me to Forget, take " + n)),
+  );
+  m.choose.mockImplementation(async (_: string, ps: { index: number }[]) =>
+    ps.map(p => ({ ...p, focus: p.index === 2 ? "discovery" : "artist" })),
+  );
+  const found = await researchSongStories("a1", "Kygo", target);
+  expect(found.citations.map(c => c.index)).toEqual([1, 3, 4, 5]);
+});
+
+it("carries on with one source down, and fails so it is retried when neither can be read", async () => {
+  m.search.mockRejectedValue(new Error("Exa down"));
+  await expect(researchSongStories("a1", "Kygo", target)).resolves.toMatchObject({
+    passageCount: 0,
+  });
+  m.search.mockResolvedValue([{ ...article, url: "https://example.org/kygo" }]);
+  m.wiki.mockRejectedValue(new Error("Wikipedia returned 429"));
+  await expect(researchSongStories("a1", "Kygo", target)).resolves.toBeDefined();
+  // Nothing was read at all: that is an outage, never "nothing is written about this song".
+  m.search.mockRejectedValue(new Error("Exa down"));
+  await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
+  m.wiki.mockResolvedValue([]);
+  await expect(researchSongStories("a1", "Kygo", target)).rejects.toThrow("Exa down");
+});

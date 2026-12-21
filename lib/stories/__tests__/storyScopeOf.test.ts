@@ -55,4 +55,20 @@ describe("storyScopeOf (one stories table)", () => {
   it("has no table to choose: every level is the stories table", () => {
     expect(storyScopeOf("a1", { track: null, album: null })).not.toHaveProperty("table");
   });
+
+  it("reads a song under its decorated or undecorated title, and saves under the title given", () => {
+    const scope = storyScopeOf("a1", { track: "Remind Me to Forget (feat. Miguel)", album: null });
+    const read = renderSql(sql`select 1 from stories where ${scope.visible}`);
+    expect(read.text).toMatch(/track_key in \(\$2, \$3\)$/);
+    expect(read.params.slice(1)).toEqual([
+      "remind me to forget (feat. miguel)",
+      "remind me to forget",
+    ]);
+    expect(renderSql(sql`select 1 from stories where ${scope.where}`).text).toMatch(
+      /track_key = \$2$/,
+    );
+    // An undecorated title reads exactly as it always did.
+    const plain = storyScopeOf("a1", { track: "Bilongo", album: null });
+    expect(renderSql(sql`${plain.visible}`).text).toBe(renderSql(sql`${plain.where}`).text);
+  });
 });

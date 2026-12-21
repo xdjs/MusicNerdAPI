@@ -21,7 +21,7 @@ describe("writeStoriesPhase", () => {
     const target = { track: "Bilongo", album: null };
     const job = { id: "j1", state: { target } } as never;
     const out = await writeStoriesPhase(job, artist);
-    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target, expect.any(Function));
+    expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target, expect.any(Function), false);
     expect(m.save).toHaveBeenCalledWith("j1", 1, {
       state: {
         phase: "check",
@@ -40,6 +40,7 @@ describe("writeStoriesPhase", () => {
       "Bio Ritmo",
       { track: null, album: null },
       expect.any(Function),
+      false,
     );
   });
 });
@@ -82,4 +83,17 @@ it("carries the song's other artists from the queued state to the check", async 
   m.save.mockClear();
   await writeStoriesPhase({ id: "j1", state: {} } as never, artist);
   expect(m.save.mock.calls[0][2].state).not.toHaveProperty("credits");
+});
+
+it("researches a song job as a song and tells what it finds as the song's stories", async () => {
+  const target = { track: "Remind Me to Forget", album: null };
+  m.gather.mockResolvedValue({ ...research, target, passageCount: 3, citations: [{ index: 1 }] });
+  m.write.mockResolvedValue([
+    { kind: "artist", citIndex: 1, headline: "Kygo cut it in a day", text: "With Miguel." },
+  ]);
+  await writeStoriesPhase({ id: "j1", state: { target, about: "song" } } as never, artist);
+  expect(m.gather).toHaveBeenCalledWith("a1", "Bio Ritmo", target, expect.any(Function), true);
+  expect(m.save.mock.calls[0][2].state.drafts).toEqual([
+    expect.objectContaining({ kind: "track", headline: "Kygo cut it in a day" }),
+  ]);
 });

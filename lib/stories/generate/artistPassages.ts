@@ -45,12 +45,15 @@ function score(text: string, name: string) {
   );
 }
 
-/** Scan every supplied page before allocating a bounded set of passages across sources. */
+/** Scan every supplied page before allocating a bounded set of passages across sources.
+ * `only` narrows the passages before the allocation, so the budget is never spent on ones
+ * the caller would drop: a song run keeps only passages that name the song. */
 export function artistPassages(
   name: string,
   documents: ArtistDocument[],
   bytes = 48000,
   used = new Set<string>(),
+  only?: (title: string, text: string) => boolean,
 ) {
   const ranked: { passage: ArtistPassage; score: number }[] = [];
   const seen = new Set<string>();
@@ -63,6 +66,7 @@ export function artistPassages(
     const named = !!vault || !!instagram || namesArtist(title, name);
     for (const part of windows(text)) {
       if (!named && !namesArtist(part.text, name)) continue;
+      if (only && !only(title, part.text)) continue;
       if (seen.has(part.text)) continue;
       seen.add(part.text);
       const origin = {

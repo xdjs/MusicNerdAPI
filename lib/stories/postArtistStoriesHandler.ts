@@ -4,7 +4,9 @@ import { validateSignedInArtistRequest } from "@/lib/auth/validateSignedInArtist
 import { getCorsHeaders } from "@/lib/networking/getCorsHeaders";
 import { queueStoriesGenerate } from "@/lib/stories/queueStoriesGenerate";
 import { readStoryTargetBody } from "@/lib/stories/readStoryTargetBody";
+import { songAlreadyResearched } from "@/lib/stories/songAlreadyResearched";
 import { songCreditsOf } from "@/lib/stories/songCreditsOf";
+import { songIsArtists } from "@/lib/stories/songIsArtists";
 import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReached";
 
 /**
@@ -17,7 +19,7 @@ import { storyResearchLimitReached } from "@/lib/stories/storyResearchLimitReach
  *
  * @param request - The request, carrying `Authorization: Bearer <Privy access token>`.
  * @param id - The artist id from the path.
- * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 429 / 500.
+ * @returns 202 `{ status: "ok", jobId, alreadyRunning }`, or 400 / 401 / 404 / 409 / 429 / 500.
  */
 export async function postArtistStoriesHandler(
   request: Request,
@@ -49,11 +51,31 @@ export async function postArtistStoriesHandler(
         { status: "error", error: "Story research has reached today's limit" },
         { status: 429, headers },
       );
-    const { song, ...target } = body;
-    const credited = song ? await songCreditsOf(song) : [];
+    const { song, aboutSong, ...target } = body;
+    let about = target;
+    if (aboutSong && target.track && song) {
+      // Research is paid: the song must be real, this artist's, and titled as the caller says.
+      const title = await songIsArtists(song, validated.artistId, target.track);
+      if (!title)
+        return NextResponse.json(
+          { status: "error", error: "song must be a track by this artist with this title" },
+          { status: 400, headers },
+        );
+      // From here on the title is Spotify's own, never the caller's spelling, and no album
+      // the caller named rides along: a song's stories belong to the song alone.
+      about = { track: title, album: null };
+      // A song is researched once: one with nothing written about it is not searched again.
+      if (await songAlreadyResearched(validated.artistId, title))
+        return NextResponse.json(
+          { status: "error", error: "This song has already been researched" },
+          { status: 409, headers },
+        );
+    }
+    // A song job is about the song alone; an artist job may carry the song's other artists.
+    const credited = song && !aboutSong ? await songCreditsOf(song) : [];
     // Only a song this artist is on can add its other artists to their job.
     const credits = credited.includes(validated.artistId) ? credited : [];
-    const job = await queueStoriesGenerate(validated.artistId, target, credits);
+    const job = await queueStoriesGenerate(validated.artistId, about, credits, aboutSong);
     console.info("[stories] generate", { ...validated, ...job });
     return NextResponse.json({ status: "ok", ...job }, { status: 202, headers });
   } catch (e) {
