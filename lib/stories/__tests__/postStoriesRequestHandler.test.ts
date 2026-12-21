@@ -8,7 +8,13 @@ const m = vi.hoisted(() => ({
   limit: vi.fn(),
   queue: vi.fn(),
   verify: vi.fn(),
+  credited: vi.fn(),
+  link: vi.fn(),
+  both: vi.fn(),
 }));
+vi.mock("@/lib/stories/creditedOnSong", () => ({ creditedOnSong: m.credited }));
+vi.mock("@/lib/stories/linkStoriesAmong", () => ({ linkStoriesAmong: m.link }));
+vi.mock("@/lib/stories/advanceSongThenArtist", () => ({ advanceSongThenArtist: m.both }));
 vi.mock("@/lib/stories/verifiedSongTitle", () => ({ verifiedSongTitle: m.verify }));
 vi.mock("@/lib/auth/validateSignedInArtistRequest", () => ({
   validateSignedInArtistRequest: m.validate,
@@ -39,6 +45,7 @@ beforeEach(() => {
   m.current.mockResolvedValue({ state: "not_started" });
   m.limit.mockResolvedValue(false);
   m.queue.mockResolvedValue({ jobId: "j1", alreadyRunning: false });
+  m.credited.mockResolvedValue([]);
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -129,7 +136,14 @@ describe("postStoriesRequestHandler", () => {
 
   describe("with an album or a song", () => {
     it("400s on a body that doesn't fit, without reading or queueing", async () => {
-      for (const body of [{ album: 7 }, { extra: "x" }, { about: "song" }])
+      for (const body of [
+        { album: 7 },
+        { extra: "x" },
+        { about: "song" },
+        { then: "artist" },
+        { album: "Record", then: "artist" },
+        { track: "Song", isrc: ISRC, then: "album" },
+      ])
         expect((await post(body)).status).toBe(400);
       expect(m.current).not.toHaveBeenCalled();
     });
@@ -202,6 +216,109 @@ describe("postStoriesRequestHandler", () => {
       m.limit.mockResolvedValueOnce(true);
       expect((await post({ album: "The Record" })).status).toBe(429);
       expect(m.queue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with a song's other artists", () => {
+    const OTHER = "bbb92f80-f9e1-4299-aa33-7dd85c8de5d3";
+    const credited = [
+      { id: OTHER, name: "Other" },
+      { id: ARTIST, name: "Artist" },
+    ];
+
+    it("returns them without this artist, and links stories they already share", async () => {
+      m.verify.mockResolvedValueOnce("Song");
+      m.credited.mockResolvedValueOnce(credited);
+      const res = await post({ track: "Song", isrc: ISRC });
+      expect(m.credited).toHaveBeenCalledWith(ARTIST, null, ISRC);
+      expect(m.link).toHaveBeenCalledWith([OTHER, ARTIST]);
+      expect((await res.json()).credits).toEqual([{ id: OTHER, name: "Other" }]);
+      // The song is researched alone: its job carries nobody, and nobody else is researched.
+      expect(m.queue).toHaveBeenCalledTimes(1);
+      expect(m.queue).toHaveBeenCalledWith(ARTIST, { track: "Song", album: null }, [], true);
+    });
+
+    it("returns an empty list for a song with nobody else on it, and none without a song", async () => {
+      m.verify.mockResolvedValueOnce("Song");
+      expect((await (await post({ track: "Song", isrc: ISRC })).json()).credits).toEqual([]);
+      expect(m.link).not.toHaveBeenCalled();
+      expect(await (await post({ album: "Record" })).json()).not.toHaveProperty("credits");
+      expect(await (await post()).json()).not.toHaveProperty("credits");
+      expect(m.credited).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('with then: "artist"', () => {
+    const stories = { track: [], album: [], artist: [] };
+    const both = {
+      state: "researching",
+      parts: { song: { state: "researching", jobId: "j1" }, artist: { state: "waiting" } },
+      generating: false,
+      stories,
+    };
+    const body = { track: "song", album: "The Record", isrc: ISRC, then: "artist" };
+
+    it("moves the song and the artist on together: 202 with both parts and a status URL for the same", async () => {
+      m.verify.mockResolvedValueOnce("Song");
+      m.credited.mockResolvedValueOnce([
+        { id: "o1", name: "Other" },
+        { id: ARTIST, name: "Artist" },
+      ]);
+      m.both.mockResolvedValueOnce(both);
+      const res = await post(body);
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({
+        status: "ok",
+        artistId: ARTIST,
+        ...both,
+        credits: [{ id: "o1", name: "Other" }],
+        statusUrl: `${URL_}?track=Song&album=The+Record&isrc=${ISRC}&then=artist`,
+      });
+      const [artist, target, may] = m.both.mock.calls[0];
+      expect([artist, target, may.song]).toEqual([
+        ARTIST,
+        { track: "Song", album: "The Record" },
+        true,
+      ]);
+      expect(await may.credits()).toEqual(["o1", ARTIST]);
+      expect(m.current).not.toHaveBeenCalled();
+      expect(m.queue).not.toHaveBeenCalled();
+    });
+
+    it("names the Spotify track in the status URL when that is what confirmed the song", async () => {
+      const song = "4uLU6hMCjMI75M1A2tKUQC";
+      m.verify.mockResolvedValueOnce("Song");
+      m.both.mockResolvedValueOnce(both);
+      const res = await post({ track: "Song", song, then: "artist" });
+      expect((await res.json()).statusUrl).toBe(`${URL_}?track=Song&song=${song}&then=artist`);
+    });
+
+    it("carries on to the artist when the song is not confirmed, instead of refusing", async () => {
+      m.verify.mockResolvedValueOnce(null);
+      const parts = {
+        song: { state: "unconfirmed" },
+        artist: { state: "researching", jobId: "j2" },
+      };
+      m.both.mockResolvedValueOnce({ ...both, parts });
+      const res = await post(body);
+      expect(res.status).toBe(202);
+      const json = await res.json();
+      expect(json.parts).toEqual(parts);
+      // Nothing of the song is left to poll: the status URL is the artist's.
+      expect(json.statusUrl).toBe(URL_);
+      expect(json).not.toHaveProperty("credits");
+      expect(m.both.mock.calls[0][1]).toEqual({ track: null, album: "The Record" });
+      expect(m.credited).not.toHaveBeenCalled();
+    });
+
+    it("returns 200 once nothing is being worked on, and 429 with nothing to return at the cap", async () => {
+      m.verify.mockResolvedValue("Song");
+      m.both.mockResolvedValueOnce({ ...both, state: "ready" });
+      const done = await post(body);
+      expect(done.status).toBe(200);
+      expect(await done.json()).not.toHaveProperty("statusUrl");
+      m.both.mockResolvedValueOnce(null);
+      expect((await post(body)).status).toBe(429);
     });
   });
 });

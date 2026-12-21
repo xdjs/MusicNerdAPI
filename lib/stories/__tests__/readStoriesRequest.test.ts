@@ -63,11 +63,20 @@ it("judges an album by its own stories and carries the artist's while it has non
   expect(await readStoriesRequest("a1", album)).toEqual({ state: "ready", ...withAlbum });
 });
 
-it("judges a song by the track's stories, not its album's", async () => {
+it("judges a song by the track's stories, and returns none of the artist's", async () => {
   const song = { track: "Song", album: "Record" };
-  m.read.mockResolvedValue({ generating: true, stories: { ...full.stories, album: [story] } });
+  const lists = { track: [], album: [story], artist: [story, { ...story, kind: "discovery" }] };
+  m.read.mockResolvedValue({ generating: true, stories: lists });
   m.job.mockResolvedValue({ id: "j1", status: "live" });
-  expect(await readStoriesRequest("a1", song)).toMatchObject({ state: "researching", jobId: "j1" });
-  m.read.mockResolvedValue({ generating: false, stories: { ...empty.stories, track: [story] } });
-  expect(await readStoriesRequest("a1", song)).toMatchObject({ state: "ready" });
+  expect(await readStoriesRequest("a1", song)).toEqual({
+    state: "researching",
+    jobId: "j1",
+    stories: { track: [], album: [story], artist: [] },
+  });
+  m.read.mockResolvedValue({ generating: false, stories: { ...lists, track: [story] } });
+  expect(await readStoriesRequest("a1", song)).toEqual({
+    state: "ready",
+    generating: false,
+    stories: { track: [story], album: [story], artist: [] },
+  });
 });

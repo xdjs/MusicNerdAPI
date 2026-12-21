@@ -15,13 +15,13 @@ export async function OPTIONS() {
 }
 
 /**
- * Where an artist's stories stand, without starting anything: the status URL that the
- * POST hands out (xdjs/MusicNerdWeb#1724). Public.
+ * Where a stories request stands: the status URL that the
+ * POST hands out (xdjs/MusicNerdWeb#1724). An API key or a Privy bearer token.
  *
  * @param request - The request.
  * @param context - The route context.
  * @param context.params - Holds the artist `id`.
- * @returns `{ status: "ok", artistId, state, ... }`, or 400 / 404 / 500.
+ * @returns `{ status: "ok", artistId, state, ... }`, or 400 / 401 / 404 / 500.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   return getStoriesRequestHandler(request, (await context.params).id);

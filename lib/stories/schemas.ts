@@ -37,3 +37,6 @@ const supportRowSchema = factRowSchema.extend({
 });
 
 export const groupedRowSchema = z.union([factRowSchema, supportRowSchema]);
+
+/** What a stories request may ask for after its song. A closed list, so more can be added. */
+export const storiesThenSchema = z.enum(["artist"]);

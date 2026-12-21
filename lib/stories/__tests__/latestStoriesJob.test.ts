@@ -25,28 +25,42 @@ it("asks for the live job first, then finished jobs inside their cool-offs", asy
 });
 
 it("answers each target from its own job", async () => {
-  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(3), status: "done" });
+  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(3), status: "done", own: true });
   expect(await latestStoriesJob("a1", { track: null, album: "the record" })).toEqual({
     id: id(2),
     status: "failed",
+    own: true,
   });
   // A song is the same however it is decorated, and whatever album is named beside it.
   expect(await latestStoriesJob("a1", { track: "SONG", album: "The Record" })).toEqual({
     id: id(1),
     status: "done",
+    own: true,
   });
   expect(await latestStoriesJob("a1", { track: "Other", album: null })).toBeNull();
   expect(await latestStoriesJob("a1", { track: null, album: "Other" })).toBeNull();
 });
 
-it("returns the live job whatever it is about", async () => {
-  execute.mockResolvedValue([{ id: id(4), status: "live", track: "Song", album: null }, ...rows]);
-  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(4), status: "live" });
+it("returns a live job about something else only when the target has no job of its own", async () => {
+  const live = { id: id(4), status: "live", track: "Song", album: null };
+  execute.mockResolvedValue([live, ...rows]);
+  // The artist's own finished job still answers for the artist while a song is researched.
+  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(3), status: "done", own: true });
+  expect(await latestStoriesJob("a1", { track: null, album: "Other" })).toEqual({
+    id: id(4),
+    status: "live",
+    own: false,
+  });
+  expect(await latestStoriesJob("a1", { track: "song", album: null })).toEqual({
+    id: id(4),
+    status: "live",
+    own: true,
+  });
 });
 
 it("returns null with no job, and skips a row that is not a job", async () => {
   execute.mockResolvedValueOnce([]);
   expect(await latestStoriesJob("a1", NONE)).toBeNull();
   execute.mockResolvedValueOnce([{ id: "nope", status: "odd" }, rows[2]]);
-  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(3), status: "done" });
+  expect(await latestStoriesJob("a1", NONE)).toEqual({ id: id(3), status: "done", own: true });
 });

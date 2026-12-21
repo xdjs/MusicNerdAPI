@@ -15,9 +15,10 @@ const jobSchema = z.object({
 });
 
 /**
- * The `stories_generate` job that decides what a stories request is told: the artist's live
- * job, whatever it is about (there is one per artist), or else the newest job about the same
- * thing that finished in the last 30 days or failed in the last 24 hours. The windows are the
+ * The `stories_generate` job that decides what a stories request is told: the newest job
+ * about the same thing that is live, finished in the last 30 days or failed in the last 24
+ * hours, or else the artist's live job about something else (there is one live job per
+ * artist, so that one is what a new request would have to wait behind). The windows are the
  * cool-off: inside them a request reports the result and does not buy another run (30 days as
  * `songAlreadyResearched`; 24 hours as the daily cap). Each target has its own: a song's job
  * answers only for that song (titles compared as `songTitleSaid`, its album ignored), an
@@ -25,12 +26,13 @@ const jobSchema = z.object({
  *
  * @param artistId - The artist.
  * @param target - The track and album asked about; neither for the artist.
- * @returns The job's ID and whether it is live, done or failed; null when none counts.
+ * @returns The job's ID, whether it is live, done or failed, and whether it is about the
+ *   target itself (`own`; false only for a live job about something else). Null when none counts.
  */
 export async function latestStoriesJob(
   artistId: string,
   target: StoryTarget,
-): Promise<{ id: string; status: "live" | "done" | "failed" } | null> {
+): Promise<{ id: string; status: "live" | "done" | "failed"; own: boolean } | null> {
   const rows = rowsOf(
     await db.execute(sql`
       select id, case when status in ('pending', 'running') then 'live' else status end as status,
@@ -50,10 +52,13 @@ export async function latestStoriesJob(
       : job.album
         ? `album ${titleKey(job.album)}`
         : "";
+  let live = null;
   for (const row of rows) {
     const job = jobSchema.safeParse(row);
-    if (job.success && (job.data.status === "live" || about(job.data) === about(target)))
-      return { id: job.data.id, status: job.data.status };
+    if (!job.success) continue;
+    const { id, status } = job.data;
+    if (about(job.data) === about(target)) return { id, status, own: true };
+    if (status === "live") live = { id, status, own: false };
   }
-  return null;
+  return live;
 }

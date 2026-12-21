@@ -8,8 +8,9 @@ import type { StoriesRequest, StoryTarget } from "@/lib/stories/types";
  * researching, researched with nothing reliable found, failed, or not started. Reads only.
  * The state is about what was asked for: the song when a track is named, else the album,
  * else the artist. Stories win over any job, so the first ones saved mid-job are served at
- * once. A request about a song or album always carries the lists, so the album's and the
- * artist's stories are there to show while the song's are still being researched.
+ * once. A request about a song or album always carries the lists. An album's come with the
+ * artist's after them; a song's come with none of the artist's, discovery included (a caller
+ * who wants those asks for the artist after the song, `readSongThenArtist`).
  *
  * @param artistId - The artist, already checked to exist.
  * @param target - The track and album asked about; neither for the artist.
@@ -22,7 +23,8 @@ export async function readStoriesRequest(
   // The job is read before the stories: a job that finishes in between is seen as live with
   // its stories already there, never as done with stories this read missed.
   const job = await latestStoriesJob(artistId, target);
-  const view = await readArtistStories(artistId, target, "grouped");
+  const read = await readArtistStories(artistId, target, "grouped");
+  const view = target.track ? { ...read, stories: { ...read.stories, artist: [] } } : read;
   const level = storyLevelOf(target);
   if (view.stories[level].length) return { state: "ready", ...view };
   const lists = level === "artist" ? {} : { stories: view.stories };

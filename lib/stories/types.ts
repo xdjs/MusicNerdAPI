@@ -55,3 +55,22 @@ export type StoriesRequest =
   | ({ state: "ready" } & GroupedStories)
   | { state: "researching" | "none" | "failed"; jobId: string; stories?: GroupedStories["stories"] }
   | { state: "not_started"; stories?: GroupedStories["stories"] };
+
+/** Another Music Nerd artist credited on the song a request names. */
+export interface StoryCredit {
+  id: string;
+  name: string;
+}
+
+/** One half of a "song, then the artist" request. `waiting` is behind the artist's one live
+ *  job; `unconfirmed` is a song no music service confirms as this artist's with that title. */
+export type StoriesPart =
+  | { state: "ready" | "not_started" | "waiting" | "unconfirmed" }
+  | { state: "researching" | "none" | "failed"; jobId: string };
+
+/** Where a "song, then the artist" request stands: each half in `parts`, and over both in
+ *  `state`, which is `researching` for as long as either half is being worked on or waiting. */
+export interface SongThenArtist extends GroupedStories {
+  state: "ready" | "researching" | "none" | "failed" | "not_started";
+  parts: { song: StoriesPart; artist: StoriesPart };
+}
