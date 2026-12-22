@@ -1,15 +1,10 @@
 import { artistStoryHistory } from "./artistStoryHistory";
-import { artistInstagramSources } from "./artistInstagramSources";
 import { artistPassages } from "./artistPassages";
-import { artistStorySources } from "./artistStorySources";
 import { SONG_STORY_LIMIT } from "./const";
 import { namesArtist } from "./namesArtist";
-import { ownSiteUrl } from "./ownSiteUrl";
-import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
+import { songResearchDocuments } from "./songResearchDocuments";
 import type { ArtistPassage, StoryResearch } from "./types";
-import { wikipediaSongPage } from "./wikipediaSongPage";
-import { searchExa } from "@/lib/exa/searchExa";
 import type { StoryTarget } from "@/lib/stories/types";
 
 /**
@@ -32,34 +27,7 @@ export async function researchSongStories(
   first?: (passages: ArtistPassage[], timeoutMs: number, previous: string[]) => Promise<number[]>,
 ): Promise<StoryResearch> {
   const started = Date.now();
-  // One source failing leaves the other. With neither readable the job fails and is tried
-  // again: an outage must never be saved as "nothing is written about this song".
-  const [wiki, search] = await Promise.allSettled([
-    wikipediaSongPage(target.track, artistName),
-    searchExa(
-      `"${target.track}" "${artistName}" song recording producer story interview`,
-      8,
-      48000,
-    ),
-  ]);
-  if (wiki.status === "rejected") console.warn("[researchSongStories] Wikipedia:", wiki.reason);
-  const article = wiki.status === "fulfilled" ? wiki.value : [];
-  if (search.status === "rejected" && !article.length) throw search.reason;
-  // Music Nerd's own pages repeat what the artist posted: never a source for a story.
-  const pages = (search.status === "fulfilled" ? search.value : []).filter(
-    page => !ownSiteUrl(page.url),
-  );
-  // What the artist has said themselves comes along: their saved sources and the captions
-  // of their own posts. For most songs nothing else is written.
-  const own = [
-    ...(await artistStorySources(artistId)),
-    ...(await artistInstagramSources(artistId)),
-  ];
-  const found = [...article, ...pages.filter(page => !article.some(a => a.url === page.url))];
-  const documents = await publicStoryDocuments(artistId, [
-    ...found,
-    ...own.filter(source => !found.some(page => page.url === source.url)),
-  ]);
+  const documents = await songResearchDocuments(artistId, artistName, target.track);
   const history = await artistStoryHistory(artistId);
   const used = new Set(history.flatMap(s => (s.proof ? [s.proof] : [])));
   // Only passages that name the song, chosen before the passage budget is spent.

@@ -15,6 +15,7 @@ on:
           - retrieval
           - units-backfill
           - source-text-backfill
+          - stories-handoff
         default: chat
       case_trials:
         description: "chat only: ask each case (each selected case, with cases) this many times, 1 to 5; empty asks each once"
@@ -53,7 +54,7 @@ concurrency:
 
 jobs:
   eval:
-    if: inputs.suite == 'chat' || inputs.suite == 'vision-page' || inputs.suite == 'retrieval' || inputs.suite == 'units-backfill' || inputs.suite == 'source-text-backfill'
+    if: inputs.suite == 'chat' || inputs.suite == 'vision-page' || inputs.suite == 'retrieval' || inputs.suite == 'units-backfill' || inputs.suite == 'source-text-backfill' || inputs.suite == 'stories-handoff'
     runs-on: ubuntu-latest
     # A run takes about eight minutes; the suite waits up to an hour when the staging
     # question allowance (30 per rolling hour) is still used by an earlier run.
@@ -68,6 +69,8 @@ jobs:
       MUSICNERD_RESEARCH_API_KEY: ${{ secrets.MUSICNERD_RESEARCH_API_KEY }}
       # The slow path's web search and social research.
       TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      # stories-handoff only: a song's research searches and reads pages through Exa.
+      EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
       APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
       # A signed-out question counts against the allowance per IP, read from x-real-ip
       # only on Vercel; the task sends a documentation address (lib/evals/chatStreamTurn.ts).
