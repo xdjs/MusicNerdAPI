@@ -11,18 +11,21 @@ import { MODEL_STORY_SELECTION } from "@/lib/stories/generate/const";
  * 10cc song held stories about others, and nothing kept them.)
  *
  * For each song in `lib/evals/songHandoffCases.ts` it replays the song's research (Wikipedia,
- * one search, the artist's saved sources), takes the passages that do not name the song, and
- * runs the artist's selection, writer and source check on them, dropping what is already told
- * (`lib/evals/runSongHandoff.ts`). It reads the staging database and writes nothing; the
- * hand-off is not part of the job.
+ * one search, the artist's saved sources) and keeps only the pages the artist's own run would
+ * not read anyway (its saved sources, and the results of its own search). From those it takes
+ * the passages that do not name the song and runs the artist's selection, writer, source check
+ * and editor on them, dropping what is already told (`lib/evals/runSongHandoff.ts`). It reads
+ * the staging database and writes nothing; the hand-off is not part of the job.
  *
  * It measures and does not gate: the reporter prints each song, every new story's headline and
  * source for a person to judge, and a verdict against bars set before the first run
- * (`lib/evals/songHandoffVerdict.ts`). The source check and the duplicate check are the job's
- * own; whether a story is worth telling is for the reader of the report.
+ * (`lib/evals/songHandoffVerdict.ts`): worth building, not, or inconclusive when the share of
+ * songs with a story is too near the middle for this many cases. The source check, the editor
+ * and the duplicate check are the job's own; whether a story is worth telling is for the reader
+ * of the report.
  *
- * Spend is bounded by the fixed cases: per song one search, one selection, at most six writer
- * calls and one source check. Needs `EXA_API_KEY` as well as the usual eval secrets.
+ * Spend is bounded by the fixed cases: per song two searches, one selection, at most six
+ * writer calls, one source check and one editor call. Needs `EXA_API_KEY` as well as the usual eval secrets.
  *
  *   pnpm eval evals/stories-handoff.eval.ts          # hosted: records to Braintrust
  *   pnpm eval:local evals/stories-handoff.eval.ts    # from .env.local, nothing sent to Braintrust

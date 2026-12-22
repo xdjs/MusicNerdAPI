@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { songHandoffVerdict, SONG_HANDOFF_BARS } from "../songHandoffVerdict";
+import { songHandoffVerdict } from "../songHandoffVerdict";
 
 const row = (key: string, leftover: number, stories: number, seconds = 10, error?: string) => ({
   key,
@@ -9,16 +9,16 @@ const row = (key: string, leftover: number, stories: number, seconds = 10, error
   ...(error ? { error } : {}),
 });
 
-it("is worth building when enough songs give a new story at an affordable wait", () => {
+it("is worth building when enough songs give a new story", () => {
   const verdict = songHandoffVerdict([
     row("a", 14, 3, 27),
     row("b", 9, 1, 12),
     row("c", 3, 0, 2),
     row("d", 1, 0, 1),
   ]);
-  expect(verdict).toMatchObject({ worthIt: true, cases: 4, withStories: 2, stories: 4 });
+  expect(verdict).toMatchObject({ verdict: "worth", worthIt: true, cases: 4, withStories: 2 });
   expect(verdict.hitRate).toBe(0.5);
-  // Seconds are counted over the songs where the hand-off ran, per story they produced.
+  // Seconds are reported over the songs where the hand-off ran, per story; they do not decide.
   expect(verdict.secondsPerStory).toBe(10.5);
 });
 
@@ -39,17 +39,20 @@ it("says when: the highest leftover count that keeps nearly every story, and wha
   });
 });
 
-it("is not worth building when few songs give anything, or the stories cost too long", () => {
-  const few = songHandoffVerdict([row("a", 9, 1), ...["b", "c", "d", "e"].map(k => row(k, 4, 0))]);
-  expect(few.hitRate).toBeLessThan(SONG_HANDOFF_BARS.hitRate);
-  expect(few.worthIt).toBe(false);
-  const slow = songHandoffVerdict([row("a", 9, 1, 200), row("b", 9, 1, 200)]);
-  expect(slow.worthIt).toBe(false);
-  expect(slow.reasons.join(" ")).toContain("seconds");
+it("is not worth building when hardly any song gives a story", () => {
+  const rows = [row("a", 9, 1), ...Array.from({ length: 9 }, (_, i) => row("z" + i, 4, 0))];
+  expect(songHandoffVerdict(rows)).toMatchObject({ verdict: "not", worthIt: false, hitRate: 0.1 });
 });
 
-it("never calls a run with failed or missing cases worth it", () => {
+it("is inconclusive between the bars: too few cases to say", () => {
+  const rows = [row("a", 9, 1), ...["b", "c", "d"].map(k => row(k, 4, 0))];
+  const verdict = songHandoffVerdict(rows);
+  expect(verdict).toMatchObject({ verdict: "inconclusive", worthIt: false, hitRate: 0.25 });
+  expect(verdict.reasons.join(" ")).toContain("too few cases");
+});
+
+it("never reads a run with failed or missing cases as an answer", () => {
   const verdict = songHandoffVerdict([row("a", 9, 2), row("b", 0, 0, 0, "search unavailable")]);
-  expect(verdict).toMatchObject({ worthIt: false, errors: 1 });
-  expect(songHandoffVerdict([]).worthIt).toBe(false);
+  expect(verdict).toMatchObject({ verdict: "invalid", worthIt: false, errors: 1 });
+  expect(songHandoffVerdict([]).verdict).toBe("invalid");
 });

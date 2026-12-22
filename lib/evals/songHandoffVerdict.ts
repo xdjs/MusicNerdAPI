@@ -13,18 +13,21 @@ export type SongHandoffRow = {
 
 /**
  * The bars, set before the first run (Pete asked on 2026-12-21 for evals that say whether the
- * hand-off is worth building, and when). A quarter of songs giving at least one new story makes
- * it worth a change to the job; a story may cost up to 45 seconds of model time; and the
- * threshold must keep nine stories in ten.
+ * hand-off is worth building, and when). With few cases one run cannot settle a rate near the
+ * middle, so there are two: at or above `worth` of songs giving a new story it is worth
+ * building, below `not` it is not, and in between the run is inconclusive and needs more cases.
+ * The threshold must keep nine stories in ten. Seconds are reported and do not decide: the
+ * hand-off would join the artist run's own selection, not add a call.
  */
-export const SONG_HANDOFF_BARS = { hitRate: 0.25, secondsPerStory: 45, storiesKept: 0.9 } as const;
+export const SONG_HANDOFF_BARS = { worth: 0.35, not: 0.15, storiesKept: 0.9 } as const;
 
 const share = (part: number, whole: number) => (whole ? part / whole : 0);
 
 /**
  * Whether handing a song's leftover passages to the artist's stories is worth building, and from
- * how many leftover passages it is worth running. Worth it: every case ran, the share of songs
- * with a new story meets the bar, and so does the time a story costs. When: of the leftover
+ * how many leftover passages it is worth running. Worth it: every case ran and the share of songs
+ * with a new story is at or above the upper bar; under the lower bar it is not; between them
+ * the run is inconclusive. When: of the leftover
  * counts that keep the bar's share of the stories, the highest, with the share of empty runs it
  * skips.
  *
@@ -57,22 +60,26 @@ export function songHandoffVerdict(rows: SongHandoffRow[]) {
     ? (thresholds.filter(t => t.storiesKept >= SONG_HANDOFF_BARS.storiesKept).at(-1) ?? null)
     : null;
   const errors = rows.length - ran.length;
+  const count = `${withStories} of ${ran.length} songs gave a new story`;
   const reasons = [
     ...(rows.length ? [] : ["No cases ran."]),
     ...(errors ? [`${errors} of ${rows.length} cases could not be run.`] : []),
-    ...(hitRate < SONG_HANDOFF_BARS.hitRate
-      ? [
-          `${withStories} of ${ran.length} songs gave a new story; the bar is ${SONG_HANDOFF_BARS.hitRate * 100}%.`,
-        ]
-      : []),
-    ...(secondsPerStory !== null && secondsPerStory > SONG_HANDOFF_BARS.secondsPerStory
-      ? [
-          `A story cost ${secondsPerStory} seconds; the bar is ${SONG_HANDOFF_BARS.secondsPerStory}.`,
-        ]
-      : []),
   ];
+  const verdict: "worth" | "not" | "inconclusive" | "invalid" = reasons.length
+    ? "invalid"
+    : hitRate >= SONG_HANDOFF_BARS.worth
+      ? "worth"
+      : hitRate < SONG_HANDOFF_BARS.not
+        ? "not"
+        : "inconclusive";
+  if (verdict === "not") reasons.push(`${count}; below ${SONG_HANDOFF_BARS.not * 100}%.`);
+  if (verdict === "inconclusive")
+    reasons.push(
+      `${count}; between ${SONG_HANDOFF_BARS.not * 100}% and ${SONG_HANDOFF_BARS.worth * 100}%, too few cases to say.`,
+    );
   return {
-    worthIt: reasons.length === 0,
+    verdict,
+    worthIt: verdict === "worth",
     cases: rows.length,
     errors,
     withStories,
