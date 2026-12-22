@@ -1,4 +1,5 @@
 import { Eval } from "braintrust";
+import { describeEvalError } from "@/lib/evals/describeEvalError";
 import { experimentName } from "@/lib/evals/experimentName";
 import { runSongHandoff, type SongHandoffResult } from "@/lib/evals/runSongHandoff";
 import { SONG_HANDOFF_CASES, type SongHandoffCase } from "@/lib/evals/songHandoffCases";
@@ -33,6 +34,10 @@ import { MODEL_STORY_SELECTION } from "@/lib/stories/generate/const";
 
 const SHA = process.env.GITHUB_SHA ?? "local";
 
+// Every case searches: without the key the run would only report sixteen failures.
+if (!process.env.EXA_API_KEY?.trim())
+  throw new Error("stories-handoff needs EXA_API_KEY: it is missing or empty");
+
 type Output = SongHandoffResult | { error: string };
 
 Eval(
@@ -55,7 +60,8 @@ Eval(
         );
         return result;
       } catch (error) {
-        const message = error instanceof Error ? error.message.slice(0, 200) : "unknown error";
+        // Never the raw message: a failed query's carries its SQL and values (public log).
+        const message = describeEvalError(error);
         console.error(`[stories-handoff] ${input.key}: ${message}`);
         return { error: message };
       }
