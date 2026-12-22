@@ -61,7 +61,9 @@ Eval(
         return result;
       } catch (error) {
         // Never the raw message: a failed query's carries its SQL and values (public log).
-        const message = describeEvalError(error);
+        // A search failure's own message is a fixed phrase and a status, safe to show.
+        const search = error instanceof Error && /^Exa \w+ failed: HTTP \d{3}$/.test(error.message);
+        const message = search ? (error as Error).message : describeEvalError(error);
         console.error(`[stories-handoff] ${input.key}: ${message}`);
         return { error: message };
       }
