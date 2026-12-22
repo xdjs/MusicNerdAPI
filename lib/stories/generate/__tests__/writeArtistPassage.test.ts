@@ -92,3 +92,18 @@ it("keeps listening cues and unattributed criticism out of artist cards", async 
   await writeStoryDrafts(research);
   expect(call.mock.calls.at(-1)![0].instructions).toContain("Do not describe how the track sounds");
 });
+
+it("on a song's run, asks for that song's part of the passage, or nothing", async () => {
+  // Seen on staging (2026-12-21): an interview passage that named "The Worst Band In The World"
+  // was told as a story about "Dreadlock Holiday" and saved under the first song.
+  const { writeArtistPassage } = await import("../writeArtistPassage");
+  call.mockReset();
+  call.mockResolvedValue({ output: { headline: "", text: "", recommendedArtist: null } });
+  await writeArtistPassage("Low", pages[0], 1000, "Lullaby");
+  await writeArtistPassage("Low", pages[0], 1000);
+  const [song, artist] = call.mock.calls.map(([options]) => options);
+  expect(JSON.parse(song.prompt).song).toBe("Lullaby");
+  expect(song.instructions).toContain("nothing about that song");
+  expect(JSON.parse(artist.prompt).song).toBeUndefined();
+  expect(artist.instructions).not.toContain("nothing about that song");
+});

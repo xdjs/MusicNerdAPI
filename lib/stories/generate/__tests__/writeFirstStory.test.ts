@@ -66,6 +66,8 @@ it("picks from articles only, writes, checks and saves one story with its receip
 it("on a song's run, picks for the song and saves what it tells as the song's story", async () => {
   await writeFirstStory(artist, [article] as never, 20000, ["Told before"], "Lullaby");
   expect(m.pick.mock.calls[0].slice(3)).toEqual([["Told before"], "Lullaby"]);
+  // The writer is told the song, so it tells that song's part of a passage about several.
+  expect(m.write.mock.calls[0][3]).toBe("Lullaby");
   // The writer's artist draft becomes the song's story before its photo and save.
   expect(m.story.mock.calls[0][0]).toMatchObject({ kind: "track" });
   expect(m.save).toHaveBeenCalledWith("a1", expect.anything(), 0, {

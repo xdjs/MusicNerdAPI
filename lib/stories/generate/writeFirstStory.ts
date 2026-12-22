@@ -62,7 +62,7 @@ export async function writeFirstStory(
     let saving: Promise<unknown> = Promise.resolve();
     const tell = async (lead: ArtistPassage): Promise<void> => {
       const page = { ...lead, focus: "artist" as const };
-      const written = await writeArtistPassage(name, page, Math.min(9000, left() - 3000));
+      const written = await writeArtistPassage(name, page, Math.min(9000, left() - 3000), song);
       let why = "unsupported";
       const kept = acceptDraft(written, [page], name, (_, reason) => (why = reason));
       if (!kept) throw new Error(why);

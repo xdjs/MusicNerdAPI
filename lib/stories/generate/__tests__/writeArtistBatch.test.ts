@@ -66,3 +66,22 @@ it("uses spare search and writer time for late replies without going past the de
     now.mockRestore();
   }
 });
+
+it("tells the writer the song on a song's run, and nothing on an artist's", async () => {
+  const citations = [
+    {
+      index: 0,
+      url: "https://example.org/a",
+      title: "Notes",
+      image: null,
+      text: "Page",
+      focus: "artist" as const,
+    },
+  ];
+  write.mockReset();
+  write.mockResolvedValue({ citIndex: 0 });
+  const research = { artistName: "Low", lore: "", citations, passageCount: 1 };
+  await writeStoryDrafts({ ...research, target: { track: "Lullaby", album: null } });
+  await writeStoryDrafts(research);
+  expect(write.mock.calls.map(call => call[3])).toEqual(["Lullaby", undefined]);
+});
