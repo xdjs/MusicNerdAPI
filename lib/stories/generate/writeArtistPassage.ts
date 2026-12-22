@@ -38,11 +38,19 @@ For discovery name the other musician in the copy and recommendedArtist. State o
 connection. Shared credits cannot establish influence. For artist set recommendedArtist to null.
 If this passage cannot stand alone about this musician, return empty headline and text.`;
 
-/** The writer sees one passage. Only our code chooses the citation, kind and link. */
+// A song's run: a passage can cover several songs, and the story must be this one's.
+const SONG_WRITE_RULES = `
+This story is for one song, named in "song". Tell only the moment in the passage that is about
+that song itself. Never tell a moment about another song, even a better one. If the passage
+tells nothing about that song itself, return empty headline and text.`;
+
+/** The writer sees one passage. Only our code chooses the citation, kind and link.
+ * `song` keeps the story to that song's part of the passage (`SONG_WRITE_RULES`). */
 export async function writeArtistPassage(
   artist: string,
   page: StoryCitation,
   timeoutMs = 16000,
+  song?: string,
 ): Promise<StoryDraft> {
   const { focus, text: passage } = page;
   if (!page.origin || !focus || !passage.trim()) throw new Error("Incomplete artist passage");
@@ -50,8 +58,16 @@ export async function writeArtistPassage(
   const { output } = await generateStoryObject("write", {
     model: MODEL_STORY_EDIT,
     schema,
-    instructions: sourceNote ? instructions + INSTAGRAM_CAPTION_RULES : instructions,
-    prompt: JSON.stringify({ artist, focus, passage, sourceNote }),
+    instructions:
+      (sourceNote ? instructions + INSTAGRAM_CAPTION_RULES : instructions) +
+      (song ? SONG_WRITE_RULES : ""),
+    prompt: JSON.stringify({
+      artist,
+      ...(song ? { song: song.slice(0, 200) } : {}),
+      focus,
+      passage,
+      sourceNote,
+    }),
     maxOutputTokens: 1000,
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(timeoutMs),

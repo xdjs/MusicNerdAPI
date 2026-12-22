@@ -18,7 +18,12 @@ export async function writeArtistBatch(
         group.map(p =>
           timeout < 1000
             ? Promise.reject(new Error("No time for another writer call"))
-            : writeArtistPassage(research.artistName, p, timeout),
+            : writeArtistPassage(
+                research.artistName,
+                p,
+                timeout,
+                research.target?.track ?? undefined,
+              ),
         ),
       )),
     );
