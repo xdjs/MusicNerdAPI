@@ -3,6 +3,7 @@ import { ARTIST_WINDOW_CHARS as windowSize } from "./const";
 import { createHash } from "node:crypto";
 import { publicKnowledgeUrl } from "@/lib/knowledge/publicKnowledgeUrl";
 import { isEvidenceUrl } from "./isEvidenceUrl";
+import { otherArtistProfile } from "./otherArtistProfile";
 import { namesArtist } from "./namesArtist";
 import { INSTAGRAM_PASSAGE_LIMIT, MIN_EXCERPT_CHARS } from "./const";
 import { promoPenalty } from "./promoPenalty";
@@ -59,6 +60,7 @@ export function artistPassages(
   const seen = new Set<string>();
   for (const { text, url, title, image, locator, vault, instagram } of documents) {
     if (!publicKnowledgeUrl(url) || !isEvidenceUrl(url)) continue;
+    if (!vault && !instagram && otherArtistProfile(name, title, url)) continue;
     const digest = createHash("sha256").update(text).digest("hex");
     // An Instagram post is evidence only as the exact caption the reader returned.
     const post = new RegExp(INSTAGRAM_POST_URL, "i").test(url);
