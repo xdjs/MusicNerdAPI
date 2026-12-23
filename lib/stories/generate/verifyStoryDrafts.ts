@@ -25,12 +25,14 @@ const normalize = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim()
  * @param drafts - Drafts that passed `acceptDraft`.
  * @param citations - The research's citations.
  * @param reject - Records why a draft did not pass the existing evidence check.
+ * @param song - The requested recording. Only track drafts need to prove that connection.
  * @returns The supported drafts, each with its read page.
  */
 export async function verifyStoryDrafts(
   drafts: StoryDraft[],
   citations: StoryCitation[],
   reject?: RejectStory,
+  song?: { artist: string; title: string },
 ): Promise<{ draft: StoryDraft; page: StoryCitation }[]> {
   const cited = (d: StoryDraft) => citations.find(c => c.index === d.citIndex);
   const eligible = drafts.filter(d => {
@@ -50,6 +52,7 @@ export async function verifyStoryDrafts(
   if (!candidates.length) return [];
   const inputs = candidates.map((d, index) => ({
     index,
+    ...(song && d.kind === "track" ? { song } : {}),
     headline: d.headline,
     text: d.text,
     document: pages.get(d.citIndex)!.text.slice(0, EXA_TEXT_CHARS),
@@ -65,7 +68,11 @@ export async function verifyStoryDrafts(
     let reason: RejectionReason | undefined;
     if (!check) reason = "missing_check";
     else if (check.supported !== true) reason = "unsupported";
-    else if (!excerpt) reason = "missing_excerpt";
+    // A good quote about another song is conclusive, even for an artist's own caption.
+    else if (inputs[index].song && (!("aboutSong" in check) || check.aboutSong !== true)) {
+      reject?.(draft, "unsupported", { field: "both", category: "identity" });
+      return [];
+    } else if (!excerpt) reason = "missing_excerpt";
     else if (excerpt.length < MIN_EXCERPT_CHARS) reason = "short_excerpt";
     else if (!normalize(page.text).includes(excerpt)) reason = "non_verbatim_excerpt";
     if (!reason) return [{ draft, page }];

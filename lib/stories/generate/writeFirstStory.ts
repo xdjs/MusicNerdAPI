@@ -1,5 +1,5 @@
 import type { ArtistRow } from "@/lib/artists/types";
-import { acceptDraft } from "./acceptDraft";
+import { draftFirstStory } from "./draftFirstStory";
 import { pickFirstLeads } from "./pickFirstLeads";
 import { sameEvent } from "./sameEvent";
 import { saveFirstStory } from "./saveFirstStory";
@@ -7,27 +7,14 @@ import { storyPassageKey } from "./storyPassageKey";
 import { storyPhotoOf } from "./storyPhotoOf";
 import { toNewStory } from "./toNewStory";
 import type { ArtistPassage } from "./types";
-import { verifyStoryDrafts } from "./verifyStoryDrafts";
-import { writeArtistPassage } from "./writeArtistPassage";
 
 /** A saved first story: its passage, its row and the receipt for the job's `storyEvidence`. */
 export type FirstStory = { index: number; id: string; key: string };
 
 /**
- * The first stories, start to finish, while the full selection is still choosing leads: a quick
- * pick of up to three leads, each a different event, each through the same writer, the same
- * source check and photo rule. Each one that passes is saved at once, so the work on all three
- * is kept. Three, because the writer abstains from some passages and the check rejects some
- * drafts. For an artist with no stories, so there is nothing for them to repeat. Captions wait
- * for the full run: a caption story is shown only once its job has finished. A failure here is
- * never the job's; why nothing was saved goes to the log.
- *
- * @param artist - The artist.
- * @param passages - The run's passages, strongest first.
- * @param timeoutMs - The time the selection has; nothing is saved after it.
- * @param previous - Headlines already told, such as the stories of the artist's songs.
- * @param song - On a song's run, its title: the picks are about it and are saved as its stories.
- * @returns What was saved, in the order it was saved.
+ * Save up to three independent articles as the leads are chosen. Captions wait for the
+ * full run. A failure here leaves the main job running.
+ * Respect the selection deadline and return the receipts in save order.
  */
 export async function writeFirstStory(
   artist: ArtistRow,
@@ -61,16 +48,13 @@ export async function writeFirstStory(
     const headlines = [...previous];
     let saving: Promise<unknown> = Promise.resolve();
     const tell = async (lead: ArtistPassage): Promise<void> => {
-      const page = { ...lead, focus: "artist" as const };
-      const written = await writeArtistPassage(name, page, Math.min(9000, left() - 3000), song);
-      let why = "unsupported";
-      const kept = acceptDraft(written, [page], name, (_, reason) => (why = reason));
-      if (!kept) throw new Error(why);
-      // On a song's run the passage is about the song: what is told from it is the song's story.
-      const draft = song && kept.kind === "artist" ? { ...kept, kind: "track" as const } : kept;
-      const [checked] = await verifyStoryDrafts([draft], [page], (_, reason) => (why = reason));
-      if (!checked) throw new Error(why);
-      const story = await toNewStory(draft, checked.page, artist, artistPhoto);
+      const { draft, page } = await draftFirstStory(
+        name,
+        lead,
+        Math.min(9000, left() - 3000),
+        song,
+      );
+      const story = await toNewStory(draft, page, artist, artistPhoto);
       const origin = story?.origin;
       if (!story || !origin) throw new Error("missing_image");
       // One at a time: each save counts the stories this run has saved before it.
