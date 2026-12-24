@@ -2,6 +2,7 @@ import { artistStoryHistory } from "./artistStoryHistory";
 import { searchExa } from "@/lib/exa/searchExa";
 import { artistInstagramSources } from "./artistInstagramSources";
 import { artistPassages } from "./artistPassages";
+import { artistSearchQuery } from "./artistSearchQuery";
 import { artistStorySources } from "./artistStorySources";
 import { publicStoryDocuments } from "./publicStoryDocuments";
 import { selectArtistLeads } from "./selectArtistLeads";
@@ -32,11 +33,7 @@ export async function researchArtistStories(
   let passages = artistPassages(artistName, documents, undefined, used);
   // Captions never replace the search for articles.
   if (passages.filter(p => !p.origin.instagram).length < 2 * STORIES_PER_KIND) {
-    const pages = await searchExa(
-      `"${artistName}" musician interview profile recording stories collaborators`,
-      10,
-      48000,
-    );
+    const pages = await searchExa(artistSearchQuery(artistName), 10, 48000);
     const additional = await publicStoryDocuments(
       artistId,
       pages.filter(p => !saved.has(p.url)),
